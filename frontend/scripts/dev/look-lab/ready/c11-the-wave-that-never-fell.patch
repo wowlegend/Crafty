@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-the-wave-that-never-fell.md b/docs/superpowers/decisions.d/2027-01-01-the-wave-that-never-fell.md
 new file mode 100644
-index 0000000000..9cb9bc7950
+index 0000000000..862df17492
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-the-wave-that-never-fell.md
 @@ -0,0 +1,11 @@
@@ -11,7 +11,7 @@ index 0000000000..9cb9bc7950
 +
 +- **Where** (`world/standingWave.ts`, asked through `heightAt.ts` `waveOf`): the water within some 250 m of the Hearth that has the room, looks at the village and is seen from it. One in a world, at home alone: no other land (law.ts) has it.
 +- **It is no ground.** It is a model with its own shape as a collider, as the frozen waterfalls are, so no save changes for it and no land is cut. In a world from before, it stands only where no rock is in its way, and not at all where players
-+  built more than two blocks over its place. In a world made since (TERRACED), the rocks of the sea give way to it, and the fields keep off.
++  built more than two blocks over its place. In a world made since (its seed says FROZEN), the rocks of the sea give way to it.
 +- **One draw** (`render/StandingWave.tsx`, `waveLook.ts`), 38,000 triangles from close by and 2,300 from the village, made off the page. The ice is not see-through: how thin it is stands in its corners, and the sun comes through by that.
 +- One can walk onto its ice from the shore, through the hall under its lip, and up its back to the crest, ninety metres over the water. No ship sails through it (`standingWaveHere.ts`). Nothing can be set down on it, or it would fall through to the bed and friends would not
 +  agree on whether the wave stands. Its rims go down to the bed, so nobody dives in under it; no wreck lies there; and the giant that walks the valley goes round it, behind the wave or between it and the village.
@@ -130,11 +130,25 @@ index b660aa3d9f..ff1c8176a0 100644
    // In another's world: the village of one open to strangers, and what its leader put back (net/worldSync.ts).
    village: 'deny.village',
    'village-way': 'deny.village.way',
+diff --git a/frontend/src/game/newWorld.test.ts b/frontend/src/game/newWorld.test.ts
+index f6f9e61c5a..d34f6ba016 100644
+--- a/frontend/src/game/newWorld.test.ts
++++ b/frontend/src/game/newWorld.test.ts
+@@ -1,7 +1,7 @@
+ // @vitest-environment jsdom
+-import { CARVED, SPRINGS, STACKED } from '../world/worldSeed.ts';
++import { CARVED, FROZEN, SPRINGS, STACKED } from '../world/worldSeed.ts';
+ 
+-const TODAY = CARVED + SPRINGS + STACKED;
++const TODAY = CARVED + SPRINGS + STACKED + FROZEN;
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+ import { useGameStore } from '../store/useGameStore.jsx';
+ import { bootWorld } from './worldBoot.js';
 diff --git a/frontend/src/i18n/strings.ts b/frontend/src/i18n/strings.ts
-index a49c807ac0..27000ec46c 100644
+index 64a001c072..d3511f0dee 100644
 --- a/frontend/src/i18n/strings.ts
 +++ b/frontend/src/i18n/strings.ts
-@@ -467,6 +467,7 @@ const EN = {
+@@ -469,6 +469,7 @@ const EN = {
      'deny.towerSheds': 'Nothing set down in here would stay put.',
      'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
      'deny.roadSheds': 'The wind takes whatever is set down up here.',
@@ -143,10 +157,10 @@ index a49c807ac0..27000ec46c 100644
      'credits.button': 'Credits',
      'credits.fonts_heading': 'Fonts',
 diff --git a/frontend/src/i18n/zhStrings.ts b/frontend/src/i18n/zhStrings.ts
-index 0fc317cbcc..af0a97b142 100644
+index 330aea31b6..51d0110346 100644
 --- a/frontend/src/i18n/zhStrings.ts
 +++ b/frontend/src/i18n/zhStrings.ts
-@@ -426,6 +426,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
+@@ -428,6 +428,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
    'deny.towerSheds': '塔会翻转，放在这里的东西都待不住。',
    'deny.riftSheds': '裂隙的石头上放不住东西。',
    'deny.roadSheds': '这上面放什么都会被风吹走。',
@@ -436,10 +450,10 @@ index fa8679b960..95d002b62b 100644
    creatures: /^(mob$|crowd |village-(child|cat|hen)$|birds$|herds$|stag-of-light$|shoals$|pods$|lord-(gear|vision)|fight-hero|friend-body|sworn-body|beast|storm-hound|dragon|worn-dragon|tidewyrm|ghost-whale|the-wanderer)/,
    rest: /^(sky$|in-the-air$|mist-sea$|rainbow$|lookout-kite$|aimed-block$|wonders$|flashes$|fireflies-of-the-wood$)/,
 diff --git a/frontend/src/utils/helper.worker.ts b/frontend/src/utils/helper.worker.ts
-index 6010c68125..347920e2f9 100644
+index 4dc596561a..1e10caf060 100644
 --- a/frontend/src/utils/helper.worker.ts
 +++ b/frontend/src/utils/helper.worker.ts
-@@ -29,12 +29,13 @@ const JOBS = {
+@@ -28,12 +28,13 @@ const JOBS = {
    walk: () => import('../world/wandererWalk.job.ts'),
    wanderer: () => import('../render/wanderer/wanderer.job.ts'),
    waterMap: () => import('../world/waterMap.job.ts'),
@@ -449,89 +463,87 @@ index 6010c68125..347920e2f9 100644
  
  /** Those whose answer hangs on nothing but the ask, and takes longer to work out than to read: what a visit asks for as it begins is kept for the next one
   *  (utils/kept.ts), which asks the same. */
--const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'fields', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap']);
-+const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'fields', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap', 'wave']);
+-const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap']);
++const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap', 'wave']);
  const BEGINS_MS = 120000;
  const works = shelf('works', madeBy(self.location.href), 'all', 300);
  async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {
 diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
-index 565b09852e..46f32e31d7 100644
+index 14e5c7ed95..b2008f00fd 100644
 --- a/frontend/src/world/FarLand.tsx
 +++ b/frontend/src/world/FarLand.tsx
-@@ -33,6 +33,7 @@ import { IslebackView } from './IslebackView.tsx';
- import { FieldsView } from '../render/FieldsView.tsx';
+@@ -32,6 +32,7 @@ import { thunderOf } from './crownFall.ts';
+ import { IslebackView } from './IslebackView.tsx';
  import { TorrentsView } from '../render/TorrentsView.tsx';
  import { IcefallsView } from '../render/IcefallsView.tsx';
 +import { StandingWave } from '../render/StandingWave.tsx';
  import { BirdsView } from './BirdsView.tsx';
  import { HerdsView } from './HerdsView.tsx';
  import { FireflyWood } from '../render/FireflyWood.tsx';
-@@ -259,6 +260,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+@@ -257,6 +258,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+       <IslebackView />
        <TorrentsView />
-       <FieldsView tier={tierOf(renderDistance)} />
        <IcefallsView />
 +      <StandingWave tier={tierOf(renderDistance)} />
        <BirdsView />
        <HerdsView />
        <FireflyWood />
 diff --git a/frontend/src/world/heightAt.ts b/frontend/src/world/heightAt.ts
-index caec98e128..37c1105c6b 100644
+index 5a0537e838..4e71428b42 100644
 --- a/frontend/src/world/heightAt.ts
 +++ b/frontend/src/world/heightAt.ts
-@@ -14,6 +14,7 @@ import { bend, lawAt, sunkBy, wornTo } from './law.ts';
+@@ -13,7 +13,8 @@ import type { BlockId } from './blockIds.ts';
+ import { bend, lawAt, sunkBy, wornTo } from './law.ts';
  import { bedded, carvedRelief, riverWall } from './carve.ts';
  import { stackAt, stackHere } from './seaStacks.ts';
- import { isleOf, type Asked } from './fallsIsle.ts';
-+import { WAVE_REACH, waveClears, waveIn, type Wave } from './standingWave.ts';
- import { fieldAt, RICE, terraceNear, terracesWithin, type Asked as FieldsAsk } from './terraces.ts';
- import { pickBiome } from './biomeTable.ts';
- import { isCarved, isHollowed, isStacked, isTerraced, type LandAt, type Noise } from './worldNoise.ts';
-@@ -105,22 +106,25 @@ function naturalsOf(noise2D: Noise): Asker {
- const seas = new WeakMap<Noise, Asked>(), WOODED: ReadonlySet<string> = new Set(['jungle', 'meadow', 'savanna']);
- function seasOf(noise2D: Noise): Asked {
-   let a = seas.get(noise2D);
--  if (!a) seas.set(noise2D, a = { keeps: naturalsOf(noise2D).sea, mild: (x, z) => { const { moisture, temperature } = climateAt(noise2D, x, z); return WOODED.has(pickBiome(temperature, moisture, -0.3).name); } });
-+  if (!a) seas.set(noise2D, a = { keeps: isTerraced(noise2D) ? (x, z) => { const w = waveOf(noise2D); return naturalsOf(noise2D).sea(x, z) || (w !== null && waveClears(w, x, z)); } : naturalsOf(noise2D).sea, mild: (x, z) => { const { moisture, temperature } = climateAt(noise2D, x, z); return WOODED.has(pickBiome(temperature, moisture, -0.3).name); } });
+-import { isCarved, isStacked, type LandAt, type Noise } from './worldNoise.ts';
++import { waveClears, waveIn, type Wave } from './standingWave.ts';
++import { isCarved, isFrozen, isStacked, type LandAt, type Noise } from './worldNoise.ts';
+ 
+ export { wildness, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from './wilds.ts';
+ 
+@@ -96,6 +97,32 @@ function naturalsOf(noise2D: Noise): Asker {
    return a;
  }
  
- /** The island with the falls whose great square (x, z) lies in, or null. */
- export const isleAbout = (noise2D: Noise, x: number, z: number) => (isHollowed(noise2D) ? isleOf(noise2D, x, z, seasOf(noise2D)) : null);
- 
-+/** Whether something else has a place, for what comes after all that (terraces.ts, standingWave.ts): the pirates' sea, a mission, the lair, a river. */
++/** Whether something else has a place, for what comes after all that (standingWave.ts): the pirates' sea, a mission, the lair, a river. */
 +const taken = (noise2D: Noise, land: LandAt) => (x: number, z: number) => seaAt(noise2D, Math.round(x), Math.round(z), land) !== null || missionHold(noise2D, x, z, land) > 0 || Math.hypot(x - LAIR_SITE.x, z - LAIR_SITE.z) < 260
 +  || riverAt(noise2D, x, z, noise2D(x * 0.0011, z * 0.0011)).strength > 0;
- // And what a hillside of fields asks of the land (terraces.ts): the same in every season the world is under.
- const slopes = new WeakMap<Noise, FieldsAsk>(), GREEN: ReadonlySet<string> = new Set(['forest', 'plains', 'meadow', 'jungle']);
- function slopesOf(noise2D: Noise): FieldsAsk {
-   let a = slopes.get(noise2D);
-   if (!a) {
--    const land = landBeforeMissions(noise2D);
-+    const land = landBeforeMissions(noise2D), held = taken(noise2D, land), wave = waveOf(noise2D);
-     slopes.set(noise2D, a = {
-       land,
--      keeps: (x, z) => seaAt(noise2D, Math.round(x), Math.round(z), land) !== null || missionHold(noise2D, x, z, land) > 0 || Math.hypot(x - LAIR_SITE.x, z - LAIR_SITE.z) < 260 || riverAt(noise2D, x, z, noise2D(x * 0.0011, z * 0.0011)).strength > 0,
-+      keeps: (x, z) => (wave !== null && Math.hypot(x - wave.x, z - wave.z) < WAVE_REACH) || held(x, z),
-       mild: (x, z) => { const { moisture, temperature } = climateFields(noise2D, x, z, warmWay(noise2D)); return GREEN.has(pickBiome(temperature, moisture, 0.2).name); },
-     });
-   }
-@@ -130,6 +134,16 @@ function slopesOf(noise2D: Noise): FieldsAsk {
- const sown = (noise2D: Noise) => isTerraced(noise2D) && lawAt(noise2D) !== 'flood' && lawAt(noise2D) !== 'mirror';
- /** The fields whose slope (x, z) lies on, or null. */
- export const fieldsAbout = (noise2D: Noise, x: number, z: number) => (sown(noise2D) ? terraceNear(noise2D, x, z, slopesOf(noise2D)) : null);
-+/** The wave that never fell (standingWave.ts), if the world has one: at home alone, for it was this land's fire that it rose against. In a world that was made since there was one the rocks of the sea give way to it. */
++/** Where the wave that never fell (standingWave.ts) has its place in a land, whatever law the land is under, if there is one. In a world that was made since there was one the rocks of the sea give way to it. */
 +const waves = new WeakMap<Noise, Wave | null>();
-+export function waveOf(noise2D: Noise): Wave | null {
++function waveSpot(noise2D: Noise): Wave | null {
 +  let w = waves.get(noise2D);
 +  if (w === undefined) {
-+    const land = landBeforeMissions(noise2D), rocks = !isTerraced(noise2D);
-+    waves.set(noise2D, w = lawAt(noise2D) !== 'none' ? null : waveIn(noise2D, { land: rocks ? (x, z) => { const c = computeHeight(noise2D, x, z); return oceanGroundY(c.baseHeight, c.n, c.continent); } : land, keeps: taken(noise2D, land), rocks }));
++    const land = landBeforeMissions(noise2D), rocks = !isFrozen(noise2D);
++    waves.set(noise2D, w = waveIn(noise2D, { land: rocks ? (x, z) => { const c = computeHeight(noise2D, x, z); return oceanGroundY(c.baseHeight, c.n, c.continent); } : land, keeps: taken(noise2D, land), rocks }));
 +  }
 +  return w;
 +}
- /** All of them within `m` metres. */
- export const fieldsWithin = (noise2D: Noise, x: number, z: number, m: number) => (sown(noise2D) ? terracesWithin(noise2D, x, z, m, slopesOf(noise2D)) : []);
++/** It itself: at home alone, for it was this land's fire that it rose against. */
++export const waveOf = (noise2D: Noise): Wave | null => (lawAt(noise2D) === 'none' ? waveSpot(noise2D) : null);
++// And what the rocks in the sea keep clear of (seaStacks.ts).
++const seas = new WeakMap<Noise, Asker['sea']>();
++function seaOf(noise2D: Noise): Asker['sea'] {
++  let keeps = seas.get(noise2D);
++  if (!keeps) {
++    const { sea } = naturalsOf(noise2D);
++    seas.set(noise2D, keeps = isFrozen(noise2D) ? (x, z) => { const w = waveOf(noise2D); return sea(x, z) || (w !== null && waveClears(w, x, z)); } : sea);
++  }
++  return keeps;
++}
++
+ /** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
+ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: LandAt, sea: SeaColumn | null): LandColumn {
+   // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
+@@ -119,7 +146,7 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
+     baseHeight = bedded(noise2D, worldX, worldZ, cut + riverWall(noise2D, worldX, worldZ, far, side, land - RIVER_BED_Y), far, side);
+   }
  
+-  if (sea === null && isStacked(noise2D) && stackAt(noise2D, worldX, worldZ, continent, naturalsOf(noise2D).sea)) {
++  if (sea === null && isStacked(noise2D) && stackAt(noise2D, worldX, worldZ, continent, seaOf(noise2D))) {
+     ({ continent } = stackHere);
+     if (stackHere.rock) baseHeight = stackHere.ground;
+   }
 diff --git a/frontend/src/world/placeAtHit.ts b/frontend/src/world/placeAtHit.ts
 index 360aa1274e..416af3ba2d 100644
 --- a/frontend/src/world/placeAtHit.ts
@@ -578,7 +590,7 @@ index dd281441b1..f4eac9c571 100644
  
 diff --git a/frontend/src/world/standingWave.job.ts b/frontend/src/world/standingWave.job.ts
 new file mode 100644
-index 0000000000..d48f1ac33d
+index 0000000000..a1f2ecb40f
 --- /dev/null
 +++ b/frontend/src/world/standingWave.job.ts
 @@ -0,0 +1,16 @@
@@ -587,7 +599,7 @@ index 0000000000..d48f1ac33d
 +import type { Tell } from '../utils/helper.worker.ts';
 +import { waveOf } from './heightAt.ts';
 +import { waveShape, type Wave, type WaveShape } from './standingWave.ts';
-+import { isTerraced } from './worldNoise.ts';
++import { isFrozen } from './worldNoise.ts';
 +
 +export interface AskedWave { seed: number }
 +/** `old`: of a world from before there was one. */
@@ -596,11 +608,11 @@ index 0000000000..d48f1ac33d
 +export const job = (data: AskedWave, tell: Tell) => {
 +  seedClimate(data.seed);
 +  const wave = waveOf(climateNoise()), shape = wave && waveShape();
-+  tell({ ...data, wave, shape, old: !isTerraced(climateNoise()) } satisfies FoundWave, shape ? [shape.position, shape.normal, shape.ice, shape.index, shape.far, shape.solid].map((a) => a.buffer as ArrayBuffer) : []);
++  tell({ ...data, wave, shape, old: !isFrozen(climateNoise()) } satisfies FoundWave, shape ? [shape.position, shape.normal, shape.ice, shape.index, shape.far, shape.solid].map((a) => a.buffer as ArrayBuffer) : []);
 +};
 diff --git a/frontend/src/world/standingWave.test.ts b/frontend/src/world/standingWave.test.ts
 new file mode 100644
-index 0000000000..3c111b98a3
+index 0000000000..123f003d0e
 --- /dev/null
 +++ b/frontend/src/world/standingWave.test.ts
 @@ -0,0 +1,96 @@
@@ -617,7 +629,7 @@ index 0000000000..3c111b98a3
 +import { walkHere } from './wandererWalk.job.ts';
 +import { makeWorldNoise } from './worldNoise.ts';
 +import { WRECK_SQUARE_M, wreckIn } from './wrecks.ts';
-+import { FIRST_WORLD_SEED, TERRACED } from './worldSeed.ts';
++import { FIRST_WORLD_SEED, FROZEN } from './worldSeed.ts';
 +
 +const SEEDS = [FIRST_WORLD_SEED, ...Array.from({ length: 14 }, (_, i) => FIRST_WORLD_SEED - 12345 + (Math.imul(i + 31, 2654435761) >>> 0))], shape = waveShape();
 +
@@ -646,9 +658,9 @@ index 0000000000..3c111b98a3
 +
 +  it('has no rock in it, in a new world or in one from before', () => {
 +    let old = 0;
-+    for (const seed of SEEDS.slice(0, 6)) for (const from of [seed, seed - TERRACED]) {
++    for (const seed of SEEDS.slice(0, 6)) for (const from of [seed, seed - FROZEN]) {
 +      const { noise2D } = makeWorldNoise(from), w = waveOf(noise2D);
-+      if (w && from < TERRACED) old++;
++      if (w && from !== seed) old++;
 +      for (let a = -80; w && a <= 80; a += 5) for (let b = -40; b <= 30; b += 5) {
 +        const [x, , z] = fromWave(w, [a, 0, b]).map(Math.round) as [number, number, number];
 +        expect(columnSurface(noise2D, x, z).groundY - SEA_LEVEL, `${from}: ${a}, ${b}`).toBeLessThan(32);
@@ -965,7 +977,7 @@ index 0000000000..970b9be1da
 +/** Whether it lies over a place, its rims under the water and all: what is set down there goes through it. */
 +export const waveOver = (x: number, z: number) => !!here && underWave(here, x, z, 1);
 diff --git a/frontend/src/world/wanderer.ts b/frontend/src/world/wanderer.ts
-index 25fe699575..463109c8b7 100644
+index 4365f131d6..b8c9432ff1 100644
 --- a/frontend/src/world/wanderer.ts
 +++ b/frontend/src/world/wanderer.ts
 @@ -17,7 +17,7 @@ const STOPS = 24, DOWN = 34, UP = 34;
@@ -977,14 +989,15 @@ index 25fe699575..463109c8b7 100644
  /** No deeper than this under the land's usual height does it care to wade. */
  const DEEP = 9;
  
-@@ -25,11 +25,12 @@ export interface Walk { /** Once round, metres. */ long: number; /** x, z, the w
+@@ -25,11 +25,13 @@ export interface Walk { /** Once round, metres. */ long: number; /** x, z, the w
  /** How much of the land within `reach` metres of a place players changed, in cells they dug; one they built counts for ten. */
  type Made = (x: number, z: number, reach: number) => number;
  
--/** Lays its way: round the Hearth, by the gentlest ground there is. */
--export function layWalk(groundAt: GroundAt): Walk {
-+/** Lays its way: round the Hearth, by the gentlest ground there is. What is `barred` it goes round, nearer to the village or farther off than else. */
-+export function layWalk(groundAt: GroundAt, barred?: (x: number, z: number) => boolean): Walk {
+-/** Lays its way: round the Hearth, by the gentlest ground there is. `taken`: whether something of the world's own stands at a place, which it does not lie down on. */
+-export function layWalk(groundAt: GroundAt, taken: (x: number, z: number) => boolean = () => false): Walk {
++/** Lays its way: round the Hearth, by the gentlest ground there is. `taken`: whether something of the world's own stands at a place, which it does not lie down on.
++ *  What is `barred` it goes round, nearer to the village or farther off than else. */
++export function layWalk(groundAt: GroundAt, taken: (x: number, z: number) => boolean = () => false, barred?: (x: number, z: number) => boolean): Walk {
 +  const { near: NEAR, lanes: LANES } = barred ? ROUNDABOUT : USUAL, FAR = USUAL.near + (USUAL.lanes - 1) * LANE;
    const N = 96, lie = Array.from({ length: N }, (_, i) => Array.from({ length: LANES }, (_, j) => {
      const a = BEGINS + (i / N) * Math.PI * 2, r = NEAR + j * LANE, at = (da: number, dr: number) => groundAt(Math.sin(a + da) * (r + dr), -Math.cos(a + da) * (r + dr)), all = [at(0, 0), at(0.045, 0), at(-0.045, 0), at(0, 25), at(0, -25), at(0, 12), at(0, -12)];
@@ -994,60 +1007,156 @@ index 25fe699575..463109c8b7 100644
    // The cheapest way round that ends in the lane it began in.
    let best = { cost: Infinity, lanes: [] as number[] };
 diff --git a/frontend/src/world/wandererHere.ts b/frontend/src/world/wandererHere.ts
-index ab0d582d49..2a2de28240 100644
+index 2b0e754464..117ea7f684 100644
 --- a/frontend/src/world/wandererHere.ts
 +++ b/frontend/src/world/wandererHere.ts
-@@ -16,9 +16,9 @@ import { getClimateSeed } from './climate.ts';
+@@ -17,9 +17,9 @@ import { getClimateSeed } from './climate.ts';
  import { giantSeen } from './giantSeen.ts';
  import { heightOf } from './islebackHere.ts';
  import { CREATURE_GROUPS } from './structureColliders.ts';
 -import { gaitAt, layWalk, newGait, type Walk } from './wanderer.ts';
 +import { gaitAt, newGait, type Walk } from './wanderer.ts';
  import { SIZE } from './wandererSize.ts';
--import { groundUnder } from './wandererWalk.job.ts';
+-import { groundUnder, standsUnder } from './wandererWalk.job.ts';
 +import { groundUnder, walkHere } from './wandererWalk.job.ts';
  
  /** For a film or a picture: the clock it goes by in place of the world's. */
  export const wandererLive: { clock: number | null } = { clock: null };
-@@ -48,10 +48,10 @@ function laysWalk(seed: number) {
+@@ -49,10 +49,10 @@ function laysWalk(seed: number) {
    if (asked === seed) return;
    asked = seed; wanderer.walk = null;
    const comes = (walk: Omit<Walk, 'groundAt'>) => { if (asked === seed) { wanderer.walk = { ...walk, groundAt: groundUnder, made }; land = seed; } };
--  if (typeof Worker === 'undefined') { comes(layWalk(groundUnder)); return; }
+-  if (typeof Worker === 'undefined') { comes(layWalk(groundUnder, standsUnder)); return; }
 +  if (typeof Worker === 'undefined') { comes(walkHere()); return; }
    const h = helper('walk');
    h.onmessage = ({ data }: MessageEvent<Walk>) => { comes(data); h.terminate(); };
--  h.onerror = () => { h.terminate(); comes(layWalk(groundUnder)); };
+-  h.onerror = () => { h.terminate(); comes(layWalk(groundUnder, standsUnder)); };
 +  h.onerror = () => { h.terminate(); comes(walkHere()); };
    h.postMessage(seed);
  }
  
 diff --git a/frontend/src/world/wandererWalk.job.ts b/frontend/src/world/wandererWalk.job.ts
-index 90e8ef8f9f..8a0dbbc085 100644
+index fa0ff687b0..cd956fe985 100644
 --- a/frontend/src/world/wandererWalk.job.ts
 +++ b/frontend/src/world/wandererWalk.job.ts
-@@ -1,12 +1,19 @@
+@@ -1,6 +1,8 @@
  // wandererWalk.job.ts: lays the Wanderer's way round the valley (wanderer.ts), off the page: it looks at the land in ten thousand places.
  import type { Tell } from '../utils/helper.worker.ts';
--import { seedClimate, surfaceBlockAt } from './climate.ts';
-+import { climateNoise, seedClimate, surfaceBlockAt } from './climate.ts';
+ import { climateNoise, seedClimate, surfaceBlockAt } from './climate.ts';
 +import { waveOf } from './heightAt.ts';
 +import { underWave } from './standingWave.ts';
+ import { takenAt } from './treeless.ts';
  import { layWalk } from './wanderer.ts';
  
- /** The ground it walks on, at a place. */
+@@ -8,8 +10,13 @@ import { layWalk } from './wanderer.ts';
  export const groundUnder = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5;
+ /** Whether a ruin, a mission, a cave's mouth or the like is there, for it not to lie down on. */
+ export const standsUnder = (x: number, z: number) => takenAt(climateNoise()!, x, z);
 +/** Its way round the valley of the world one is in: between the village and the wave that never fell, or behind that, never through it. */
 +export function walkHere() {
 +  const ice = waveOf(climateNoise());
-+  return layWalk(groundUnder, ice && Math.hypot(ice.x, ice.z) < 520 ? (x, z) => underWave(ice, x, z, 24) : undefined);
++  return layWalk(groundUnder, standsUnder, ice && Math.hypot(ice.x, ice.z) < 520 ? (x, z) => underWave(ice, x, z, 24) : undefined);
 +}
  export const job = (seed: number, tell: Tell) => {
    seedClimate(seed);
--  const { long, path, rests } = layWalk(groundUnder);
+-  const { long, path, rests } = layWalk(groundUnder, standsUnder);
 +  const { long, path, rests } = walkHere();
    tell({ seed, long, path, rests }, [path.buffer]);
  };
+diff --git a/frontend/src/world/worldMint.test.ts b/frontend/src/world/worldMint.test.ts
+index 388797e9eb..78c23c6dae 100644
+--- a/frontend/src/world/worldMint.test.ts
++++ b/frontend/src/world/worldMint.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from 'vitest';
+ import { continentAt, isPlayableSeed, mintWorldSeed } from './worldMint.ts';
+ import { makeWorldNoise } from './worldNoise.js';
+-import { CARVED, FIRST_WORLD_SEED, SPRINGS, STACKED } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, FROZEN, SPRINGS, STACKED } from './worldSeed.ts';
+ import { computeHeight, landBeforeMissions } from './heightAt.js';
+ import { columnSurface } from './columnSurface.js';
+ import { isSeaColumn } from './oceanProfile.js';
+@@ -10,7 +10,7 @@ import { missionSites } from '../missions/sites.ts';
+ import { pupSite } from '../missions/pup/where.ts';
+ import { seaAt } from '../sea/seaColumn.js';
+ 
+-const NOW = CARVED + SPRINGS + STACKED, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
++const NOW = CARVED + SPRINGS + STACKED + FROZEN, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
+ 
+ describe('the world a New World is', () => {
+   it('the first world everyone plays is one it would accept', () => expect(isPlayableSeed(FIRST_WORLD_SEED)).toBe(true));
+diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
+index 65d32229e4..d723876aed 100644
+--- a/frontend/src/world/worldMint.ts
++++ b/frontend/src/world/worldMint.ts
+@@ -95,7 +95,7 @@ export function isPlayableSeed(seed: number): boolean {
+ /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
+ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
+   for (let i = 0; i < 64; i++) {
+-    const seed = STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
++    const seed = FROZEN + STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
+     if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
+   }
+   return FIRST_WORLD_SEED;
+diff --git a/frontend/src/world/worldNoise.ts b/frontend/src/world/worldNoise.ts
+index 2355fe87fe..811c12e4ec 100644
+--- a/frontend/src/world/worldNoise.ts
++++ b/frontend/src/world/worldNoise.ts
+@@ -2,7 +2,7 @@
+ // from here, so the surface the player walks on and the one the sampler reports cannot be seeded apart.
+ import { createNoise2D, createNoise3D } from 'simplex-noise';
+ import { tellLaw } from './law.ts';
+-import { CARVED, STACKED, resolveWorldSeed, says } from './worldSeed.ts';
++import { CARVED, FROZEN, STACKED, resolveWorldSeed, says } from './worldSeed.ts';
+ 
+ /** A world's own noise in the plane, which is what tells one world from another. */
+ export type Noise = (x: number, z: number) => number;
+@@ -14,17 +14,20 @@ export type ColumnHash = (x: number, z: number, salt: number) => number;
+ 
+ const lcg = (seed: number) => () => (seed = Math.imul(1664525, seed) + 1013904223 | 0) / 4294967296 + 0.5;
+ 
+-const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>();
++const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>(), frozen = new WeakSet<Noise>();
+ /** Whether this world's mountains are carved (carve.ts). */
+ export const isCarved = (noise2D: Noise) => carved.has(noise2D);
+ /** Whether rocks stand in this world's seas (seaStacks.ts). */
+ export const isStacked = (noise2D: Noise) => stacked.has(noise2D);
++/** Whether they leave room for the wave that never fell (standingWave.ts). */
++export const isFrozen = (noise2D: Noise) => frozen.has(noise2D);
+ 
+ /** `{ noise2D, noise3D }` for a seed. Both draw from one LCG stream, 2D first: the order the terrain was built in. */
+ export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise3 } {
+   const from = resolveWorldSeed(seed), rng = lcg(from >>> 0), noise2D = createNoise2D(rng);
+   if (says(from, CARVED)) carved.add(noise2D);
+   if (says(from, STACKED)) stacked.add(noise2D);
++  if (says(from, FROZEN)) frozen.add(noise2D);
+   tellLaw(noise2D, from);
+   const noise3D = createNoise3D(rng);
+   return { noise2D, noise3D };
+diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
+index 42868357bb..1159d1a8b8 100644
+--- a/frontend/src/world/worldSeed.ts
++++ b/frontend/src/world/worldSeed.ts
+@@ -5,8 +5,8 @@
+  * CARVED, its mountains are carved (carve.ts): a world made before that keeps its ground;
+  * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
+  * STACKED, rocks stand in its seas (seaStacks.ts). The game before this one read the word already and showed the land without them.
+- * FROZEN, its seas leave room for a great wave that froze as it broke. No game says it yet: this one reads it and shows the land without, as it does the three after it.
+- * GROVED, woods of bamboo grow in it; TERRACED, hillsides in it are cut into fields; HOLLOWED, an island with a ring of waterfalls lies in its seas.
++ * FROZEN, its seas leave room for the great wave that froze as it broke (standingWave.ts); a world from before has it where there is room.
++ * No game says the rest yet: this one reads them and shows the land without. GROVED, woods of bamboo grow in it; TERRACED, hillsides in it are cut into fields; HOLLOWED, an island with a ring of waterfalls lies in its seas.
+  * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one (law.ts): a later game's too. Under a law it does not know this one shows the land as it is without.
+  */
+ export const DEFAULT_WORLD_SEED = 12345;
+@@ -22,7 +22,7 @@ export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
+ /** What one law more adds to a seed, and how many there may be. */
+ export const LAW_STEP = 2 ** 40, LAWS_MOST = 1000;
+ /** The world a first visit plays: the one the opening was tuned on. */
+-export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS + STACKED;
++export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS + STACKED + FROZEN;
+ 
+ /** The seed with only the words that lots were drawn by before there were more: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
+ export const landOf = (seed: number) => seed % STACKED;
 diff --git a/frontend/src/world/wrecks.ts b/frontend/src/world/wrecks.ts
 index 23bf7bba64..df7fba720d 100644
 --- a/frontend/src/world/wrecks.ts

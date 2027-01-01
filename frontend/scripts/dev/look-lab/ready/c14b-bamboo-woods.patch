@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
 new file mode 100644
-index 0000000000..e56669ec68
+index 0000000000..c6063c55f7
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
 @@ -0,0 +1,12 @@
@@ -12,7 +12,7 @@ index 0000000000..e56669ec68
 +
 +- **A kind of tree like the others** (`render/trees/bamboo.ts`, grown by `growTree.ts`): one tree is a stool of four to six canes, so the forest draws, culls, fells and remembers it as it does any other. Near by
 +  its leaves are real ones (`sward/twigs.ts` BAMBOO); from afar it wears the acacia's picture. No new picture is loaded.
-+- **Where it stands** (`world/bambooWoods.ts`) is one slow noise over the green lands, some three in a hundred metres of them, and only in worlds whose seed says HOLLOWED. A saved world gets the
++- **Where it stands** (`world/bambooWoods.ts`) is one slow noise over the green lands, some three in a hundred metres of them, and only in worlds whose seed says GROVED. A saved world gets the
 +  word when it is loaded, unless somebody built or dug where a wood or the island would stand (`worldMint.ts` `free`).
 +- Old leaves lie under it in place of tall grass, leaves come down in it, and the canes knock together when the wind blows (`audio/drips.ts` KNOCKS).
 +- `render/trees/vectors.ts` holds the arithmetic that `growTree.ts` and its neighbours share.
@@ -71,6 +71,20 @@ index 4b1f6b6457..f2a9a1e6e6 100644
    // Three bells up a major chord.
    dawnChime: (ctx: BaseAudioContext) => synth(ctx, 1, (time) => [C5, E5, G5].reduce((sum, f, n) => {
      const t = time - n * 0.16;
+diff --git a/frontend/src/game/newWorld.test.ts b/frontend/src/game/newWorld.test.ts
+index 1e83a1489d..d19b707a82 100644
+--- a/frontend/src/game/newWorld.test.ts
++++ b/frontend/src/game/newWorld.test.ts
+@@ -1,7 +1,7 @@
+ // @vitest-environment jsdom
+-import { CARVED, FROZEN, SPRINGS, STACKED, TERRACED } from '../world/worldSeed.ts';
++import { CARVED, FROZEN, GROVED, SPRINGS, STACKED, TERRACED } from '../world/worldSeed.ts';
+ 
+-const TODAY = CARVED + SPRINGS + STACKED + FROZEN + TERRACED;
++const TODAY = CARVED + SPRINGS + STACKED + FROZEN + GROVED + TERRACED;
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+ import { useGameStore } from '../store/useGameStore.jsx';
+ import { bootWorld } from './worldBoot.js';
 diff --git a/frontend/src/missions/secrets/bow.ts b/frontend/src/missions/secrets/bow.ts
 index 6c2be86f50..3727d4ad47 100644
 --- a/frontend/src/missions/secrets/bow.ts
@@ -93,21 +107,21 @@ index 6c2be86f50..3727d4ad47 100644
  
  export function makeBow({ say, sound, once, away, boards }: Shared) {
 diff --git a/frontend/src/net/sameGame.ts b/frontend/src/net/sameGame.ts
-index 2a96cf763b..bda1f3f10f 100644
+index 65be8891af..5341a3005d 100644
 --- a/frontend/src/net/sameGame.ts
 +++ b/frontend/src/net/sameGame.ts
-@@ -68,11 +68,11 @@ function markOf(seed: number, lists: string): string {
+@@ -62,11 +62,11 @@ function markOf(seed: number, lists: string): string {
      cells(blocks);
    }
  
--  // What grows on it, in some chunks a good way apart and as great trees, the island in the air, and what is hollow in Skull Rock. What is kept bare is left out: old places
+-  // What grows on it, in some chunks a good way apart and as great trees. What is kept bare is left out: old places
 -  // and caves are those of the world this page stands in.
-+  // What grows on it, in some chunks a good way apart and as great trees, the island in the air, and what is hollow in Skull Rock. What is kept bare is left out: old places,
++  // What grows on it, in some chunks a good way apart and as great trees. What is kept bare is left out: old places,
 +  // trails and caves are those of the world this page stands in.
    const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), surfaceAt = (x: number, z: number) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; };
    for (let i = 0; i < 90; i++) {
 -    const here = { noise2D, hash, cx: Math.round(Math.cos(i * 2.4) * (5 + i * 3)), cz: Math.round(Math.sin(i * 2.4) * (5 + i * 3)), surfaceAt, clear: () => false };
-+    const here = { noise2D, hash, cx: Math.round(Math.cos(i * 2.4) * (5 + i * 3)), cz: Math.round(Math.sin(i * 2.4) * (5 + i * 3)), surfaceAt, clear: () => false, trail: () => 0 };
++    const here = { noise2D, hash, cx: Math.round(Math.cos(i * 2.4) * (5 + i * 3)), cz: Math.round(Math.sin(i * 2.4) * (5 + i * 3)), surfaceAt, clear: () => false, trail: () => Infinity };
      for (const t of plantChunk(here)) { add(t.x); add(t.z); add(TREE_KIND[t.kind]); for (const [dx, dy, dz] of treeCells(t.kind, hash(t.x, t.z, 2), t.seed).trunk) { add(dx); add(dy); add(dz); } }
      for (const c of plantCacti(here)) { add(c.x); add(c.z); add(c.cells); }
    }
@@ -452,7 +466,7 @@ index f77771a1bc..f4fd2f58cc 100644
  
  /** While true a tree grows its leafy twigs apart from its mesh. */
 diff --git a/frontend/src/render/trees/ruins.ts b/frontend/src/render/trees/ruins.ts
-index 4e7d5f0f22..2f92226a38 100644
+index 832f897d23..00b90c9a73 100644
 --- a/frontend/src/render/trees/ruins.ts
 +++ b/frontend/src/render/trees/ruins.ts
 @@ -2,7 +2,8 @@
@@ -524,7 +538,7 @@ index 1e7f5012be..de02809d7c 100644
  
 diff --git a/frontend/src/world/bambooWoods.test.ts b/frontend/src/world/bambooWoods.test.ts
 new file mode 100644
-index 0000000000..fb23bba320
+index 0000000000..0ab73eae84
 --- /dev/null
 +++ b/frontend/src/world/bambooWoods.test.ts
 @@ -0,0 +1,45 @@
@@ -536,7 +550,7 @@ index 0000000000..fb23bba320
 +import { plantChunk, type PlantedTree } from './treePlanting.ts';
 +import { savedSeed } from './worldMint.ts';
 +import { vegRandom } from './worldNoise.ts';
-+import { FIRST_WORLD_SEED, HOLLOWED } from './worldSeed.ts';
++import { FIRST_WORLD_SEED, GROVED } from './worldSeed.ts';
 +
 +/** What stands between two corners of a world. */
 +function trees(seed: number, [x0, z0]: readonly [number, number], [x1, z1]: readonly [number, number]) {
@@ -558,9 +572,9 @@ index 0000000000..fb23bba320
 +    for (const t of wood) if (t.kind === 'bamboo') expect(onWay(noise2D, t.x, t.z), `${t.x}, ${t.z}`).toBe(false);
 +  });
 +  it('rises in a saved world too, but not where somebody built', () => {
-+    const saved = { worldSeed: FIRST_WORLD_SEED - HOLLOWED }, cane = heart[40]!;
++    const saved = { worldSeed: FIRST_WORLD_SEED - GROVED }, cane = heart[40]!;
 +    expect(savedSeed(saved, [['3_52_4', 7]], { x: 0, z: 9 }).worldSeed).toBe(FIRST_WORLD_SEED);
-+    expect(savedSeed(saved, [[`${cane.x}_50_${cane.z}`, 7]]).worldSeed).toBe(FIRST_WORLD_SEED - HOLLOWED);
++    expect(savedSeed(saved, [[`${cane.x}_50_${cane.z}`, 7]]).worldSeed).toBe(FIRST_WORLD_SEED - GROVED);
 +    expect(savedSeed(saved, [[`${cane.x}_45_${cane.z}`, 0]]).worldSeed, 'where somebody only dug').toBe(FIRST_WORLD_SEED);
 +  });
 +  it('is not heard, and sheds no leaf, where no cane could root', () => {
@@ -570,23 +584,23 @@ index 0000000000..fb23bba320
 +    expect(canesAt(noise2D, heart[0]!.x, heart[0]!.z)).toBeGreaterThan(0.9);
 +  });
 +  it('stands in no world whose seed does not say so', () => {
-+    expect(trees(FIRST_WORLD_SEED - HOLLOWED, ...here).filter((t) => t.kind === 'bamboo')).toEqual([]);
++    expect(trees(FIRST_WORLD_SEED - GROVED, ...here).filter((t) => t.kind === 'bamboo')).toEqual([]);
 +  });
 +});
 diff --git a/frontend/src/world/bambooWoods.ts b/frontend/src/world/bambooWoods.ts
 new file mode 100644
-index 0000000000..f09180b9aa
+index 0000000000..982a75f1d1
 --- /dev/null
 +++ b/frontend/src/world/bambooWoods.ts
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,24 @@
 +// THE BAMBOO WOODS: here and there in the green lands a wood of nothing but tall canes (render/trees/bamboo.ts), with ways winding through it where
-+// one walks under a roof of leaves. In worlds whose seed has the newest word (worldSeed.ts HOLLOWED): in an older one it could rise in somebody's
++// one walks under a roof of leaves. In worlds whose seed says so (worldSeed.ts GROVED): in an older one it could rise in somebody's
 +// house. treePlanting.ts plants it, coverTile.ts lays old leaves under it. Pure.
 +import { BLOCK_ID } from './blockIds.ts';
 +import { columnSurface } from './columnSurface.ts';
 +import { lawAt } from './law.ts';
-+import { trodden } from './trails.ts';
-+import { isHollowed, type Noise } from './worldNoise.ts';
++import { fromTrail } from './trails.ts';
++import { isGroved, type Noise } from './worldNoise.ts';
 +import { smoothstep } from '../utils/maths.ts';
 +import type { Flora } from './biomeTable.ts';
 +
@@ -595,15 +609,14 @@ index 0000000000..f09180b9aa
 +export const canesMayStand = (block: number, flora: Flora) => block === BLOCK_ID.grass && SUITS.has(flora);
 +/** How much of a bamboo wood a place is, 0 to 1, if the land suits one there. None stands under the great caps (law.ts). */
 +export const bambooAt = (noise2D: Noise, x: number, z: number) =>
-+  isHollowed(noise2D) && lawAt(noise2D) !== 'caps' ? smoothstep(0.52, 0.62, noise2D(x * 0.0046 + 866.2, z * 0.0046 + 439.5) * 0.84 + noise2D(x * 0.021 - 3.3, z * 0.021 + 8.8) * 0.16) : 0;
++  isGroved(noise2D) && lawAt(noise2D) !== 'caps' ? smoothstep(0.52, 0.62, noise2D(x * 0.0046 + 866.2, z * 0.0046 + 439.5) * 0.84 + noise2D(x * 0.021 - 3.3, z * 0.021 + 8.8) * 0.16) : 0;
 +/** The same, and nought where the land doesn't: over the sea, on a beach, on bare rock. */
 +export function canesAt(noise2D: Noise, x: number, z: number) {
 +  const much = bambooAt(noise2D, x, z), s = much > 0 ? columnSurface(noise2D, x, z) : null;
 +  return s && canesMayStand(s.surfaceBlock, s.biome.flora) ? much : 0;
 +}
-+/** Whether a way through it runs there, some five metres wide: one of its own, or a trail from the village (trails.ts). */
-+export const onWay = (noise2D: Noise, x: number, z: number, trail = trodden) => Math.abs(noise2D(x * 0.017 + 91.4, z * 0.017 - 27.6) + 0.1 * noise2D(x * 0.06, z * 0.06 + 5.1)) < 0.085
-+  || [-1, 0, 1].some((k) => trail(x + k * 1.1, z + k * 0.5) > 0);
++/** Whether a way through it runs there, some five metres wide: one of its own, or a trail from the village (trails.ts), by its line alone: a trail made narrower moves no cane. */
++export const onWay = (noise2D: Noise, x: number, z: number, trail = fromTrail) => Math.abs(noise2D(x * 0.017 + 91.4, z * 0.017 - 27.6) + 0.1 * noise2D(x * 0.06, z * 0.06 + 5.1)) < 0.085 || trail(x, z) < 2.7;
 diff --git a/frontend/src/world/chop.ts b/frontend/src/world/chop.ts
 index 0f743eb9f5..d6e83db986 100644
 --- a/frontend/src/world/chop.ts
@@ -618,7 +631,7 @@ index 0f743eb9f5..d6e83db986 100644
  export const barkOf = (kind: TreeKind) => BARK[kind] ?? '#7a5a3c';
  
 diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
-index a28a0e0b30..543848d6b1 100644
+index a7f4f55726..c62ade8ce9 100644
 --- a/frontend/src/world/coverTile.ts
 +++ b/frontend/src/world/coverTile.ts
 @@ -1,6 +1,7 @@
@@ -629,7 +642,7 @@ index a28a0e0b30..543848d6b1 100644
  import { lawAt } from './law.ts';
  import { CHUNK_AREA, CHUNK_SIZE, columnIndex, voxelIndex } from './chunkLayout.ts';
  import { APRON, SPAN, groundHeight } from './smoothMesher.ts';
-@@ -32,9 +33,9 @@ const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBe
+@@ -33,9 +34,9 @@ const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBe
  function woodHeart(noise2D: Noise, shares: Float32Array, x: number, z: number) {
    // In open country only a copse's middle is one (world/treePlanting.ts WOODS says where trees stand close in each).
    const wooded = Math.min(1, shares[BIOME_ID.forest]! * 1.1 + shares[BIOME_ID.taiga]!), open = shares[BIOME_ID.plains]! + shares[BIOME_ID.meadow]!;
@@ -641,7 +654,29 @@ index a28a0e0b30..543848d6b1 100644
 +  return Math.min(1, canes + wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
  }
  
- /** The tallest grass a tile's byte can hold, metres. */
+ /** Young rice, sRGB: a blade's tip, and the water's edge it grows from. */
+diff --git a/frontend/src/world/terraces.test.ts b/frontend/src/world/terraces.test.ts
+index f5ab422656..c34a8809e5 100644
+--- a/frontend/src/world/terraces.test.ts
++++ b/frontend/src/world/terraces.test.ts
+@@ -8,7 +8,7 @@ import { underLaw } from './law.ts';
+ import { fieldAt, REACH, spillsOf, type Terrace } from './terraces.ts';
+ import { treelessAt } from './treeless.ts';
+ import { makeWorldNoise } from './worldNoise.ts';
+-import { CARVED, FIRST_WORLD_SEED, FROZEN, SPRINGS, STACKED, TERRACED } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, FROZEN, GROVED, SPRINGS, STACKED, TERRACED } from './worldSeed.ts';
+ import { savedSeed } from './worldMint.ts';
+ import { missionHold } from '../missions/sites.ts';
+ import { seaAt } from '../sea/seaColumn.ts';
+@@ -20,7 +20,7 @@ const here = home(first)!;
+ /** Every column of a hillside of fields. */
+ function* columns(t: Terrace, m = 130) { for (let x = t.x - m; x <= t.x + m; x++) for (let z = t.z - m; z <= t.z + m; z++) yield [x, z] as const; }
+ 
+-const SEEDS = Array.from({ length: 40 }, (_, i) => CARVED + SPRINGS + STACKED + FROZEN + TERRACED + (Math.imul(i + 31, 2654435761) >>> 0));
++const SEEDS = Array.from({ length: 40 }, (_, i) => CARVED + SPRINGS + STACKED + FROZEN + GROVED + TERRACED + (Math.imul(i + 31, 2654435761) >>> 0));
+ 
+ describe('terraced fields', () => {
+   it('lie a few minutes from the Hearth in four new worlds of five, and in none from before', () => {
 diff --git a/frontend/src/world/treeCut.ts b/frontend/src/world/treeCut.ts
 index b8093f3a9e..98b44c2935 100644
 --- a/frontend/src/world/treeCut.ts
@@ -681,7 +716,7 @@ index dabacb0dae..160793075b 100644
  export type PlantedKind = Exclude<TreeKind, `coral${string}`>;
  
 diff --git a/frontend/src/world/treePlanting.ts b/frontend/src/world/treePlanting.ts
-index a6529fb42f..781321af23 100644
+index a6529fb42f..c853e3878a 100644
 --- a/frontend/src/world/treePlanting.ts
 +++ b/frontend/src/world/treePlanting.ts
 @@ -5,6 +5,7 @@
@@ -729,7 +764,7 @@ index a6529fb42f..781321af23 100644
 -export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessAt }: {
 -  noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number }; clear?: typeof treelessAt;
 +export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessAt, trail }: {
-+  noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number }; clear?: typeof treelessAt; /** How trodden a place is (trails.ts). */ trail?: (x: number, z: number) => number;
++  noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number }; clear?: typeof treelessAt; /** How far the nearest trail is (trails.ts). */ trail?: (x: number, z: number) => number;
  }) {
    const out: PlantedTree[] = [];
    const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
@@ -765,8 +800,30 @@ index a6529fb42f..781321af23 100644
  
  type Offset = [dx: number, dy: number, dz: number];
  /** The cells of a tree of `kind`, offsets from the cell its trunk stands on. A titan's stem is as thick as a great tree's, up to under its cap. */
+diff --git a/frontend/src/world/worldMint.test.ts b/frontend/src/world/worldMint.test.ts
+index 9a4286829b..c9440b8654 100644
+--- a/frontend/src/world/worldMint.test.ts
++++ b/frontend/src/world/worldMint.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from 'vitest';
+ import { continentAt, isPlayableSeed, mintWorldSeed } from './worldMint.ts';
+ import { makeWorldNoise } from './worldNoise.js';
+-import { CARVED, FIRST_WORLD_SEED, FROZEN, SPRINGS, STACKED, TERRACED } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, FROZEN, GROVED, SPRINGS, STACKED, TERRACED } from './worldSeed.ts';
+ import { computeHeight, landBeforeMissions } from './heightAt.js';
+ import { columnSurface } from './columnSurface.js';
+ import { isSeaColumn } from './oceanProfile.js';
+@@ -10,7 +10,7 @@ import { missionSites } from '../missions/sites.ts';
+ import { pupSite } from '../missions/pup/where.ts';
+ import { seaAt } from '../sea/seaColumn.js';
+ 
+-const NOW = CARVED + SPRINGS + STACKED + FROZEN + TERRACED, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
++const NOW = CARVED + SPRINGS + STACKED + FROZEN + GROVED + TERRACED, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
+ 
+ describe('the world a New World is', () => {
+   it('the first world everyone plays is one it would accept', () => expect(isPlayableSeed(FIRST_WORLD_SEED)).toBe(true));
 diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
-index 9bae33fea6..9bf2a2fb2a 100644
+index 6a5d9af4a0..9c2b4f3d46 100644
 --- a/frontend/src/world/worldMint.ts
 +++ b/frontend/src/world/worldMint.ts
 @@ -7,6 +7,7 @@
@@ -777,8 +834,21 @@ index 9bae33fea6..9bf2a2fb2a 100644
  import { blightHeartSite } from './blightHeart.js';
  import { WATCHTOWER } from './hubLayout.ts';
  import { landBeforeMissions } from './heightAt.js';
-@@ -139,17 +140,19 @@ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null
-   for (const word of words) if (had.includes(word) || (word !== TERRACED && !land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
+@@ -95,7 +96,7 @@ export function isPlayableSeed(seed: number): boolean {
+ /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
+ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
+   for (let i = 0; i < 64; i++) {
+-    const seed = TERRACED + FROZEN + STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
++    const seed = TERRACED + GROVED + FROZEN + STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
+     if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
+   }
+   return FIRST_WORLD_SEED;
+@@ -136,20 +137,22 @@ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null
+   const land = carvedSeed({ ...saved, worldSeed: had.reduce((seed, word) => seed - word, whole) }, blocks, stood, begun);
+   if (!says(land.worldSeed, CARVED)) return land;
+   let worldSeed = land.worldSeed;
+-  for (const word of words) if (had.includes(word) || (word === STACKED && !land.landKept && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
++  for (const word of words) if (had.includes(word) || ((word === STACKED || word === GROVED) && !land.landKept && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
    return { ...land, worldSeed };
  }
 -/** Whether what `word` raises out of a world's seas would stand where nobody's boat, house or feet are. */
@@ -801,3 +871,130 @@ index 9bae33fea6..9bf2a2fb2a 100644
    }
    return true;
  }
+diff --git a/frontend/src/world/worldNoise.ts b/frontend/src/world/worldNoise.ts
+index 4b4ec50a94..629967afd7 100644
+--- a/frontend/src/world/worldNoise.ts
++++ b/frontend/src/world/worldNoise.ts
+@@ -2,7 +2,7 @@
+ // from here, so the surface the player walks on and the one the sampler reports cannot be seeded apart.
+ import { createNoise2D, createNoise3D } from 'simplex-noise';
+ import { tellLaw } from './law.ts';
+-import { CARVED, FROZEN, STACKED, TERRACED, resolveWorldSeed, says } from './worldSeed.ts';
++import { CARVED, FROZEN, GROVED, STACKED, TERRACED, resolveWorldSeed, says } from './worldSeed.ts';
+ 
+ /** A world's own noise in the plane, which is what tells one world from another. */
+ export type Noise = (x: number, z: number) => number;
+@@ -14,13 +14,15 @@ export type ColumnHash = (x: number, z: number, salt: number) => number;
+ 
+ const lcg = (seed: number) => () => (seed = Math.imul(1664525, seed) + 1013904223 | 0) / 4294967296 + 0.5;
+ 
+-const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>(), frozen = new WeakSet<Noise>(), terraced = new WeakSet<Noise>();
++const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>(), frozen = new WeakSet<Noise>(), groved = new WeakSet<Noise>(), terraced = new WeakSet<Noise>();
+ /** Whether this world's mountains are carved (carve.ts). */
+ export const isCarved = (noise2D: Noise) => carved.has(noise2D);
+ /** Whether rocks stand in this world's seas (seaStacks.ts). */
+ export const isStacked = (noise2D: Noise) => stacked.has(noise2D);
+ /** Whether they leave room for the wave that never fell (standingWave.ts). */
+ export const isFrozen = (noise2D: Noise) => frozen.has(noise2D);
++/** Whether woods of bamboo grow in it (bambooWoods.ts). */
++export const isGroved = (noise2D: Noise) => groved.has(noise2D);
+ /** Whether hillsides in it are cut into fields (terraces.ts). */
+ export const isTerraced = (noise2D: Noise) => terraced.has(noise2D);
+ 
+@@ -30,6 +32,7 @@ export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise
+   if (says(from, CARVED)) carved.add(noise2D);
+   if (says(from, STACKED)) stacked.add(noise2D);
+   if (says(from, FROZEN)) frozen.add(noise2D);
++  if (says(from, GROVED)) groved.add(noise2D);
+   if (says(from, TERRACED)) terraced.add(noise2D);
+   tellLaw(noise2D, from);
+   const noise3D = createNoise3D(rng);
+diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
+index 9440253d05..40da240c66 100644
+--- a/frontend/src/world/worldSeed.ts
++++ b/frontend/src/world/worldSeed.ts
+@@ -6,8 +6,9 @@
+  * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
+  * STACKED, rocks stand in its seas (seaStacks.ts). The game before this one read the word already and showed the land without them.
+  * FROZEN, its seas leave room for the great wave that froze as it broke (standingWave.ts); a world from before has it where there is room.
++ * GROVED, woods of bamboo grow in it (bambooWoods.ts): in a world from before too, once none would rise where somebody built or stands.
+  * TERRACED, hillsides in it are cut into fields (terraces.ts): a new world's alone, for they move what stands about them.
+- * No game says the rest yet: this one reads them and shows the land without. GROVED, woods of bamboo grow in it; HOLLOWED, an island with a ring of waterfalls lies in its seas.
++ * No game says the last yet: this one reads it and shows the land without. HOLLOWED, an island with a ring of waterfalls lies in its seas.
+  * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one (law.ts): a later game's too. Under a law it does not know this one shows the land as it is without.
+  */
+ export const DEFAULT_WORLD_SEED = 12345;
+@@ -23,7 +24,7 @@ export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
+ /** What one law more adds to a seed, and how many there may be. */
+ export const LAW_STEP = 2 ** 40, LAWS_MOST = 1000;
+ /** The world a first visit plays: the one the opening was tuned on. */
+-export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS + STACKED + FROZEN + TERRACED;
++export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS + STACKED + FROZEN + GROVED + TERRACED;
+ 
+ /** The seed with only the words that lots were drawn by before there were more: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
+ export const landOf = (seed: number) => seed % STACKED;
+diff --git a/frontend/tests/gates/context-loss-gates.test.jsx b/frontend/tests/gates/context-loss-gates.test.jsx
+index 283db7c8ed..19c00603c5 100644
+--- a/frontend/tests/gates/context-loss-gates.test.jsx
++++ b/frontend/tests/gates/context-loss-gates.test.jsx
+@@ -1,5 +1,5 @@
+ // @vitest-environment jsdom
+-import { CARVED, DEFAULT_WORLD_SEED, STACKED } from '../../src/world/worldSeed.ts';
++import { CARVED, DEFAULT_WORLD_SEED, GROVED, STACKED } from '../../src/world/worldSeed.ts';
+ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+ import { useGameStore } from '../../src/store/useGameStore';
+@@ -145,7 +145,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
+     expect(useGameStore.getState().terrainWorker).toBe(worker);
+     expect(worker.postMessage, 'the published worker was never sent the edits loaded before it existed').toHaveBeenCalledTimes(1);
+     // The save holds no seed, so the world it loads is seed 12345, its mountains carved and rocks in its seas (world/worldSeed.js).
+-    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED, ring: useGameStore.getInitialState().ringAt, shut: [] } });
++    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED + GROVED, ring: useGameStore.getInitialState().ringAt, shut: [] } });
+     // A remount publishes again: the worker already holds these edits, so nothing is resent.
+     const again = { postMessage: vi.fn() };
+     useGameStore.getState().setTerrainWorker(null);
+@@ -158,7 +158,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
+     useGameStore.getState().setTerrainWorker(worker);
+     expect(worker.postMessage, 'a publish with nothing pending sent something').not.toHaveBeenCalled();
+     useGameStore.getState().loadWorldData(editedSave());
+-    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED, ring: useGameStore.getInitialState().ringAt, shut: [] } }]);
++    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED + GROVED, ring: useGameStore.getInitialState().ringAt, shut: [] } }]);
+     const next = { postMessage: vi.fn() };
+     useGameStore.getState().setTerrainWorker(next);
+     expect(next.postMessage).not.toHaveBeenCalled();
+diff --git a/frontend/tests/gates/world-seed-gates.test.js b/frontend/tests/gates/world-seed-gates.test.js
+index bb9408a54d..0324a2d39e 100644
+--- a/frontend/tests/gates/world-seed-gates.test.js
++++ b/frontend/tests/gates/world-seed-gates.test.js
+@@ -31,7 +31,7 @@ const CAVES_12345 = [[0, 10, 0, -0.5572589052839505], [13, 5, -7, -0.26999021441
+ // [x, z, salt, vegRandom]
+ const VEG_12345 = [[0, 0, 1, 0.6457411211449653], [17, -9, 2, 0.7205204910133034], [-250, 413, 5, 0.021442909026518464]];
+ /** What a carved world is by now: with rocks in its seas too (src/world/seaStacks.ts). */
+-const NOW = CARVED + STACKED;
++const NOW = CARVED + STACKED + GROVED;
+ const FIELDS = ['continent', 'moisture', 'temperature', 'n', 'baseHeight'];
+ 
+ const OPENED_ON = getClimateSeed(); // before any world is loaded or seeded here
+@@ -66,7 +66,7 @@ describe("seed 12345 builds today's terrain", () => {
+   });
+   it('rocks in the sea move none of the great ruins', () => {
+     const lies = (seed) => { seedClimate(seed); return [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => greatLandmarkOf(i, j))); };
+-    for (const plain of [777 + CARVED, 12345 + CARVED]) expect(lies(plain + STACKED)).toEqual(lies(plain));
++    for (const plain of [777 + CARVED, 12345 + CARVED]) for (const word of [STACKED, STACKED + GROVED]) expect(lies(plain + word)).toEqual(lies(plain));
+   });
+ 
+   it('heights, climate fields, caves and the vegetation hash match the values at 80238889', () => {
+@@ -207,11 +207,11 @@ describe('the seed in the save', () => {
+   it('a world from before the warm springs has none, one made in the hours when every world had them keeps them, and a friend stands in the host\'s', () => {
+     const seed = 777 + CARVED, load = (s) => { useGameStore.getState().loadWorldData(s); return useGameStore.getState().worldSeed; };
+     const made = (created_at) => { const s = { ...save(seed), created_at }; delete s.game_state.springsAsked; return s; };
+-    expect([undefined, '2026-12-30T12:00:00.000Z', '2026-12-31T06:00:00.000Z', '2027-01-02T00:00:00.000Z'].map((at) => load(made(at)))).toEqual([seed, seed, seed + SPRINGS, seed + SPRINGS].map((s) => s + STACKED));
++    expect([undefined, '2026-12-30T12:00:00.000Z', '2026-12-31T06:00:00.000Z', '2027-01-02T00:00:00.000Z'].map((at) => load(made(at)))).toEqual([seed, seed, seed + SPRINGS, seed + SPRINGS].map((s) => s + STACKED + GROVED));
+     // A page that was open all day makes them so still. One that says its springs were settled is believed: an older land begun again today.
+     const again = made('2026-12-31T20:00:00.000Z');
+     again.game_state.springsAsked = true;
+-    expect(load(again)).toBe(seed + STACKED);
++    expect(load(again)).toBe(seed + STACKED + GROVED);
+     const now = made('2026-12-31T06:00:00.000Z'), later = load(now);
+     expect(load({ ...buildSaveData(useGameStore.getState()), created_at: '2026-12-30T12:00:00.000Z' }), 'once it is said it stays').toBe(later);
+     expect([seed, later].map((s) => load(joinedSave(now, worldPart(save(s)), { x: 0, y: 60, z: 0 }, 'slot')))).toEqual([seed, later]);

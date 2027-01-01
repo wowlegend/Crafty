@@ -11,10 +11,10 @@ index 0000000000..6b725e80d9
 +one plain green ball in the grass: it is leaves in their own shade (`render/coverPropNodeMaterial.ts`), worked out for the points of a heart alone. And on a cliff's ledges sand lay in clumps with rock between, as turf does,
 +and looked like lichen as wide as a cart: it lies whole (`world/groundLook.ts` `clumps`).
 diff --git a/frontend/src/render/cliffModels.ts b/frontend/src/render/cliffModels.ts
-index c8f87e886e..c146754a7c 100644
+index f6f4913851..d8a61c47e0 100644
 --- a/frontend/src/render/cliffModels.ts
 +++ b/frontend/src/render/cliffModels.ts
-@@ -69,11 +69,11 @@ export const rockpine = () => both((m, near) => {
+@@ -70,11 +70,11 @@ export const rockpine = () => both((m, near) => {
    for (const [t, x, z, wide] of pads) {
      const root = at(t), hub = add(root, [x, 0.12, z]);
      if (near && t < 1) tube(m, [root, add(root, [x * 0.5, 0.0, z * 0.5]), hub], (u) => 0.03 * (1 - u * 0.6), () => mul(bark, 0.85), { sides: 4, fx: () => [0.08, 0, 0, 0] });

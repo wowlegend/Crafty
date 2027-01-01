@@ -1,0 +1,22 @@
+diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
+index 9aad3cecf9..9f2d67e477 100644
+--- a/frontend/src/render/waterMaterial.ts
++++ b/frontend/src/render/waterMaterial.ts
+@@ -308,8 +308,15 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     If(kind.z.greaterThan(0.05), () => {
+       const raft = texture(water.webs, p.div(37).add(0.17)), leafy = raft.a.mul(0.75).add(w1.a.mul(0.35)).add(lace.mul(0.12)).sub(smoothstep(0.3, 1.6, speed).add(wakeFoam).mul(0.5));
+       // Near by it is a crowd of round leaves, each its own green, with water black between them.
+-      const cell = p.mul(26).toVar(), own = cellHash(cell);
+-      const near = float(1).sub(smoothstep(5, 14, dist)), leaf = float(1).sub(smoothstep(0.34, 0.5, length(fract(cell).sub(0.5))));
++      // Two lays of them, turned on each other and every leaf out of its place: one alone was a grid of dots to whoever stood in it.
++      const near = float(1).sub(smoothstep(5, 14, dist)).toVar(), leaf = float(0).toVar(), own = float(0.5).toVar();
++      If(near.greaterThan(0), () => {
++        for (const cell of [p.mul(26), vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).mul(19)]) {
++          const at = cell.toVar(), a = cellHash(at).toVar(), off = vec2(a, cellHash(at.add(31.7))).sub(0.5).mul(0.42), wide = a.mul(7.3).fract().mul(0.14).add(0.3);
++          const one = float(1).sub(smoothstep(wide.mul(0.72), wide, length(fract(at).sub(0.5).sub(off)))).toVar();
++          If(one.greaterThan(leaf), () => { leaf.assign(one); own.assign(a); });
++        }
++      });
+       const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(stirred).mul(smoothstep(5, 2.6, depth)).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
+       lit.assign(mix(lit, mix(lin('#5F8420'), lin('#B2CC48'), mix(lace, own, near.mul(0.7))).mul(white).mul(0.62), weed));
+     });

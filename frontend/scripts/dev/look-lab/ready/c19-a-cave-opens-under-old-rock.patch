@@ -1,0 +1,375 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-a-cave-opens-under-old-rock.md b/docs/superpowers/decisions.d/2027-01-01-a-cave-opens-under-old-rock.md
+new file mode 100644
+index 0000000000..13d0c84739
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-a-cave-opens-under-old-rock.md
+@@ -0,0 +1,8 @@
++# A cave opens under old rock
++
++The first cave is a minute from every village, and its mouth was a hole in a bank of gravel. What grows there is `world/caves/mouthGreen.ts`'s; this is the rest.
++
++- **Stones** (`world/caves/porch.ts`): one on either side of the way in, one across them over its roof, smaller ones down the cut, moonbells at their feet that show the way by night. They are things of the land's cover, as
++  boulders are: met, broken and drawn as those, and the same on every screen. None stands where a body walks in. In a world from before, none stands where somebody has built or dug (`coverProps.ts` `builtInto`).
++- **The cut's floor counts as ground** (`coverTile.ts` `levelAt`): grass stands on it, a footpath runs down its middle, and its steep sides are rock and no bank of earth.
++- **No smear at a lip** (`groundLook.ts` `facet`): where a corner's normal looks away from its face, the face itself says from which side its rock is seen. Before, one row of points was drawn out into streaks there, at every cut and cliff.
+diff --git a/frontend/src/world/caves/carve.ts b/frontend/src/world/caves/carve.ts
+index 14ebd31e2b..07be4ca44a 100644
+--- a/frontend/src/world/caves/carve.ts
++++ b/frontend/src/world/caves/carve.ts
+@@ -43,7 +43,7 @@ const SHELL = 3;
+ const STONE = 3, WATER = 9;
+ 
+ /** How far in a cave's air each cell of a chunk is (shape.ts insideOf), from layer y0 up to y1. The smooth ground is drawn by it. */
+-export interface Hollowed { y0: number; y1: number; inside: Float32Array; /** Its ore, as cells of the chunk, RICH in its best vein. */ ore: number[] }
++export interface Hollowed { y0: number; y1: number; inside: Float32Array; /** Its ore, as cells of the chunk, RICH in its best vein. */ ore: number[]; /** The caves themselves. */ caves: readonly Cave[] }
+ 
+ /** Carves `caves` out of a chunk; answers null where none of them reaches it. `topY` is each column's natural top cell. */
+ export function carveCaves(blocks: Uint8Array, cx: number, cz: number, caves: readonly Cave[], topY: ArrayLike<number>): Hollowed | null {
+@@ -74,5 +74,5 @@ export function carveCaves(blocks: Uint8Array, cx: number, cz: number, caves: re
+       }
+     }
+   }
+-  return any ? { y0, y1, inside, ore: ores } : null;
++  return any ? { y0, y1, inside, ore: ores, caves } : null;
+ }
+diff --git a/frontend/src/world/caves/porch.test.ts b/frontend/src/world/caves/porch.test.ts
+new file mode 100644
+index 0000000000..e800b8242b
+--- /dev/null
++++ b/frontend/src/world/caves/porch.test.ts
+@@ -0,0 +1,29 @@
++import { expect, test } from 'vitest';
++import { climateNoise, seedClimate } from '../climate.ts';
++import { columnSurface } from '../columnSurface.ts';
++import { COVER_KIND as K } from '../coverKinds.ts';
++import { FIRST_WORLD_SEED } from '../worldSeed.ts';
++import { PORCH_M, porchOf } from './porch.ts';
++import { floorAt } from './shape.ts';
++import { cavesNear } from './where.ts';
++
++test('the old rock round a cave lets whoever comes walk in', () => {
++  let seen = 0;
++  for (const seed of [FIRST_WORLD_SEED as number, 77, FIRST_WORLD_SEED - 12345 + 777]) {
++    seedClimate(seed);
++    const noise = climateNoise(), landAt = (x: number, z: number) => columnSurface(noise, Math.floor(x), Math.floor(z)).groundY;
++    for (const cave of cavesNear(noise, 0, 0, 420)) {
++      seen++;
++      const all = porchOf(cave, landAt, () => 1), stones = all.filter(({ kind }) => kind === K.boulderA || kind === K.boulderB);
++      expect(porchOf(cave, landAt, () => 1)).toEqual(all);
++      expect(stones.length).toBeGreaterThan(4);
++      for (const p of all) expect(Math.hypot(p.x - cave.mouth.x, p.z - cave.mouth.z)).toBeLessThan(PORCH_M);
++      for (let i = 1; i <= cave.roof + 2; i++) for (let t = 0; t < 1; t += 0.2) {
++        const a = cave.nodes[i - 1]!, b = cave.nodes[i]!, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, low = floorAt(cave, x, a.y + 2, z);
++        // A body half a metre wide and as tall as the hero, on the middle of the way.
++        for (const s of stones) if (Math.hypot(s.x - x, s.z - z) < 0.72 * s.scale + 0.5) expect(s.y - 0.2 * s.scale > low + 2.1 || s.y + s.scale < low + 0.1, `${cave.id} ${seed}: a stone of ${s.scale.toFixed(1)} at ${i}`).toBe(true);
++      }
++    }
++  }
++  expect(seen).toBeGreaterThan(8);
++});
+diff --git a/frontend/src/world/caves/porch.ts b/frontend/src/world/caves/porch.ts
+new file mode 100644
+index 0000000000..6ff2ae13ec
+--- /dev/null
++++ b/frontend/src/world/caves/porch.ts
+@@ -0,0 +1,53 @@
++// porch.ts: the old rock a cave opens under: two great stones that stand in the earth on either side of the way in, one across them over its roof, smaller ones
++// down the sides of the cut that leads there, and moonbells at their feet. Where they lie, as things of the land's cover (world/coverProps.ts),
++// so that they are met, broken and drawn as any boulder is. Nothing stands in the way in. Pure, and the same on every screen.
++import { hash01 } from '../../game/grassVariation.ts';
++import { COVER_KIND as K } from '../coverKinds.ts';
++import { floorAt, insideOf } from './shape.ts';
++import type { Cave } from './where.ts';
++
++/** One of them: what, where its foot is, how big, which way it looks and leans, its dice, and how much moss it wears. */
++export interface PorchPiece { kind: number; x: number; y: number; z: number; scale: number; yaw: number; nx: number; nz: number; dice: number; moss: number }
++/** How far round its mouth any of it lies, metres. */
++export const PORCH_M = 16;
++
++/** `landAt(x, z)`: the hill's own height. `green`, 0 to 1: how much grows there. */
++export function porchOf(cave: Cave, landAt: (x: number, z: number) => number, green: (x: number, z: number) => number): PorchPiece[] {
++  const { nodes, roof, mouth, into, salt } = cave, out: PorchPiece[] = [], side = { x: -into.z, z: into.x }, at = nodes[roof]!, seed = Math.floor(salt * 65536);
++  const grows = green(mouth.x, mouth.z), worn = 0.35 + 0.65 * grows;
++  let thrown = 0;
++  const roll = () => hash01(seed, 7919, 400 + thrown++), between = (lo: number, hi: number) => lo + (hi - lo) * roll();
++  /** A place by the mouth: metres in, metres to the right of the way, over the floor there. */
++  const by = (along: number, across: number) => ({ x: mouth.x + into.x * along + side.x * across, z: mouth.z + into.z * along + side.z * across });
++  const put = (kind: number, p: { x: number; z: number }, y: number, scale: number, yaw: number, lean = { x: 0, z: 0 }, moss = worn) => out.push({ kind, x: p.x, y, z: p.z, scale, yaw, nx: lean.x, nz: lean.z, dice: roll(), moss });
++  const stone = () => (roll() < 0.5 ? K.boulderA : K.boulderB), turn = () => roll() * Math.PI * 2;
++  const facing = Math.atan2(-into.x, -into.z), high = Math.min(3.6, at.h);
++
++  // The two that stand, and the one across them, its face to whoever comes.
++  for (const s of [-1, 1]) {
++    const scale = (high + between(0.5, 1.1)) / 0.95, p = by(between(-1.1, -0.5), s * (at.w + scale * 0.5));
++    put(s < 0 ? K.boulderB : K.boulderA, p, mouth.y - 0.25 * scale * 0.5, scale, facing + between(-0.5, 0.5), { x: -into.x * 0.06 - side.x * s * 0.05, z: -into.z * 0.06 - side.z * s * 0.05 });
++  }
++  const over = between(2.7, 3.2), brow = by(over * 0.46, between(-0.5, 0.5)), browY = mouth.y + high + over * 0.13;
++  put(K.boulderA, brow, browY, over, facing + between(-0.15, 0.15), { x: -into.x * 0.16, z: -into.z * 0.16 });
++  for (const s of [-1, 1]) { const scale = between(1.5, 2.1), p = by(between(1.4, 2.4), s * (at.w * 0.5 + over * 0.55 + between(0, 0.6))); put(stone(), p, Math.max(landAt(p.x, p.z), mouth.y + high) - scale * 0.15, scale, turn()); }
++  // Down both sides of the cut, smaller the further out.
++  for (let i = roof - 1; i >= 0; i--) for (const s of [-1, 1]) {
++    const n = nodes[i]!, k = (roof - i) / Math.max(1, roof), scale = between(0.9, 1.7) * (1.15 - k * 0.5);
++    if (roll() < 0.2) continue;
++    const x = n.x + side.x * s * (n.w + scale * 0.4), z = n.z + side.z * s * (n.w + scale * 0.4);
++    if (insideOf(cave, x - side.x * s * scale * 0.7, n.y + 1, z - side.z * s * scale * 0.7) > 0.9) continue;
++    put(stone(), { x, z }, Math.min(landAt(x, z), n.y + 1.2) - scale * 0.2, scale, turn());
++  }
++  // What hangs on the walls and the ferns at their feet are mouthGreen.ts's. Toadstools stand between them.
++  for (let i = 0; i < 5; i++) {
++    const s = i % 2 ? 1 : -1, n = nodes[Math.max(0, roof - Math.floor(roll() * (roof + 1)))]!, r = n.w - between(0.05, 0.5), x = n.x + side.x * s * r + into.x * between(-0.8, 0.8), z = n.z + side.z * s * r + into.z * between(-0.8, 0.8);
++    if (roll() < grows) put(K.toadstool, { x, z }, floorAt(cave, x, n.y + 2, z) - 0.03, between(0.6, 1.25), turn(), undefined, 0);
++  }
++  // Moonbells keep to the damp about it, and show the way in by night.
++  for (let i = 0; i < 11; i++) {
++    const s = i % 2 ? 1 : -1, n = nodes[Math.max(0, roof - (i >> 2))]!, r = n.w - between(0.15, 0.8), x = n.x + side.x * s * r + into.x * between(-1, 0.6), z = n.z + side.z * s * r + into.z * between(-1, 0.6);
++    if (grows > 0.25) put(K.moonbell, { x, z }, floorAt(cave, x, n.y + 2, z) - 0.03, between(0.75, 1.35), turn(), undefined, 0);
++  }
++  return out;
++}
+diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
+index 154bdb922b..573687d68c 100644
+--- a/frontend/src/world/coverProps.ts
++++ b/frontend/src/world/coverProps.ts
+@@ -21,10 +21,12 @@ import type { Columns } from './smoothChunk.ts';
+ import type { Noise } from './worldNoise.ts';
+ import { computeHeight, landBeforeMissions } from './heightAt.ts';
+ import { mouthGreen } from './caves/mouthGreen.ts';
+-import { cavesNear } from './caves/where.ts';
+ import type { TreeRecord } from './treeSpots.ts';
+ import { outpostDistance } from './homeAnchor.ts';
+ import { lawAt } from './law.ts';
++import { biomeShares } from './coverBiomes.ts';
++import { cavesNear, type Cave } from './caves/where.ts';
++import { PORCH_M, porchOf, type PorchPiece } from './caves/porch.ts';
+ 
+ const linear = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+ const tints = (...list: string[]) => list.map(linear);
+@@ -151,6 +153,15 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
+     const [scale, yaw, nx, nz, seed, hue] = how;
+     put(k, x, y, z, scale, yaw, nx, nz, seed, k === K.eelgrass ? WHITE : coralHue(hue), 0.35);
+   });
++  for (const c of cavesNear(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE, CHUNK_SIZE / 2 + PORCH_M)) for (const p of porchBy(noise2D, c)) {
++    const lx = p.x - cx * CHUNK_SIZE, lz = p.z - cz * CHUNK_SIZE, x = Math.floor(lx), z = Math.floor(lz);
++    if (x < 0 || z < 0 || x >= CHUNK_SIZE || z >= CHUNK_SIZE) continue;
++    const i = z * CHUNK_SIZE + x;
++    if (edits && (edits.get(voxelIndex(x, brokenAt(height[i]), z)) === 0 || builtInto(edits, lx, p.y, lz, p.scale))) continue;
++    const grows = !SOLID.has(p.kind); // and what roots in the cut stands on the ground that is drawn there, or not at all
++    if (grows && Math.abs(p.y - height[i]!) > 0.6) continue;
++    put(p.kind, p.x, grows ? Math.min(p.y, height[i]!) : p.y, p.z, p.scale, p.yaw, p.nx, p.nz, p.dice, SOLID.has(p.kind) ? stoneTint(site.shares, i) : p.kind === K.moonbell ? BELL : CAP, p.moss);
++  }
+   for (const c of cacti) {
+     const seed = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 210);
+     const share = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 211);
+@@ -254,6 +265,20 @@ function nearTree(trees: readonly TreeRecord[], x: number, z: number, k: number)
+   return trees.some((t) => Math.abs(t.x - x) < room && Math.abs(t.z - z) < room);
+ }
+ 
++/** The old rock round each cave's mouth (caves/porch.ts), worked out once. */
++const porches = new WeakMap<Cave, PorchPiece[]>();
++function porchBy(noise2D: Noise, cave: Cave) {
++  let all = porches.get(cave);
++  if (!all) porches.set(cave, all = porchOf(cave, (x, z) => columnSurface(noise2D, Math.floor(x), Math.floor(z)).groundY, (x, z) => { const c = columnSurface(noise2D, Math.floor(x), Math.floor(z)), s = biomeShares(c.temperature, c.moisture, c.continent); return Math.max(0, 1 - s[BIOME_NAMES.indexOf('desert')]! - s[BIOME_NAMES.indexOf('mesa')]! - s[SNOW]! - s[BIOME_NAMES.indexOf('savanna')]! * 0.5); }));
++  return all;
++}
++/** Whether somebody has changed the land where a thing of this size would stand: what is built there stays as it was. */
++function builtInto(edits: ReadonlyMap<number, number>, x: number, y: number, z: number, scale: number) {
++  const r = Math.max(0.5, scale * 0.7);
++  for (let k = Math.max(0, Math.floor(z - r)); k <= Math.min(CHUNK_SIZE - 1, z + r); k++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(CHUNK_SIZE - 1, x + r); i++) for (let j = Math.max(0, Math.floor(y - 0.5)); j <= y + scale * 0.9; j++) if (edits.has(voxelIndex(i, j, k))) return true;
++  return false;
++}
++
+ const bedOf = (noise2D: Noise) => (bx: number, bz: number) => { const c = columnSurface(noise2D, Math.floor(bx), Math.floor(bz)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), biome: c.biome.name }; };
+ /** What stands in the sea, one to a square of `side` metres at the most, that a chunk may hold a piece of: each square is looked through once a world. */
+ function standing<T extends { x: number; z: number }>(side: number, reach: number, find: (i: number, j: number, noise2D: Noise) => T | null) {
+@@ -281,7 +306,7 @@ function clearRound({ whole, clear }: WholeTile['site'], x: number, z: number) {
+ }
+ 
+ const SWAMP = BIOME_NAMES.indexOf('swamp'), SNOW = BIOME_NAMES.indexOf('snow'), FOREST = BIOME_NAMES.indexOf('forest'), MEADOW = BIOME_NAMES.indexOf('meadow'), PLAINS = BIOME_NAMES.indexOf('plains');
+-const WHITE = linear('#FFFFFF');
++const WHITE = linear('#FFFFFF'), BELL = linear('#7FE8FF'), CAP = linear('#F05A35');
+ const REED = tints('#FFFFFF', '#F2F4C8'), SHELL = tints('#FFFFFF', '#FFE0D0', '#FFD6E2'), DRIFT = tints('#FFFFFF', '#EADFD0');
+ 
+ /** Above the tide line: shells, driftwood, a few stones. */
+diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
+index c62ade8ce9..7a71e3187e 100644
+--- a/frontend/src/world/coverTile.ts
++++ b/frontend/src/world/coverTile.ts
+@@ -26,6 +26,7 @@ import { smoothstep } from '../utils/maths.ts';
+ import { bloomAt, newBloom } from './blooms.ts';
+ import { bedColour, growthOf, newGrowth } from './seaBed.ts';
+ import { woodland } from './treePlanting.ts';
++import { insideOf } from './caves/shape.ts';
+ 
+ /** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
+ const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
+@@ -103,6 +104,39 @@ function fromCave(columns: Columns, cave: Hollowed | undefined, x: number, z: nu
+   return cave && top >= cave.y0 && top < cave.y1 ? -cave.inside[(top - cave.y0) * CHUNK_AREA + columnIndex(x, z)] : Infinity;
+ }
+ 
++/** Whether the column that `levelAt` was last asked of is in a cave's cut. */
++let cutThere = false;
++/** The land's own height at a column of the chunk or of its apron, or the floor of the cut that leads to a cave's mouth where that has taken it. */
++function levelAt(columns: Columns, cave: Hollowed | undefined, cx: number, cz: number, x: number, z: number) {
++  const h = columnHeight(columns, x, z);
++  cutThere = false;
++  if (!cave) return h;
++  const c = columnIndex(x, z), mine = x >= 0 && z >= 0 && x < CHUNK_SIZE && z < CHUNK_SIZE, top = columns.topY[(z + APRON) * SPAN + (x + APRON)]!;
++  // What lies past the chunk's edge is asked of the caves: `inside` holds only its own.
++  const air = (y: number) => (y < cave.y0 || y >= cave.y1 ? -9 : mine ? cave.inside[(y - cave.y0) * CHUNK_AREA + c]! : Math.max(...cave.caves.map((k) => insideOf(k, cx * CHUNK_SIZE + x + 0.5, y + 0.5, cz * CHUNK_SIZE + z + 0.5))));
++  let y = top + 2;
++  while (y > top && air(y) < 0) y--;
++  if (air(y) < 0) return h;
++  cutThere = true;
++  while (y > cave.y0 && air(y) >= 0) y--;
++  const under = air(y), over = air(y + 1);
++  return Math.min(h, y + 0.5 + Math.min(1, -under / Math.max(0.01, over - under)));
++}
++/** Whether the floor of a cut is as the cave left it there: nobody has dug in it or built on it. */
++function cutWhole(blocks: Uint8Array, ground: Uint8Array, x: number, z: number, level: number) {
++  const y = Math.floor(level - 0.5);
++  return y > 0 && isGround(ground, voxelIndex(x, y, z)) && blocks[voxelIndex(x, y + 2, z)] === 0;
++}
++/** How worn (x, z) is by those who go into a cave, 0 to 1: a footpath down the middle of the way, and grass on either side of it. */
++function wornIn({ caves }: Hollowed, x: number, z: number) {
++  let near = Infinity;
++  for (const { nodes, roof } of caves) for (let i = 1; i <= roof; i++) {
++    const a = nodes[i - 1]!, b = nodes[i]!, dx = b.x - a.x, dz = b.z - a.z, t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
++    near = Math.min(near, Math.hypot(x - a.x - dx * t, z - a.z - dz * t));
++  }
++  return 1 - smoothstep(0.5, 1.7, near);
++}
++
+ /**
+  * Per column, x fastest: `height` the ground's; `shape` its normal's x and z (0.5 is level), the grass height over GRASS_MAX and its
+  *   density; `tip` the blade colour and how dry it is; `root` the land's own colour and how far the grass stands in tussocks.
+@@ -127,9 +161,12 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+     for (let x = 0; x < CHUNK_SIZE; x++) {
+       const i = z * CHUNK_SIZE + x, o = i * 4;
+       const wx = cx * CHUNK_SIZE + x, wz = cz * CHUNK_SIZE + z;
+-      const h = columnHeight(columns, x, z);
+-      const gx = (columnHeight(columns, x + 1, z) - columnHeight(columns, x - 1, z)) / 2;
+-      const gz = (columnHeight(columns, x, z + 1) - columnHeight(columns, x, z - 1)) / 2;
++      const h = levelAt(columns, cave, cx, cz, x, z), cut = cutThere;
++      const level = (dx: number, dz: number) => levelAt(columns, cave, cx, cz, x + dx, z + dz);
++      // A wall beside it is a wall, and not the slope of its ground.
++      const beside = (dx: number, dz: number) => { const b = level(dx, dz); return cave && Math.abs(b - h) > 1.3 ? h : b; };
++      const gx = (beside(1, 0) - beside(-1, 0)) / 2;
++      const gz = (beside(0, 1) - beside(0, -1)) / 2;
+       const ny = 1 / Math.hypot(gx, 1, gz);
+       height[i] = h;
+       shape[o] = byte(-gx * ny * 0.5 + 0.5);
+@@ -159,6 +196,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       if (columns.top[c] === 5 ? temperature < 0.3 : columns.top[c] === 1) mix4[0] = Math.max(mix4[0] * 0.5, cold);
+       const room = Math.max(0, 1 - mix4[0]) / Math.max(1e-3, mix4[1] + mix4[2] + mix4[3]);
+       if (room < 1) for (let k = 1; k < 4; k++) mix4[k] *= room;
++      // Where a cave's way in is cut into the hill, rock looks out of its sides.
++      if (cave && ROUND.some(([dx, dz]) => Math.abs(level(dx, dz) - h) > 1.3)) { mix4[2] = Math.max(mix4[2], 0.8); mix4[1] *= 0.2; mix4[3] *= 0.2; }
+       for (let k = 0; k < 4; k++) mat[o + k] = byte(mix4[k]);
+       // Under snow the blades that still stand are frosted, and what lies on a stone there is snow and not moss.
+       const frost = smoothstep(0.35, 0.9, mix4[0]);
+@@ -173,8 +212,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       wild[o + 1] = byte(shares[BIOME_ID.savanna] * 0.35 + shares[BIOME_ID.desert] * 0.8 + shares[BIOME_ID.mesa] * (1 - shore));
+       wild[o + 2] = byte(shares[BIOME_ID.mesa] * (1 - shore)); // no beach is rust
+       // The way into a cave is worn to the earth: turf that no blade may stand on lay before it like a lawn.
+-      const lip = fromCave(columns, cave, x, z), turf = Math.max(0, 1 - mix4[0] - mix4[1] - mix4[2] - mix4[3]);
+-      wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5))), 0.85 * turf * (1 - smoothstep(LIP.middle, LIP.middle + 1.4, lip))));
++      const lip = fromCave(columns, cave, x, z), worn = cave ? 0.9 * wornIn(cave, wx + 0.5, wz + 0.5) : 0;
++      wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5))), worn));
+       site.shares.set(shares, i * biomes);
+       site.ny[i] = ny;
+       site.clear[i] = wet || walled ? 0 : clear;
+@@ -194,10 +233,10 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       }
+       const stands = untouched(columns, blocks, ground, x, z, bog > 0.5);
+       site.whole[i] = stands && lip > LIP.all ? 1 : 0;
+-      if (h < SEA_LEVEL + 0.9 - Math.min(1, bog * 1.6) * 0.85 || !stands || lip <= LIP.middle) continue;
++      if (h < SEA_LEVEL + 0.9 - Math.min(1, bog * 1.6) * 0.85 || worn > 0.5 || (cut ? !cutWhole(blocks, ground, x, z, h) : !stands)) continue;
+       const steep = 1 - smoothstep(0.55, 0.8, ny);
+       // Blades set between a column that has sunk and one that has not would stand in the air: a lip is bare.
+-      if (ROUND.some(([dx, dz]) => sunk(columns, ground, x + dx, z + dz) > 0)) continue;
++      if (ROUND.some(([dx, dz]) => (cave && Math.abs(level(dx, dz) - h) > (cut || cutThere ? 0.7 : 1.1)) || (!cutThere && sunk(columns, ground, x + dx, z + dz) > 0))) continue;
+       const stone = columns.top[c] === STONE ? 0.25 : 1;
+       // A hollow holds water and grows tall; a crest is grazed short.
+       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index b67b580dc7..f34b0809f1 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -13,7 +13,7 @@ import { pebbles } from './pebbles.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+ import { farSward } from './farSward.ts';
+ import {
+-  If, Loop, abs, array, cameraPosition, clamp, cos, dot, float, floor, fract, int, length, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
++  If, Loop, abs, array, cameraPosition, clamp, cos, cross, dot, float, floor, fract, int, length, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
+ } from 'three/tsl';
+ import * as THREE from 'three';
+ import { helper } from '../utils/helpers.ts';
+@@ -186,7 +186,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   const wander = broad.a.sub(0.5).mul(1.5).add(small.r.sub(0.5).mul(1.1)).toVar();
+   // A border wanders, and breaks into patches, only where there is one.
+   const ragged = (w: N) => clamp(w.add(wander.mul(w).mul(float(1).sub(w)).mul(2.6)), 0, 1);
+-  const slope = float(1).sub(n.y).toVar();
++  // At the lip of a cut a corner's normal can look a quarter turn away from its face, and seen from there the stone is one row of points drawn out into streaks: then the face itself says how steep it is, and from which side it is seen.
++  const facet = cross(dx, dy).toVar(), size = max(length(facet), 1e-9).toVar(), astray = abs(dot(n, facet)).lessThan(size.mul(0.8)).toVar();
++  const slope = float(1).sub(select(astray, min(n.y, abs(facet.y).div(size)), n.y)).toVar();
+   // Feet wear a trail through snow and sand too, less.
+   const trail = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4)))).toVar();
+   // Snow that gives out lies in patches with an edge, thick or not at all: half snow, half turf over ten steps, each blade of the one stood through the other like brushed fur.
+@@ -271,7 +273,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   });
+ 
+   If(bare.greaterThan(0.02), () => {
+-    const way = abs(n).toVar(), cut = mix(float(0.16), float(0.06), fine);
++    const way = abs(select(astray, facet.div(size), n)).toVar(), cut = mix(float(0.16), float(0.06), fine);
+     const sharp = pow(way, vec3(5)).toVar();
+     const share0 = max(sharp.div(max(sharp.x.add(sharp.y).add(sharp.z), 1e-4)).sub(cut), 0).toVar();
+     const share = share0.div(max(share0.x.add(share0.y).add(share0.z), 1e-4)).toVar();
+diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
+index cc237226a7..19c1f73151 100644
+--- a/frontend/src/world/terrainNodeMaterial.ts
++++ b/frontend/src/world/terrainNodeMaterial.ts
+@@ -95,14 +95,17 @@ export function createTerrainNodeMaterial() {
+   const ground = () => {
+     const at = worldRest.xz, block = vColor.x;
+     const is = (id: number) => select(abs(block.sub(id)).lessThan(0.5), float(1), float(0));
+-    const own = vec4(is(5), is(4), select(abs(block.sub(3)).lessThan(0.5).or(block.greaterThan(9.5)), float(1), float(0)), is(2).add(is(1)));
++    // The sides of the cut that leads into a cave are rock, and not a bank of earth: the cover map says so of the ground about it.
++    const told = texture(coverMap.textures.mat, at.div(COVER_SIZE)).level(0).toVar(), earth = is(2).add(is(1)), rock = earth.mul(smoothstep(0.15, 0.4, told.z)).mul(smoothstep(0.85, 0.55, normalLocal.y));
++    // In a land of snow it is dusted with it.
++    const own = vec4(is(5), is(4).add(earth.mul(told.y).mul(smoothstep(0.2, 0.7, normalLocal.y)).mul(0.5)), select(abs(block.sub(3)).lessThan(0.5).or(block.greaterThan(9.5)), float(1), rock), earth.sub(rock));
+     const shape = rd.shape(at), here = shape.x.add(shape.y).greaterThan(0.01);
+     const nx = shape.x.mul(2).sub(1), nz = shape.y.mul(2).sub(1);
+     const level = max(float(1).sub(nx.mul(nx)).sub(nz.mul(nz)), 0.05).sqrt();
+     // Under the natural ground, or a wall cut where the land lay level: dug.
+     const deep = rd.height(at).sub(worldRest.y), cut = select(abs(vColor.z.sub(SMOOTH_CUT)).lessThan(0.1), float(1), float(0));
+     const under = select(here, max(smoothstep(0.7, 1.7, deep.mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y)).mul(worn.oneMinus())).max(cut.mul(smoothstep(0.15, 0.6, deep))), float(1));
+-    const mat = mix(texture(coverMap.textures.mat, at.div(COVER_SIZE)).level(0), own, under);
++    const mat = mix(told, own, under);
+     const tint = biomeTint.element(int(clamp(vColor.y, 0, biomeCount - 1)));
+     const root = select(here, rd.root(at).rgb, vec3(0.24, 0.4, 0.1).mul(tint));
+     const far = distance(at, cameraPosition.xz);
+diff --git a/frontend/tests/gates/ground-cover-gates.test.js b/frontend/tests/gates/ground-cover-gates.test.js
+index c602f5511a..6b043c84cc 100644
+--- a/frontend/tests/gates/ground-cover-gates.test.js
++++ b/frontend/tests/gates/ground-cover-gates.test.js
+@@ -77,13 +77,14 @@ describe('a chunk of grass', () => {
+   });
+ });
+ 
+-it('the way into a cave is bare to the earth where no blade may stand, and no lawn', () => {
++it('the way into a cave is a footpath through grass that stands on the floor of its cut, and none by its walls', () => {
+   const top = 70, columns = { surface: new Float32Array(SPAN * SPAN).fill(top + 1), topY: new Int32Array(SPAN * SPAN).fill(top), top: new Uint8Array(SPAN * SPAN).fill(1) };
+-  const ground = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 32).fill(255), blocks = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 256);
+-  const inside = Float32Array.from({ length: CHUNK_SIZE * CHUNK_SIZE }, (_, i) => (i % CHUNK_SIZE < 8 ? -0.6 : -9)); // the west half lies just over its air
+-  const { shape, wild } = coverTile({ cx: 200, cz: 300, noise2D: () => 0.1, columns, blocks, ground, cave: { y0: top, y1: top + 1, inside } });
+-  const at = (x) => { const o = (8 * CHUNK_SIZE + x) * 4; return { grass: shape[o + 3] > 20, earth: wild[o + 3] > 180 }; };
+-  expect([at(3), at(12)]).toEqual([{ grass: false, earth: true }, { grass: true, earth: false }]);
++  const ground = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 32).fill(255), blocks = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 256), cells = CHUNK_SIZE * CHUNK_SIZE, low = top - 3;
++  // The west half is open to the sky down to three metres, its floor level; a way leads through it by x = 2.5.
++  const inside = Float32Array.from({ length: cells * 8 }, (_, i) => (i % CHUNK_SIZE < 10 ? Math.floor(i / cells) - 1.5 : -9));
++  const { height, shape, wild } = coverTile({ cx: 200, cz: 300, noise2D: () => 0.1, columns, blocks, ground, cave: { y0: low, y1: low + 8, inside, ore: [], caves: [{ salt: 0, roof: 1, nodes: [4780, 4840].map((z) => ({ x: 3202.5, y: low, z, w: 7, h: 60 })) }] } });
++  const at = (x) => { const o = (8 * CHUNK_SIZE + x) * 4; return { grass: shape[o + 3] > 20, earth: wild[o + 3] > 180, high: Math.round(height[o / 4]) }; };
++  expect([at(2), at(6), at(9), at(13)]).toEqual([{ grass: false, earth: true, high: 69 }, { grass: true, earth: false, high: 69 }, { grass: false, earth: false, high: 69 }, { grass: true, earth: false, high: 71 }]);
+ });
+ 
+ it('no lily lies on the ice: a swamp\'s still water has its pads, and none where it freezes', () => {

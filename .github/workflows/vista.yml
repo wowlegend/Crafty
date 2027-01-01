@@ -249,8 +249,8 @@ jobs:
                 node scripts/perf/card-parts.mjs --screens laptop --tiers high --places horseshoe,first --rounds 4 --cases 'without the waterfalls'; done
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places horseshoe --rounds 4 --cases 'without their sheets,without their spray,without their stones,without land,without far land,without trees,without cover,without water,without shadows,no light on the air,no fog'
               put $(ls "$RUNNER_TEMP"/own/*.patch | grep -v /c12-)
-              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places first,wave,hall --rounds 4 --cases 'without the wave,without water,without shadows'
-              node scripts/perf/card-parts.mjs --screens phone --tiers low --places first,wave,hall --rounds 4 --cases 'without the wave' ;;
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places first,wave,wave-hall --rounds 4 --cases 'without the wave,without water,without shadows'
+              node scripts/perf/card-parts.mjs --screens phone --tiers low --places first,wave,wave-hall --rounds 4 --cases 'without the wave' ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
             birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1

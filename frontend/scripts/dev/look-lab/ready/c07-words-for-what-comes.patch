@@ -1,0 +1,179 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-words-for-what-comes.md b/docs/superpowers/decisions.d/2027-01-01-words-for-what-comes.md
+new file mode 100644
+index 0000000000..7b55865a32
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-words-for-what-comes.md
+@@ -0,0 +1,8 @@
++# Seeds have words for the wave, the bamboo, the fields and the island before any world says them
++
++A world whose seed says a word this game does not know is taken for 12345, and a friend whose page is a version behind would stand in another land. So the words come first and alone:
++FROZEN for the frozen wave, GROVED for the bamboo woods, TERRACED for the terraced fields, HOLLOWED for the island of falls. This game reads them, keeps them in a save and shows the
++land without. Each of the four lands when its own times are good, in any order, once this one is live and not only landed: a page from before it would open a world of the last three as 12345; a world begun between two of them says just the words of its day, and may gain another where
++`savedSeed` (`world/worldMint.ts`) finds nobody's house, boat or feet in the way. The pup's part is kept by the land alone, since a seed may gain a word.
++
++A cane keeps off a trail by the trail's line (`fromTrail`, `world/trails.ts`), not by how wide it is worn: trails get narrower after canes stand in saved worlds, and none may rise where there was a path.
+diff --git a/frontend/src/missions/pup/run.ts b/frontend/src/missions/pup/run.ts
+index 6c9ca749ea..a1342f3ad9 100644
+--- a/frontend/src/missions/pup/run.ts
++++ b/frontend/src/missions/pup/run.ts
+@@ -14,6 +14,7 @@ import type { PupSite } from './where.ts';
+ import type { GameState } from '../../store/gameState.ts';
+ import { blockingSurfaceUp } from '../../input/inputLive.ts';
+ import { leadsWorld } from '../../net/role.js';
++import { SPRINGS } from '../../world/worldSeed.ts';
+ import { me, players } from '../../net/players.js';
+ import { groundForMover } from '../../game/mobFloor.js';
+ import { getClimateSeed } from '../../world/climate.ts';
+@@ -46,8 +47,10 @@ const MOTHER_MPS = 14;
+ const GONE_MS = 90_000;
+ /** The world (its seed) this browser's player has a part of the way home in, as somebody's friend: it outlives the page, until the story has ended and paid them. */
+ const PART_KEY = 'crafty_pup_home';
+-const hasPart = () => { try { return localStorage.getItem(PART_KEY) === String(getClimateSeed()); } catch { return false; } };
+-const keepPart = (on: boolean) => { try { if (on) localStorage.setItem(PART_KEY, String(getClimateSeed())); else localStorage.removeItem(PART_KEY); } catch { /* storage blocked: this page only */ } };
++/** By the land alone, for a seed gains a word when a later game raises something in its seas (world/worldSeed.ts). */
++const part = () => (getClimateSeed() ?? 0) % SPRINGS;
++const hasPart = () => { try { return Number(localStorage.getItem(PART_KEY) ?? NaN) % SPRINGS === part(); } catch { return false; } };
++const keepPart = (on: boolean) => { try { if (on) localStorage.setItem(PART_KEY, String(part())); else localStorage.removeItem(PART_KEY); } catch { /* storage blocked: this page only */ } };
+ const PUP_MS = 4000; // how long the pup is looked at, once it has come to the hand
+ 
+ /** The way the wind blows over a leg: against whoever walks it, a little across. */
+diff --git a/frontend/src/world/trails.ts b/frontend/src/world/trails.ts
+index 65a399244d..26eda81b7f 100644
+--- a/frontend/src/world/trails.ts
++++ b/frontend/src/world/trails.ts
+@@ -32,19 +32,31 @@ function lay(): Trail[] {
+   });
+ }
+ 
++const laid = () => { const seed = getClimateSeed(); if (seed !== laidFor) { trails = lay(); laidFor = seed; } return trails; }; // where a stone stands is the world's: another has it under the sea
++/** How far (x, z) lies from the middle of a trail, metres, and how far along it that is; null past either of its ends. */
++function beside(t: Trail, x: number, z: number): { off: number; along: number } | null {
++  const dx = x - t.x, dz = z - t.z, along = dx * t.ux + dz * t.uz;
++  if (along < 0 || along > t.length) return null;
++  // It swings to either side of the straight line, and comes home at both ends.
++  const ease = Math.min(1, along / 14, (t.length - along) / 14);
++  const swing = (Math.sin(along * 0.083 + t.phase) * 3.4 + Math.sin(along * 0.19 + t.phase * 2) * 1.2) * ease;
++  return { off: Math.abs(dz * t.ux - dx * t.uz - swing) * 0.94, along };
++}
++/** How far the middle of the nearest trail is, metres: for what has to keep its place when trails are made wider or narrower. */
++export function fromTrail(x: number, z: number): number {
++  let least = Infinity;
++  if (Math.abs(x) <= REACH && Math.abs(z) <= REACH) for (const t of laid()) least = Math.min(least, beside(t, x, z)?.off ?? Infinity);
++  return least;
++}
++
+ /** How trodden the ground at (x, z) is, 0 to 1. */
+ export function trodden(x: number, z: number): number {
+   if (Math.abs(x) > REACH || Math.abs(z) > REACH) return 0;
+-  const seed = getClimateSeed(); // where a stone stands is the world's: another has it under the sea
+-  if (seed !== laidFor) { trails = lay(); laidFor = seed; }
+   let most = 0;
+-  for (const t of trails) {
+-    const dx = x - t.x, dz = z - t.z, along = dx * t.ux + dz * t.uz;
+-    if (along < 0 || along > t.length) continue;
+-    // It swings to either side of the straight line, and comes home at both ends.
+-    const ease = Math.min(1, along / 14, (t.length - along) / 14);
+-    const swing = (Math.sin(along * 0.083 + t.phase) * 3.4 + Math.sin(along * 0.19 + t.phase * 2) * 1.2) * ease;
+-    const off = Math.abs(dz * t.ux - dx * t.uz - swing) * 0.94;
++  for (const t of laid()) {
++    const at = beside(t, x, z);
++    if (!at) continue;
++    const { off } = at;
+     most = Math.max(most, 1 - Math.min(1, Math.max(0, (off - HALF) / FRAY)));
+   }
+   return most * most * (3 - 2 * most);
+diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
+index 3be655250c..65d32229e4 100644
+--- a/frontend/src/world/worldMint.ts
++++ b/frontend/src/world/worldMint.ts
+@@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
+ import { WATCHTOWER } from './hubLayout.ts';
+ import { landBeforeMissions } from './heightAt.js';
+ import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
+-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, FROZEN, GROVED, HOLLOWED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED, TERRACED } from './worldSeed.ts';
+ import { columnSurface } from './columnSurface.ts';
+ import { missionSites } from '../missions/sites.ts';
+ import { seaPlace } from '../sea/seaColumn.js';
+@@ -132,20 +132,26 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
+  *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). Then, in whatever carved world it is, rocks rise out of the seas
+  *  (seaStacks.ts) on the same terms, asked at every load: they wait until nobody's boat, house or feet are where one would stand. */
+ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
+-  const whole = resolveWorldSeed(saved?.worldSeed), had = says(whole, STACKED), land = carvedSeed({ ...saved, worldSeed: had ? whole - STACKED : whole }, blocks, stood, begun);
+-  if (had && says(land.worldSeed, CARVED)) return { ...land, worldSeed: land.worldSeed + STACKED };
+-  if (had || land.landKept) return land;
+-  const seed = land.worldSeed + STACKED, was = makeWorldNoise(land.worldSeed).noise2D, now = makeWorldNoise(seed).noise2D, seen = new Set<string>();
++  const whole = resolveWorldSeed(saved?.worldSeed), words = [STACKED, FROZEN, GROVED, TERRACED, HOLLOWED], had = words.filter((word) => says(whole, word));
++  const land = carvedSeed({ ...saved, worldSeed: had.reduce((seed, word) => seed - word, whole) }, blocks, stood, begun);
++  if (!says(land.worldSeed, CARVED)) return land;
++  let worldSeed = land.worldSeed;
++  for (const word of words) if (had.includes(word) || (word === STACKED && !land.landKept && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
++  return { ...land, worldSeed };
++}
++/** Whether what `word` raises out of a world's seas would stand where nobody's boat, house or feet are. */
++function free(from: number, word: number, saved: Saved, blocks: Cells, stood: Spot | null): boolean {
++  const was = makeWorldNoise(from).noise2D, now = makeWorldNoise(from + word).noise2D, seen = new Set<string>();
+   const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
+   // A body and a boat want room about them.
+-  for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return land;
++  for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return false;
+   for (const [cell] of blocks) {
+     const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}`;
+     if (seen.has(column)) continue;
+     seen.add(column);
+-    if (!same(x, z)) return land;
++    if (!same(x, z)) return false;
+   }
+-  return { worldSeed: seed, landKept: false };
++  return true;
+ }
+ const ROOM = [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [8, 8], [8, -8], [-8, 8], [-8, -8]] as const;
+ 
+diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
+index 07ccbe0c78..42868357bb 100644
+--- a/frontend/src/world/worldSeed.ts
++++ b/frontend/src/world/worldSeed.ts
+@@ -5,14 +5,18 @@
+  * CARVED, its mountains are carved (carve.ts): a world made before that keeps its ground;
+  * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
+  * STACKED, rocks stand in its seas (seaStacks.ts). The game before this one read the word already and showed the land without them.
+- * HOLLOWED, an island with a ring of waterfalls lies in them. No game says it yet: this one reads it and shows the land without.
++ * FROZEN, its seas leave room for a great wave that froze as it broke. No game says it yet: this one reads it and shows the land without, as it does the three after it.
++ * GROVED, woods of bamboo grow in it; TERRACED, hillsides in it are cut into fields; HOLLOWED, an island with a ring of waterfalls lies in its seas.
+  * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one (law.ts): a later game's too. Under a law it does not know this one shows the land as it is without.
+  */
+ export const DEFAULT_WORLD_SEED = 12345;
+ export const CARVED = 0x100000000;
+ export const SPRINGS = 2 * CARVED;
+ export const STACKED = 4 * CARVED;
+-export const HOLLOWED = 8 * CARVED;
++export const FROZEN = 8 * CARVED;
++export const GROVED = 16 * CARVED;
++export const TERRACED = 32 * CARVED;
++export const HOLLOWED = 64 * CARVED;
+ /** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. Asked once, too (`springsAsked`). */
+ export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
+ /** What one law more adds to a seed, and how many there may be. */
+diff --git a/frontend/tests/gates/world-seed-gates.test.js b/frontend/tests/gates/world-seed-gates.test.js
+index 2fbb60fe67..bb9408a54d 100644
+--- a/frontend/tests/gates/world-seed-gates.test.js
++++ b/frontend/tests/gates/world-seed-gates.test.js
+@@ -1,7 +1,7 @@
+ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+ import { computeHeight } from '../../src/world/heightAt.js';
+ import { homeIn } from '../../src/world/caves/where.ts';
+-import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed, SPRINGS, STACKED } from '../../src/world/worldSeed.js';
++import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, FROZEN, GROVED, HOLLOWED, LAW_STEP, resolveWorldSeed, SPRINGS, STACKED, TERRACED } from '../../src/world/worldSeed.js';
+ import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+ import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
+ import { LAWS } from '../../src/world/law.ts';
+@@ -46,7 +46,8 @@ describe("seed 12345 builds today's terrain", () => {
+       expect(resolveWorldSeed(bad), `seed ${String(bad)}`).toBe(12345);
+     }
+     expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
+-    for (const word of [CARVED, CARVED + SPRINGS, CARVED + STACKED, CARVED + SPRINGS + STACKED]) expect(resolveWorldSeed(777 + word)).toBe(777 + word);
++    for (const word of [CARVED, CARVED + SPRINGS, CARVED + STACKED, CARVED + SPRINGS + STACKED, CARVED + STACKED + TERRACED, CARVED + SPRINGS + STACKED + FROZEN + GROVED + TERRACED + HOLLOWED]) expect(resolveWorldSeed(777 + word)).toBe(777 + word);
++    expect(resolveWorldSeed(777 + CARVED + 2 * HOLLOWED), 'a word nobody has said').toBe(12345);
+     expect(resolveWorldSeed(777 + SPRINGS), 'no land has springs and no carved mountains').toBe(12345);
+     for (const law of [1, 2, 999]) expect(resolveWorldSeed(777 + CARVED + SPRINGS + law * LAW_STEP), `under law ${law}`).toBe(777 + CARVED + SPRINGS + law * LAW_STEP);
+     expect(resolveWorldSeed(777 + SPRINGS + LAW_STEP), 'a law over no land').toBe(12345);
