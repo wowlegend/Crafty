@@ -10,8 +10,8 @@ import { POINTS, Rag, pointsOfBones, throwOf } from './rag.ts';
 import { Rig } from './rig.ts';
 
 const _m = new THREE.Matrix4();
-/** No body fades in the air: it lies this long first, ms, and none is waited for longer than that. */
-const LIES_MS = 620, WAITS_MS = 2600;
+/** No body burns in the air: it takes light (game/deathFx.ts) as it lies, this long before it is gone, ms, and none is waited for longer than that. */
+const LIES_MS = 800, WAITS_MS = 2600;
 
 export class Felled {
   private rag: Rag | null = null;
