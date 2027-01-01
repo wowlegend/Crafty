@@ -19,6 +19,8 @@ export const BUILD_MS = 4;
 const READY_MS = 4;
 /** And how long one shader may take of a frame nobody sees: each rest walks the whole world once more, and Start is pressed meanwhile. */
 const UNSEEN_MS = 40;
+/** Things a frame nobody sees draws into a single point. */
+const TRIES = 3;
 /** Programs the browser may be compiling at once, once there is a picture. Each keeps a core busy: handed all sixty of a first visit together, a
  *  phone had none left for the frames. A thing whose program is there already waits for none of them. */
 export const COMPILING = 2;
@@ -27,6 +29,7 @@ export const COMPILING = 2;
 export interface StagedRenderer {
   _renderObjectDirect(...draw: Draw): void;
   _currentRenderContext: object;
+  readonly backend?: { get(context: object): { currentPass?: { setScissorRect?(x: number, y: number, w: number, h: number): void } } };
   _currentRenderBundle: object | null;
   _currentSourceMaterial: object | null;
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object, pass?: string): RenderObject };
@@ -103,13 +106,13 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   const staged = new WeakSet(scenes);
   // By where it draws (the world's target, each shadow map): what was drawn there, and what had no program yet when `asked` stood so.
   // And of what draws by a stand-in: whether the program of its own material is asked for, or there.
-  interface Place { drawn: WeakSet<object>; lacked: WeakMap<object, number>; own: WeakMap<object, 'asked' | 'there'> }
+  interface Place { drawn: WeakSet<object>; lacked: WeakMap<object, number>; own: WeakMap<object, 'asked' | 'there'>; tried: WeakSet<object> }
   const places = new WeakMap<object, Place>();
-  const placeOf = (context: object) => { let here = places.get(context); if (!here) places.set(context, here = { drawn: new WeakSet(), lacked: new WeakMap(), own: new WeakMap() }); return here; };
+  const placeOf = (context: object) => { let here = places.get(context); if (!here) places.set(context, here = { drawn: new WeakSet(), lacked: new WeakMap(), own: new WeakMap(), tried: new WeakSet() }); return here; };
   const missed = new Set<object>(); // stands until the next frame draws: between two frames is when it is asked for
   let compiling = new Map<object, Set<object>>(), asked = 0; // each program with all that waits for it, and how many were ever asked for
   let shaders = new ShaderSteps<RenderObject>();
-  let left = Infinity, ready = Infinity, warming = false, told = false, passes = NONE, only: ((object: object) => boolean) | undefined;
+  let left = Infinity, ready = Infinity, tries = 0, warming = false, told = false, passes = NONE, only: ((object: object) => boolean) | undefined;
   /** Has the card build what `draw` needs, and says who waits for it: nobody where it is there already. */
   function build(of: StagedRenderer, o: RenderObject, [object, , , , , group]: Draw, there?: () => void) {
     const made: Promise<unknown>[] = [];
@@ -125,6 +128,16 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     for (const one of made) { asked++; card.set(program, new Set()); one.then(done, done); }
     if (there) void Promise.all(made).then(there, () => {});
     return card.get(program);
+  }
+  /** Draws one that nobody sees yet into a single point, once its program is there. The first time a card draws a thing it fetches its shape, its pictures and
+   *  its program: all of the world at once stopped a rented Mac for a second at the first picture. */
+  function rehearse(of: StagedRenderer, here: Place, what: object, draw: Draw) {
+    const o = of._objects.get(draw[0], draw[1], draw[2], draw[3], draw[4], of._currentRenderContext, draw[6], draw[7]), { pipeline } = of._pipelines.get(o), pass = of.backend?.get(of._currentRenderContext).currentPass;
+    if (!pipeline || compiling.has(pipeline) || !pass?.setScissorRect) return;
+    here.tried.add(what);
+    tries--;
+    pass.setScissorRect(0, 0, 1, 1);
+    direct.apply(of, draw);
   }
   function drawOrStage(this: StagedRenderer, ...draw: Draw) {
     // There for its shadow alone: in the world's own picture it has no place, and nothing is built for it there or waited for (quickDraws.ts).
@@ -180,7 +193,10 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
         else if (warming) this._nodes.updateBefore(o); // the passes it reads, and the lights' shadow maps
         here.drawn.add(what);
       }
-      if (warming) return;
+      if (warming) {
+        if (tries > 0 && !here.tried.has(what)) rehearse(this, here, what, draw);
+        return;
+      }
     }
     direct.apply(this, draw);
   }
@@ -201,7 +217,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     };
   };
   over();
-  const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; ready = ms === Infinity ? ms : READY_MS; warming = unseen; passes = quads; told = true; };
+  const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; ready = ms === Infinity ? ms : READY_MS; tries = TRIES; warming = unseen; passes = quads; told = true; };
   const stage: Stage = {
     play: (late = NONE) => begin(BUILD_MS, late),
     warm: (ms, quads, first) => { begin(ms, quads, true, first); missed.clear(); }, // asked for right after, though the frame drew nothing at all

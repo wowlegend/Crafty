@@ -55,6 +55,20 @@ describe('things seen for the first time', () => {
     expect(three.frame(world, [thing('forge'), ...lands], rock)).toHaveLength(12);
   });
 
+  it('are drawn into a single point behind the title, a few a frame and each once, so that the card has met them before the first picture', async () => {
+    const world = {}, three = fake(0), cuts: number[][] = [], stage = stageDraws(three.renderer, [world], three.now), site = ['a', 'b', 'c', 'd', 'e'].map(thing), none = { has: () => false };
+    Object.assign(three.renderer, { backend: { get: () => ({ currentPass: { setScissorRect: (...cut: number[]) => { cuts.push(cut); } } }) } });
+    const unseen = async () => { stage.warm(100, none); const drew = [...three.frame(world, site)]; three.compiled(); await new Promise((r) => { setTimeout(r); }); return drew; };
+    expect(await unseen()).toEqual([]); // no program is there yet
+    expect(await unseen()).toEqual(['a', 'b']);
+    expect(await unseen()).toEqual(['c', 'd']);
+    expect(await unseen()).toEqual(['e']);
+    expect(await unseen()).toEqual([]);
+    expect(cuts).toEqual(Array(5).fill([0, 0, 1, 1]));
+    stage.play();
+    expect(three.frame(world, site)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
   it('are known by what they hang under, so that a film of them begins with the last', async () => {
     const world = {}, three = fake(BUILD_MS * 2), { play } = stageDraws(three.renderer, [world], three.now), ring = new Group(), piece = Object.assign(new Mesh(), { name: 'piece' });
     ring.add(piece);
