@@ -26,6 +26,7 @@ import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 const sounds = vi.hoisted(() => ({ playCraft: vi.fn() }));
 vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => sounds }));
 const { ForgePanel } = await import('../../src/ui/panels/panelBundle.js'); // with the counters' lines
+const { setNetRole } = await import('../../src/net/role.ts');
 
 const S = () => useGameStore.getState();
 const tid = (id) => screen.getByTestId(id);
@@ -51,6 +52,14 @@ afterEach(() => {
 });
 
 describe('the Forge card', () => {
+  it('asks no guest for deeper nights, who may have held them at home', () => {
+    useGameStore.setState({ equipment: { ...S().equipment, weapon: 'Iron Sword' }, weaponTemper: { 'Iron Sword': 5 } });
+    const says = () => { render(<ForgePanel onClose={() => {}} />); fireEvent.click(tid('forge-plus')); const said = tid('plus-most').textContent; cleanup(); return said; };
+    expect(says()).toMatch(/hold a deeper one/i);
+    setNetRole('guest');
+    try { expect(says()).toMatch(/in a friend's world/i); } finally { setNetRole('solo'); }
+  });
+
   it('lists the weapon, relic and goods lines, each price beside what the player holds', () => {
     useGameStore.setState({ coins: 12 });
     render(<ForgePanel onClose={() => {}} />);

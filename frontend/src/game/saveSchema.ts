@@ -10,7 +10,7 @@ import { questRewards } from './questRewards.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.js';
 import { asTalents } from './soulbind.ts';
-import { CRATE } from './crates.js';
+import { CRATE, SURE_MOST } from './crates.js';
 import { keptSiege } from './cutSiege.ts';
 import { deeds } from './playerDeeds.ts';
 import type { Lying } from '../ecs/lying.ts';
@@ -367,7 +367,7 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'wonders', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'trophies', 'roadPaid', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'sureCrates', 'weaponTemper', 'wonders', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'trophies', 'roadPaid', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'home', 'fieldGuide', 'pup',
   'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'dark', 'vigil', 'sentNight', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
@@ -457,6 +457,9 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       relicTiers: state.relicTiers,
       // The crates opened and the run since each guarantee (game/crates.js), and how far each giant is tempered.
       crates: state.crates,
+      // What the crates in the bag are sure to hold (game/crates.ts Sure), with those that lie in the world: they are in the bag too, above. Not in
+      // `crates`, so that a build from before it carries it back (the tombstone).
+      sureCrates: [...state.sureCrates ?? [], ...lying?.sure ?? []].slice(0, SURE_MOST),
       weaponTemper: state.weaponTemper,
       // The wonders found, and those in each weapon (game/wonders.ts).
       wonders: state.wonders,

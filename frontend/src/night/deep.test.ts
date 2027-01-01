@@ -84,6 +84,16 @@ it('whoever has outgrown the nights they hold has deeper steps opened by their s
   expect(S().dark.open, 'not before the first night was held').toBe(0);
 });
 
+it('the last of what that waits for may be Start, or the siege, which goes after the day has come', () => {
+  const ready = { level: 12, maxHealth: 485, equipment: { ...S().equipment, weapon: 'Giant Everfrost' as const }, isDay: true, worldDrawn: true, gameStarted: true, siege: null, dark: { step: 0, open: 1, held: [0] } };
+  for (const last of [{ gameStarted: false }, { siege: { night: 9 } as Siege }]) {
+    set({ ...ready, ...last });
+    expect(S().dark.open).toBe(1);
+    set({ gameStarted: true, siege: null });
+    expect(S().dark.open, Object.keys(last)[0]).toBeGreaterThan(2);
+  }
+});
+
 it('a save that comes in is no night held', () => {
   set({ isDay: false, nightCount: 3, siege: { night: 3 } as Siege, gameStarted: true, worldSeed: 1, dark: { step: 5, open: 5, held: [4] } });
   set({ worldSeed: 2, nightCount: 12, dark: { step: 5, open: 6, held: [4, 5] } });

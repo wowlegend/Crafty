@@ -50,15 +50,17 @@ export function watchDeep(store: Pick<StoreApi<GameState>, 'getState' | 'setStat
     if (!next || !s.isDay || s.dawnRush || !by || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) > BY_FIRE_M) return;
     store.setState({ dark: next });
   });
-  return store.subscribe((s, was) => {
-    if (s.level !== was.level || s.equipment !== was.equipment || s.weaponTemper !== was.weaponTemper || s.maxHealth !== was.maxHealth || s.isDay !== was.isDay || s.worldDrawn !== was.worldDrawn) {
-      const dark = outgrown(s);
-      if (dark) {
-        store.setState({ dark });
-        if (dark.open >= s.dark.open + WORTH_A_WORD) s.addNotification?.('dark.outgrown', 'reward', { vars: { n: dark.open } });
-        return;
-      }
-    }
+  /** Whether `s` was strong enough for more steps, which are open now. */
+  const grows = (s: GameState) => {
+    const dark = outgrown(s);
+    if (!dark) return false;
+    store.setState({ dark });
+    if (dark.open >= s.dark.open + WORTH_A_WORD) s.addNotification?.('dark.outgrown', 'reward', { vars: { n: dark.open } });
+    return true;
+  };
+  const stop = store.subscribe((s, was) => {
+    // All that outgrown asks of: a load brings a hero behind the title, and the day comes before its siege is over.
+    if ((s.level !== was.level || s.equipment !== was.equipment || s.weaponTemper !== was.weaponTemper || s.maxHealth !== was.maxHealth || s.isDay !== was.isDay || s.worldDrawn !== was.worldDrawn || s.gameStarted !== was.gameStarted || s.siege !== was.siege) && grows(s)) return;
     if (s.dark === was.dark || !opens(was, s)) return;
     const { step } = s.dark;
     if (s.dark.open > was.dark.open || step >= STEPS) { openedOn = s.nightCount; far = s.dark.open > Math.max(was.dark.open, step + 1); }
@@ -78,4 +80,6 @@ export function watchDeep(store: Pick<StoreApi<GameState>, 'getState' | 'setStat
       store.getState().playSpatialSound?.('powerTaken', [p.x, p.y, p.z], 1, 90);
     }, 5200);
   });
+  grows(store.getState()); // the night's part of the game may come after Start
+  return stop;
 }

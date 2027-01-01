@@ -6,7 +6,7 @@ import { BEATS } from '../game/road.ts';
 import { nextName } from '../game/newWorld.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
 import { madeAtLeast } from '../game/plus.ts';
-import { weaponByName } from '../game/weapons.ts';
+import { getItemSlot } from '../game/equipment.ts';
 import { writeBootNote } from '../game/worldBoot.ts';
 import { listWorlds, mintWorldId, readWorld, writeWorld } from '../game/worldSaves.ts';
 import { sessionStore } from '../game/worldSwitch.ts';
@@ -36,7 +36,7 @@ export function saveOfNight(n: SentNight, code: string) {
 /** Make the world of `code` and have this page load it, or go on with the one made from it before while its night is not over. `bad` for a link that says no
  *  night, `full` for a browser that has no room or keeps nothing. It stands last among the worlds, and behind the player's own till it is played on (game/worldBoot.ts): looking at it changes nothing of the player's own. */
 export function openNight(code: string): 'here' | 'bad' | 'full' {
-  const n = readNight(code, (name) => !!weaponByName(name)), tab = sessionStore();
+  const n = readNight(code, (name) => getItemSlot(name) === 'weapon'), tab = sessionStore();
   if (!n) return 'bad';
   if (!tab) return 'full';
   mergeStrings(LORD_STRINGS);

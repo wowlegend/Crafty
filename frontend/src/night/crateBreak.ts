@@ -54,7 +54,7 @@ export const tells = (c: LootDrop) => shownAfter(c.strike!.n - (c.made === 'bite
 export function rolls(c: LootDrop): boolean {
   if (c.strike) return true;
   opening.quiet = true; // it is told when it is seen
-  try { const won = S().openCrate(true, c.least ?? (c.made === 'bite' ? 'rare' : undefined), c.plus); if (won) c.strike = { n: 0, at: 0, won }; return !!won; } finally { opening.quiet = false; }
+  try { const won = S().openCrate(true, { least: c.least ?? (c.made === 'bite' ? 'rare' : undefined), plus: c.plus }); if (won) c.strike = { n: 0, at: 0, won }; return !!won; } finally { opening.quiet = false; }
 }
 /** One blow on `c`, seen by the friends who stand about. */
 function hit(c: LootDrop) {

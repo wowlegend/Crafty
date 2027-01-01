@@ -135,11 +135,13 @@ export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0, made:
   });
   useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
 }
-/** The bag's own come down before the player, their locks to them, to be broken open, and stay where they were laid: how many did (crateBreak.ts). */
+/** The bag's own come down before the player, their locks to them, to be broken open, and stay where they were laid: how many did (crateBreak.ts). Those that are sure to
+ *  hold something come first, and look it. */
 export const layOut = () => layCrates(({ x, y, z }, wait, away) => {
+  const [sure, ...sureCrates] = useGameStore.getState().sureCrates;
   ecs.add({
-    id: nextSpawnId(), isLootDrop: true, crate: true, made: isBiter(Math.random()) ? 'bite' : 'oak', item: CRATE, xp: 0, step: stepCrate, landed, taken,
+    id: nextSpawnId(), isLootDrop: true, crate: true, made: sure ? 'lord' : isBiter(Math.random()) ? 'bite' : 'oak', ...sure, item: CRATE, xp: 0, step: stepCrate, landed, taken,
     position: new THREE.Vector3(x, y + 1.5, z), velocity: new THREE.Vector3(0, -1, 0), spin: away + DROP_POP() * 0.5 - 0.25, age: -wait, hoppedAt: Infinity,
   });
-  useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
+  useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1, sureCrates }));
 });

@@ -10,7 +10,7 @@ import { placesAt, placesOf } from '../game/soulbind.ts';
 import { liveTally } from '../game/bloodTally.ts';
 import { liveDark } from '../game/dark.ts';
 import { liveSiege, wonTonight } from '../game/cutSiege.ts';
-import { liveCrates } from '../game/crates.ts';
+import { liveCrates, liveSure } from '../game/crates.ts';
 import { liveTempers } from '../game/plus.ts';
 import { liveWonders } from '../game/wonders.ts';
 import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liveQuestState, liveShrines, loadedVital, splitTombstone, talentsOf, type migrateRetired, type migrateSaveData } from '../game/saveSchema.ts';
@@ -93,6 +93,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     equipment,
     relicTiers: normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers),
     crates: liveCrates(prog ? prog.crates : state.crates),
+    sureCrates: liveSure(prog ? prog.sureCrates : state.sureCrates),
     weaponTemper: liveTempers(prog ? prog.weaponTemper : state.weaponTemper),
     wonders: liveWonders(prog ? prog.wonders : state.wonders),
     frostCharge: 0,

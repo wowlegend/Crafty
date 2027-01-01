@@ -1122,6 +1122,25 @@ describe('one crowd of monsters', () => {
     for (const p of w.both) for (const e of [...p.game.ecs.alliesQuery.entities]) p.game.ecs.ecs.remove(e);
   });
 
+  it.each([0.05, 0.1, 0.2])('and whose own thread ends %s s after the other\'s has it once, whether they had a hand in it or not', async (later) => {
+    const { host, friend } = w, type = 'runekit', squad = (p) => p.game.ecs.alliesQuery.entities.filter((e) => e.type === type).length;
+    await Promise.all(w.both.map((p) => p.game.creatures.loadCreatures()));
+    host.go({ x: 10, z: 0 }); friend.go({ x: 18, z: 0 });
+    for (const p of w.both) p.store.setState({ binds: 3 });
+    for (const fought of [true, false]) {
+      const id = host.spawn(type, 14, 0);
+      expect(await w.until(() => friend.mob(id), 6), 'SETUP').toBe(true);
+      if (fought) friend.game.methods.GameMethods.damageMob(id, 1, 'physical', 'player');
+      await w.seconds(0.5);
+      expect(host.game.methods.GameMethods.captureMob(id)).toBeTruthy();
+      await w.seconds(later);
+      friend.game.methods.GameMethods.captureMob(id);
+      await w.seconds(1);
+      expect([squad(host), squad(friend)], fought ? 'fought' : 'not fought').toEqual([1, 1]);
+      for (const p of w.both) for (const e of [...p.game.ecs.alliesQuery.entities]) p.game.ecs.ecs.remove(e);
+    }
+  });
+
   it('nor does it matter which page ran it when it was fought', async () => {
     const { host, friend } = w, type = 'runekit';
     await Promise.all(w.both.map((p) => p.game.creatures.loadCreatures()));
