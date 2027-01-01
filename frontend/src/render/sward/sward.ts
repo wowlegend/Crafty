@@ -25,8 +25,9 @@ const _m = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _size = new THRE
 type Backend = { device: GPUDevice; get(t: object): { texture: GPUTexture } };
 const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, INDEX = 0x10; // GPUBufferUsage, which a page without WebGPU does not have
 
-/** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.ts). */
-export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { ...(SMALL ? { reach: 16, end: 44 } : { reach: 21, end: 62 }), least: 1.35 } };
+/** How far the tufts stand close, how far the wider ones reach beyond, the least points a blade covers, by tier (quality.ts), and how much of the sky gets in among the blades and leaves: where no pass darkens the
+ *  hollows (ambientLight.ts) a meadow was a quarter brighter than on a laptop, and at noon a neon yellow. */
+export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9, open: 0.72 }, med: { reach: 16, end: 44, least: 1.45, open: 0.72 }, high: { ...(SMALL ? { reach: 16, end: 44 } : { reach: 21, end: 62 }), least: 1.35, open: 1 } };
 
 /** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
 const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = { draw: [0, 2], empty: [0, 0], points: [0, 2], leaves: [1, 2] };
