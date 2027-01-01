@@ -20,7 +20,7 @@ import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
 import { pikeSays } from '../game/hearsay.ts';
-import { goalOf } from '../game/road.ts';
+import { goalOf, story } from '../game/road.ts';
 import { nightAwaits, roadLine } from '../world/roadLine.ts';
 import { act, worldHears } from '../net/role.ts';
 import { fallenBy } from '../net/players.ts';
@@ -235,8 +235,8 @@ export function talkToNearest(store: GameState): Told | null {
   }
   if (villager.role === 'guide') {
     const goal = goalOf(store);
-    if (goal === 'free') store.addNotification?.('notice.guideThanks', 'quest', { vars: { who }, each: true });
-    else store.addNotification?.('notice.guideHint', 'quest', { vars: { who, line: { key: pikeSays(store, roadLine(store) ?? (goal ? 'path.fire' : 'notice.tip.goal')) } }, each: true });
+    if (goal === 'free' && story.told) store.addNotification?.('notice.guideThanks', 'quest', { vars: { who }, each: true });
+    else store.addNotification?.('notice.guideHint', 'quest', { vars: { who, line: { key: pikeSays(store, roadLine(store) ?? (goal === 'free' ? 'mission.sleeps' : goal ? 'path.fire' : 'notice.tip.goal')) } }, each: true });
     return 'hint';
   }
   store.setShowTradingInterface(true);

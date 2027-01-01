@@ -17,6 +17,8 @@ interface Deps {
   /** The monsters of the island, and the feet of who is on it. */
   foes(): readonly Mob[];
   feet(): readonly Point[];
+  /** The most health the frailest of them has. */
+  health(): number;
   /** Whether there is ground of the island under a place. */
   ground(p: Point): boolean;
   /** One gets up where it fell. */
@@ -26,12 +28,12 @@ interface Deps {
 const far = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 interface Due extends Point { readonly at: number; readonly s: Strike; readonly bolt: boolean; readonly then?: (() => void) | undefined }
 
-export function makeLawsHere({ now, getState, foes, feet, ground, rises, sound }: Deps) {
+export function makeLawsHere({ now, getState, foes, feet, health, ground, rises, sound }: Deps) {
   let struck: Due[] = [], fallen: { type: string; at: Point; due: number; health: number }[] = [], boltAt = 0, turn = 0, hurtAt: number | null = null, lost = 0;
   const again = new Set<Mob['id']>(), felt = new Map<Mob['id'], { health: number; at: number }>();
   /** A ring on the ground, and what stands in it when it closes is hurt: a player by the hazard (game/mobHazards.ts), a monster by this. */
   function marks(p: Point, s: Strike, bolt: boolean, then?: () => void) {
-    if (!castHazard({ kind: 'slam', x: p.x, y: p.y, z: p.z, r: s.r, warnMs: s.ms, damage: Math.round(getState().maxHealth * s.player) })) return;
+    if (!castHazard({ kind: 'slam', x: p.x, y: p.y, z: p.z, r: s.r, warnMs: s.ms, damage: Math.round(health() * s.player) })) return;
     struck.push({ x: p.x, y: p.y, z: p.z, at: now() + s.ms, s, bolt, then });
   }
   function lands(d: Due) {

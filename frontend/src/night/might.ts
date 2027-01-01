@@ -66,6 +66,11 @@ export const vigilNight = (night: number, lost: number | undefined, people: numb
 /** What those nights are counted under, among the player's other falls (store fellTo). */
 export const FIRE_LOST = 'fire';
 
+/** The most health each of them has, as far as is known here. */
+const wholeOf = (s: GameState, p: Partial<Pick<Player, 'self' | 'level'>>) => (p.self !== false ? s.maxHealth : deriveMaxStats(p.level ?? 1, levelAttributes(p.level ?? 1)).maxHealth);
+/** The most health that the frailest of them has: what a share of all there is is taken of where one number is told to everybody (game/mobHazards.ts castHazard). */
+export const leastHealth = (s: GameState, here: readonly Partial<Pick<Player, 'self' | 'level'>>[]) => (here.length ? Math.min(...here.map((p) => wholeOf(s, p))) : s.maxHealth);
+
 /** Whoever is here, met as one: the blow is their mean, and what they stand up to is the frailest one's, so a friend on their
  *  first day is not killed by what suits their host. A friend's armour is not known here. */
 export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self' | 'level' | 'weapon'>>[]): Might {
@@ -74,7 +79,7 @@ export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self'
     const own = p.self !== false;
     const stats = own ? s.getEffectiveAttributes() : levelAttributes(p.level ?? 1);
     blows += own ? playerBlow(s) : getWeaponBaseDamage(p.weapon) + stats.strength * 1.5;
-    hold = Math.min(hold, (own ? s.maxHealth : deriveMaxStats(p.level ?? 1, stats).maxHealth) * (1 + (stats.armor || 0) / 100));
+    hold = Math.min(hold, wholeOf(s, p) * (1 + (stats.armor || 0) / 100));
   }
   return here.length ? { hit: Math.max(1, blows / here.length / FIRST_BLOW), hold: Math.max(1, hold / FIRST_HEALTH) } : NOVICE;
 }

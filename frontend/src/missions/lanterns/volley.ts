@@ -36,6 +36,8 @@ const meets = (star: Local, at: Local, dir?: Local, near: number = VOLLEY.near) 
 
 /** The hero is in the middle of a blow whose edge is not there yet: a heavy sword takes a third of a second to come round, and a star that did not wait for it could not be struck with one. */
 const onItsWay = () => { const { move, ms } = playerFight.me; return !!move?.live?.[0] && ms < move.live[0][0] + 50; };
+/** He cracks: whoever is there feels it, and nobody at home by the fire. */
+const jolts = (w: Pick<IsleWorld, 'getState' | 'players'>) => { if (w.players().some((p) => p.self)) { addShake(1); w.getState().triggerHitstop?.(110); } };
 /** What both pages do: the leader's and a friend's. `leg` is what the star does now, `returned` that this player has struck it. */
 function play(w: Pick<IsleWorld, 'now' | 'spot' | 'sound' | 'getState' | 'players'>, born: number, leg: () => Leg, cracks: () => number, returned: (n: number) => void) {
   let swung: { at: number; from: Local; dir?: Local } | null = null, struckN = -1, outUntil = 0, tried = -Infinity;
@@ -111,7 +113,7 @@ export function volley(w: IsleWorld): Going {
     round += 1; misses = 0;
     cast('burst', 'fire', at, 820, 4 + round); cast('ring', 'fire', at, 520, 5 + round);
     w.sound('crustCrack', at, 0.7, 80); w.sound('stoneRoll', at, 1.1, 60);
-    addShake(1); w.getState().triggerHitstop?.(110);
+    jolts(w);
     if (round >= VOLLEY.rounds.length) { turnTo(FALLS, 1); w.sound('stoneLand', at, 0.7, 90); return; }
     turnTo(RESTS, VOLLEY.restsMs);
     for (let i = 0; i < Math.min(5, Math.round((round + w.at + w.legs - 1) * w.many)); i++) w.send(RAIDERS[w.isle.land], {}, 0.6);
@@ -143,7 +145,7 @@ export function volley(w: IsleWorld): Going {
       if (p && gone < leg.ms + (p.self ? (onItsWay() ? VOLLEY.hangsMs : 0) : 650)) return;
       if (p) {
         const at = w.spot(p);
-        castHazard({ kind: 'slam', x: at.x, y: at.y, z: at.z, r: VOLLEY.r, warnMs: 1, damage: Math.round(w.getState().maxHealth * VOLLEY.hurts) });
+        castHazard({ kind: 'slam', x: at.x, y: at.y, z: at.z, r: VOLLEY.r, warnMs: 1, damage: Math.round(w.health() * VOLLEY.hurts) });
         cast('burst', 'fire', { ...at, y: at.y + 0.8 }, 560, VOLLEY.r + 0.6); w.sound('fireworkBurst', at, 0.8, 60); w.sound('stoneLaugh', over(mouth()), 0.9, 70);
         if (p.self) plays.missed(at);
       }
@@ -167,7 +169,7 @@ export function volleyTold(w: Pick<IsleWorld, 'now' | 'spot' | 'sound' | 'getSta
     const at = { ...w.spot(leg.from), y: w.spot({ x: 0, z: 0 }).y + leg.from.h };
     if (leg.does === COMES) w.sound('fireworkUp', at, 1.25 + 0.06 * leg.heat, 60);
     if (leg.does === DRAWS) w.sound('stoneVoice', at, 0.8, 60);
-    if (s[8]! > round) { round = s[8]!; w.sound('crustCrack', at, 0.7, 80); addShake(1); } else if (was === COMES && leg.does === RESTS) { w.sound('stoneLaugh', at, 0.9, 70); const p = w.players().find((o) => o.self && o.id === whom); if (p) plays.missed(w.spot(p)); }
+    if (s[8]! > round) { round = s[8]!; w.sound('crustCrack', at, 0.7, 80); jolts(w); } else if (was === COMES && leg.does === RESTS) { w.sound('stoneLaugh', at, 0.9, 70); const p = w.players().find((o) => o.self && o.id === whom); if (p) plays.missed(w.spot(p)); }
     round = s[8]!;
   }
   const plays = play(w, born, () => leg, () => round, strike);

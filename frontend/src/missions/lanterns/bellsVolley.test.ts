@@ -11,7 +11,7 @@ let t = 0, bolts: { at: { x: number; z: number }; then?: (() => void) | undefine
 const hero = { x: 0, h: 1.6, z: 12, self: true, id: 7 }, friend = { x: 3, h: 1.6, z: 12, self: false, id: 8 };
 let who = [hero];
 const world = (trial: 'bells' | 'volley') => ({
-  isle: { land: 'meadow', trial, prize: 'coins', seed: 5 }, at: 1, legs: 0, many: 1, now: () => t, getState: () => ({ maxHealth: 200, triggerHitstop() {} }), players: () => who,
+  isle: { land: 'meadow', trial, prize: 'coins', seed: 5 }, at: 1, legs: 0, many: 1, now: () => t, getState: () => ({ maxHealth: 200, triggerHitstop() {} }), players: () => who, health: () => 200,
   spot: (p: { x: number; z: number }, h = 0) => ({ x: p.x, y: h, z: p.z }), local: (p: { x: number; y: number; z: number }) => ({ x: p.x, h: p.y, z: p.z }), up: () => up, sound() {}, send: () => null, sky() {}, remove: (e: Mob) => { up = up.filter((o) => o !== e); },
   bolt: (at: { x: number; z: number }, then?: () => void) => { bolts.push({ at, then, due: t + 1150 }); },
 }) as unknown as IsleWorld;

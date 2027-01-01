@@ -7,6 +7,7 @@ import type { Flat, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { mended, PIECES, treasureTaken } from '../game/story.ts';
+import { story } from '../game/road.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL, LEVEL_STEP } from '../game/bossTier.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
@@ -232,8 +233,9 @@ export const useBossSystem = (playerLevel: number) => {
         if (bossSpawned.current) return;
         if (bossTier === 0 && bossDefeated) return;
         const returns = bossTier > 0 && bossDefeated;
-        /** Whether `p` is strong enough for it, and for one that was slain, whether its nights are over. */
+        /** Whether `p` is strong enough for it, and for one that was slain, whether its nights are over. In a land under a law nobody is: it is home's, with the ring it broke. */
         const meets = (p: Player) => {
+            if (story.away) return false;
             const s = useGameStore.getState(), level = p.self ? playerLevel : p.level ?? 1;
             // Its stone calls it at once (missions/rematch.ts); on its own it comes when its nights and levels are due.
             if (returns) return s.dragonCalled || bossCanReturn({ tier: bossTier, killNight: s.bossKillNight, nightCount: s.nightCount, level });
@@ -262,7 +264,7 @@ export const useBossSystem = (playerLevel: number) => {
             else if (!toldItSleeps.current && there.some((p) => p.self)) {
                 toldItSleeps.current = true;
                 const level = BOSS_BASE_LEVEL + (returns ? LEVEL_STEP * bossTier : 0);
-                if (playerLevel < level) bossCall('notice.dragonSleeps', 'info', { level }); else bossCall('notice.dragonSleeps.nights', 'info');
+                if (story.away) bossCall('mission.sleeps', 'info'); else if (playerLevel < level) bossCall('notice.dragonSleeps', 'info', { level }); else bossCall('notice.dragonSleeps.nights', 'info');
             }
             if (!leadsWorld() || !due) return;
             if (lairDisarmed.current) {
