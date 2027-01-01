@@ -42,6 +42,10 @@ import { players as everyone } from '../net/players.ts';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 4;
+/** How long one of the `many` stands, of what the group it came beside does: a strong hero sweeps through them. */
+const MANY_STAND = 0.5;
+/** And they wait while so many stand already: a phone draws and moves every one of them. */
+const MANY_AT_ONCE = 24;
 /** Nothing is placed nearer a player than this, metres. */
 export const CLEAR_OF_PLAYER_M = 12;
 /** A player this far from the Hearth has the hunters come round them, not round the Hearth; past `away` the whole wave
@@ -242,7 +246,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const { mob } = got;
     const stats = scaledStats(member.type, zoneTier(mob.position.x, mob.position.z), member.elite);
     const { hit, hold } = might();
-    mob.health = mob.maxHealth = Math.round(stats.health * toughness(asks.night, hit) * press ** 0.6 * deep.tough);
+    mob.health = mob.maxHealth = Math.round(stats.health * toughness(asks.night, hit) * press ** 0.6 * deep.tough * (member.many ? MANY_STAND : 1));
     mob.damage = Math.round(stats.damage * fierceness(asks.night, hold) * press * deep.fierce);
     // From the second night on a few have an answer of their own (game/traits.ts); who leads is as it always was.
     if (member.role === 'wave') dress(mob, rollTrait(member.type, asks.night - 1, dice(), dice(), deep.gifts), null);
@@ -261,7 +265,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
     if (away && players().every(outOfReach)) { waited = true; return; } // the rest wait for them, not on the sea's bed
     if (waited) { waited = false; let n = 0; for (const q of queue) if (q.at <= t) q.at = t + 1000 * n++; } // and meet them one by one, not all on the beach
     // The captain comes first, and into a full world as well: what nobody fought must not keep the night's end out of it.
-    const due = queue.filter((q) => q.at <= t).sort((a, b) => Number(b.member.role === 'captain') - Number(a.member.role === 'captain'));
+    const crowded = alive() >= MANY_AT_ONCE;
+    const due = queue.filter((q) => q.at <= t && !(crowded && q.member.many)).sort((a, b) => Number(b.member.role === 'captain') - Number(a.member.role === 'captain'));
     const room = Math.min(PLACE_PER_TICK, due.length);
     if (!room) return;
     if (cap() - alive() < room) clearRoom(room);
@@ -439,7 +444,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     asks = meets(night);
     deep = depthOf({ step: step() });
     // It keeps its own number, by which the clock and a save know it.
-    plan = { ...thinned(planNight({ night: asks.night, seed, blood: asks.night === night && isBloodNight(seed, night), landScore, lord: lord?.who(night) ?? null, deep }), asks.share), night };
+    plan = { ...thinned(thinned(planNight({ night: asks.night, seed, blood: asks.night === night && isBloodNight(seed, night), landScore, lord: lord?.who(night) ?? null, deep }), asks.share), deep.crowd, true), night };
     const come = plan.waves.slice(0, wave);
     lent = come.length >= LEND_WAVE;
     pace = { ...hornPace(now()), launched: come.length };
