@@ -1,0 +1,41 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 1,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.095,
+   "real": 14.0945,
+   "did": {
+    "steps": 215,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 15 s for crate-card on the screen | {\"at\":[-3.3,53.8,-15.4],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":50,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 42.636,
+   "real": 34.444600000000094,
+   "did": {
+    "steps": 1292,
+    "swings": 20,
+    "casts": 4,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 133
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/first-fight-keys.jpg"
+  }
+ ],
+ "turned": []
+}
