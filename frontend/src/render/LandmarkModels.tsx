@@ -199,7 +199,7 @@ export default function LandmarkModels() {
         mesh.position.set(m.x, m.y, m.z);
         mesh.rotation.y = m.yaw;
         mesh.receiveShadow = true;
-        Object.assign(mesh.userData, COURSES[m.kind], { star: [...design.star, HEART_R[m.kind] ?? 0], moss: wear.moss, mossAmount: wear.amount, snow: wear.snow, sand: wear.sand, leaves: leavesFromAfar(m.kind, m.biome), grown: isRuin(m.kind) ? 1 : 0 });
+        Object.assign(mesh.userData, COURSES[m.kind], { star: [...design.star, HEART_R[m.kind] ?? 0], moss: wear.moss, mossAmount: wear.amount, snow: wear.snow, sand: wear.sand, leaves: leavesFromAfar(m.kind, m.biome), grown: isRuin(m.kind) ? 1 : 0, torn: m.kind === 'loft' ? 1 : 0 });
         mesh.updateMatrixWorld();
         mesh.matrixAutoUpdate = false;
         state.drawn.set(m.key, mesh);
