@@ -20,6 +20,7 @@ import { isInputLive } from '../input/inputLive.ts';
 import { getInput, setActive } from '../input/inputState.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
 import { useT } from '../i18n/i18n.ts';
+import { barsCome } from '../utils/turns.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { TitleScreen } from './title/TitleScreen.tsx';
 import { playRecorded } from '../night/recorded/recorded.ts';
@@ -57,6 +58,7 @@ function enterPlay() {
     fillForPlay();
   };
   const { gameStarted, hearthLit, opened, masterMuted, sfxVolume } = useGameStore.getState();
+  barsCome();
   // The recorded opening is on the screen before anything else is done: the game's first step holds the page for up to two seconds, and the title
   // would stand there as if nobody had pressed.
   if (!gameStarted && hearthLit === false && !opened && playRecorded(audioGain(sfxVolume, masterMuted))) onceDrawn(enter); else enter();

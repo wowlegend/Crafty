@@ -9,7 +9,7 @@
 // inside the first frame of play, as three does by itself, a rented Mac stood still for four seconds after Start: the browser
 // compiled every pipeline one after the other while the page waited to hand over its textures.
 import type { Material, Object3D } from 'three';
-import { buildsWhile } from '../utils/turns.ts';
+import { barsFirst, buildsWhile } from '../utils/turns.ts';
 import { ShaderSteps, type Nodes } from './shaderSteps.ts';
 
 /** Milliseconds of a frame that may go to building what it has never drawn. One step of one object's is taken whatever it costs. */
@@ -154,7 +154,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
       // Out of sight, what was built is looked at again: a step of the tier behind the title brings other lights to all of it.
       if (!known || warming) {
         if (warming && mine && !known && only && !only(object)) return;
-        const full = !known && !must && left !== Infinity && !only && compiling.size >= COMPILING; // then only what needs no program goes on
+        const full = !known && !must && left !== Infinity && !only && (compiling.size >= COMPILING || (!warming && barsFirst())); // then only what needs no program goes on
         const spent = !known && !must && left <= 0;
         if (spent && (warming || ready <= 0)) { missed.add(what); return; }
         if ((spent || full) && here.lacked.get(what) === asked) { missed.add(what); return; }

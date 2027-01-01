@@ -69,7 +69,7 @@ const letGo = () => { clearTimeout(held); held = undefined; for (const list of [
 /** Whether the world has been drawn: from then on pieces wait for each other. `pressed`: whether a player waits for it. */
 export function worldSeen(yes: boolean | null, pressed = false) {
   seen = yes;
-  if (yes) { clearTimeout(held); held = undefined; overdue = false; }
+  if (yes) { clearTimeout(held); held = undefined; overdue = false; if (bars === 'coming') barsSoon(); }
   // All that waited let go at once was five parts of the world mounted in one go, 300 ms on a slow machine, just as the world was about to show.
   else if (yes === false && pressed) { if (!overdue) held ??= setTimeout(() => { held = undefined; overdue = true; next(); }, HELD_MS); }
   else { overdue = false; letGo(); }
@@ -124,6 +124,33 @@ export const curtainUp = () => (peopleLast ? new Promise<void>((go) => {
   filmed.push(() => { early.abort(); go(); });
   void atRest(early.signal).then(go);
 }) : Promise.resolve());
+/** From the press on Start until the bars over the world were painted once. For that the browser has the card build some twenty small programs of its own, one after the other on
+ *  the thread that shows every picture, and each of them stood in line behind what the game had asked for: behind the thick grass's two the page stood still for three to four
+ *  seconds under the opening film, and so did the film. So the game asks for none until they are there: a quarter of a second with quick frames in a row, or BARS_LONGEST_MS. */
+const BARS_MS = 250, BARS_FRAMES = 4, QUICK_MS = 70, BARS_LONGEST_MS = 3000;
+let bars: 'none' | 'coming' | 'painted' = 'none', barsLate: ReturnType<typeof setTimeout> | undefined;
+const afterBars: (() => void)[] = [];
+const barsPainted = () => { clearTimeout(barsLate); bars = 'painted'; all(afterBars); };
+/** Start is pressed: the first time of a visit they are waited for. */
+export function barsCome() { if (bars === 'none') { bars = 'coming'; if (seen) barsSoon(); } }
+const barsSoon = () => { barsLate ??= setTimeout(barsPainted, BARS_LONGEST_MS); };
+/** They are in the page. */
+export function barsUp() {
+  if (bars !== 'coming') return;
+  const from = performance.now();
+  let was = from, quick = 0;
+  const look = () => {
+    const now = performance.now();
+    quick = now - was < QUICK_MS ? quick + 1 : 0;
+    was = now;
+    if (bars === 'coming') { if (quick >= BARS_FRAMES && now - from > BARS_MS) barsPainted(); else requestAnimationFrame(look); }
+  };
+  requestAnimationFrame(look);
+}
+/** Whether the card is the bars' own, and how to wait until it is not. */
+export const barsFirst = () => !!seen && bars === 'coming';
+export const afterTheBars = () => (barsFirst() ? new Promise<void>((go) => { afterBars.push(go); }) : Promise.resolve());
+
 /** Whether nobody sees the world yet: the title is up, or the curtain down. Then a long frame costs nobody anything, and a short one only time. */
 export const outOfSight = () => seen === false || (!!seen && peopleLast);
 const LAID_MS = 400;

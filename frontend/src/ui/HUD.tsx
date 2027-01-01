@@ -1,6 +1,6 @@
 // HUD.tsx: what is drawn over the world while playing. theme/hud.css says where each piece stands, ui/hudLayout.ts which of the four layouts this
 // window takes. It draws anew on events; what moves with the frame writes through refs (ui/hudTicker.ts) or on a timer of its own.
-import React, { type ComponentProps, type ReactNode } from 'react';
+import React, { type ComponentProps, type ReactNode, useLayoutEffect } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isTouchDevice } from '../input/touchDevice.ts';
@@ -36,6 +36,7 @@ import DuskWarning from './DuskWarning.tsx';
 import UISounds from './UISounds.tsx';
 import { BossHealthBar } from './panels/lazyPanels.ts';
 import { PanelBoundary, lazySlot, onceRetrying } from '../utils/late.ts';
+import { barsUp } from '../utils/turns.ts';
 import { bonds } from '../powers/on.ts';
 
 // The music waits for the player's first press anyway.
@@ -173,6 +174,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
   const mode = useHudMode(), isAlive = useGameStore((s) => s.isAlive);
   const playing = isPointerLocked && isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchDevice());
+  useLayoutEffect(() => { if (playing) barsUp(); }, [playing]);
   const news = <News max={newsMax(mode, useGameStore(inDragonsFight))} />;
   return (
     <>

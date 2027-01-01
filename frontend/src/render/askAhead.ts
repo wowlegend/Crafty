@@ -9,7 +9,7 @@ import { forCard } from './halfNumbers.ts';
 import { livingDevice } from './pageDevice.ts';
 import { SMALL } from './small.ts';
 import type { Tier } from './tierGovernor.ts';
-import { atRest } from '../utils/turns.ts';
+import { afterTheBars, atRest } from '../utils/turns.ts';
 
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
 type Value = string | number | boolean | null | Value[] | { [k: string]: Value };
@@ -127,6 +127,8 @@ export async function askAhead(again = true) {
           if (!open) return;
         }
         begun.add(i);
+        await afterTheBars();
+        if (!open) return;
         await ahead(next, i).catch(() => {});
       }
     };
