@@ -27,6 +27,8 @@ const colour = new THREE.Color(), tone = (hex: string) => { colour.set(hex); ret
 
 interface Seat { flock: Flock | null; went: number; /** The ground it feeds on. */ y: number }
 
+const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _round = new THREE.Sphere(), _at = new THREE.Vector3();
+
 export function makeBirds() {
   const body = nearBird(), many = skyBird(), flock = flockMaterial(), sky = skyFlockMaterial(), all = FLOCKS * IN_FLOCK;
   const lists = Object.fromEntries((['home', 'off', 'look', 'tip'] as const).map((name) => {
@@ -123,6 +125,10 @@ export function makeBirds() {
           if (best && st.getMobGroundLevel) settle(free, best, st.getMobGroundLevel);
         }
       }
+      // Birds that sit out of sight are not asked about: the five flocks are 46,000 triangles. One in the air may be anywhere.
+      _frustum.setFromProjectionMatrix(_view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+      const last = seats.findLastIndex(({ flock: f, went, y }) => f !== null && (went < NEVER || _frustum.intersectsSphere(_round.set(_at.set(f.x, y + 1, f.z), KINDS[f.kind].round + 2))));
+      near.visible = last >= 0; body.instanceCount = (last + 1) * IN_FLOCK;
       const { uMiddle, uGather, uRound, uTint, uTintTip, uSail } = sky.uniforms, want = dusk(day, skyWeather.storm);
       gather = time < 3 ? want : gather + Math.sign(want - gather) * Math.min(Math.abs(want - gather), delta / 9);
       uGather.value = gather;
