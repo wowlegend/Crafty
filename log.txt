@@ -1,0 +1,9 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":4,"storage":"2048 MB","worker":true,"sound":48000,"clock":8.7,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+ok   title (5 s played in 16 s) {} {"steps":154,"films":1}
+ok   first fight (26 s played in 35 s) {"weapon":"Galewing Knives","dug":0} {"steps":785,"swings":21,"casts":9,"dodges":3,"roars":1,"metres":182}
+ok   first errand (66 s played in 5 s) {"level":3,"coins":63,"at":"10","left":16} {"steps":184,"metres":39}
+       119s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":191,"metres":33}
+ok   save and reload (21 s played in 15 s) {"moved":0} {}
+
+robot (keys, dice 1): 5 of 5 legs, 2 min of play in 1.2 min
