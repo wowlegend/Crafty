@@ -47,3 +47,10 @@ it('closes round nobody: a hero a save has put in it walks out first', async () 
   expect(await seen(stands(0))).toEqual({ ice: true, solid: false });
   expect(await seen(stands(9))).toEqual({ ice: true, solid: true });
 });
+
+it('stands over the steps somebody laid at its foot, and keeps away from a house', async () => {
+  const wall = (long: number, high: number) => Array.from({ length: long * high }, (_, i): [string, number] => { const x = Math.floor(foot.x - away.z * ((i % long) - long / 2)), z = Math.floor(foot.z + away.x * ((i % long) - long / 2)); return [`${x}_${Math.floor(at(x, z)) + 1 + Math.floor(i / long)}_${z}`, 3]; });
+  expect((await (await comes(wall(4, 2)))(stands(9))).ice).toBe(true);
+  await over();
+  expect((await (await comes(wall(9, 5)))(stands(9))).ice).toBe(false);
+});

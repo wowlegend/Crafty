@@ -20,15 +20,19 @@ interface Found { mesh: THREE.Mesh; near: THREE.BufferGeometry; far: THREE.Buffe
 /** Those that stand, by their square. */
 const here = new Map<string, Found>();
 
-/** Whether players built where it would stand, before there was any: a house in the rock keeps its rock. */
+/** So many blocks within so many metres of one that is in the ice are a house, and not the steps of whoever climbs it: a block set at its foot goes through the ice to the land. */
+const HOUSE = 30, ROUND_M = 6;
+/** Whether players built a house where it would stand, before there was any: one in the rock keeps its rock. */
 function builtIn(ice: THREE.BufferGeometry, foot: Point, reach: number) {
+  const near: Point[] = [];
   let within = 0;
   for (const [key, block] of useGameStore.getState().worldBlocks) {
     if (block <= 0) continue;
-    const [x, y, z] = key.split('_').map(Number) as [number, number, number];
-    if (Math.hypot(x + 0.5 - foot.x, z + 0.5 - foot.z) < reach && inStone(ice, [foot.x, foot.y, foot.z], 0, { x: x + 0.5, y: y + 0.5, z: z + 0.5 }) && ++within > 2) return true;
+    const [x, y, z] = key.split('_').map(Number) as [number, number, number], at = { x: x + 0.5, y: y + 0.5, z: z + 0.5 };
+    if (Math.hypot(at.x - foot.x, at.z - foot.z) < reach + ROUND_M) near.push(at);
   }
-  return false;
+  return near.length >= HOUSE && near.some((at) => Math.hypot(at.x - foot.x, at.z - foot.z) < reach && inStone(ice, [foot.x, foot.y, foot.z], 0, at)
+    && ++within > 2 && near.filter((b) => Math.hypot(at.x - b.x, at.y - b.y, at.z - b.z) < ROUND_M).length >= HOUSE);
 }
 
 export function IcefallsView() {
