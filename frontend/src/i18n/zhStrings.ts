@@ -419,7 +419,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'deny.village.both': '村庄属于大家。离炉火再远 {m} 米，再离开这条笔直的路，就可以建造和挖掘了。',
   'deny.village.way': '这条出村的路属于大家。往旁边走 {m} 米，就可以建造和挖掘了。',
   'deny.wentBack': '没能保留：离别人的房子太近，或者一次改动太多。',
-  'deny.atWheel': '先松开舵轮', 'deny.onDeck': '野兽要踩在实地上：先上岸吧',
+  'deny.atWheel': '先松开舵轮', 'deny.atGun': '先离开大炮', 'deny.onDeck': '野兽要踩在实地上：先上岸吧',
   'deny.viewShut': '现在只有这个视角，过一会儿再切换。',
   'deny.oldStone': '古老的石头，镐子留不下一点痕迹。',
   'deny.worldFloor': '这里是世界的底，再挖不下去了。',

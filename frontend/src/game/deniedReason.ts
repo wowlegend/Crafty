@@ -36,8 +36,9 @@ export const DENIED = {
   'delete-rule': 'deny.deleteRule',
   // A beast form with no room where the player stands (game/formFit.ts).
   'no-room': 'deny.noRoom',
-  // A Heart at the ship's wheel, and the beast anywhere on her deck (powers/moments.ts awaken).
+  // A Heart at the ship's wheel or her gun, and the beast anywhere on her deck (powers/moments.ts awaken).
   'at-wheel': 'deny.atWheel',
+  'at-gun': 'deny.atGun',
   'on-deck': 'deny.onDeck',
   // A mission's own stone, and the crust only the bell's toll breaks (world/mineAtHit.ts, missions/ward.ts).
   'old-stone': 'deny.oldStone',
