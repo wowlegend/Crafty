@@ -29,6 +29,6 @@ describe('the sky under WebGPU', () => {
       expect(logged, `${what}: ${logged.map((l) => l.join(': ')).join('\n')}`).toEqual([]);
       expect(fragment.length, what).toBeGreaterThan(0);
     }
-    expect(meshes.length).toBe(21);
+    expect(meshes.length).toBe(22);
   });
 });
