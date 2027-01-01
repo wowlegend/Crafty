@@ -7,6 +7,7 @@ import * as THREE from 'three';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('../../tests/gates/_r3f.jsx');
 const { Burning } = await import('./Burning.tsx');
+const { settle } = await import('./oneWalk.ts');
 
 let view;
 afterEach(async () => { await view.unmount(); });
@@ -17,7 +18,7 @@ it('goes with the body where that is hidden from a picture, and thins with it be
   const fire = { light: 3, from: [0, 1, 0], flames: [{ on: 'head', at: [0, 1, 0], wide: 0.5, high: 1, bright: 0.8 }] };
   view = await mountR3F(<group name="whoever"><group><primitive object={mesh} /><Burning mesh={mesh} fire={fire} lit={{ current: 1 }} me={me} /></group></group>);
   const { scene } = view.three(), body = scene.getObjectByName('whoever');
-  const flame = async () => { await view.step(2); scene.updateMatrixWorld(); const [, , high, bright] = scene.getObjectByName('wild-flames').geometry.getAttribute('aPuff').array; return [high, bright].map((v) => Math.round(v * 100) / 100); };
+  const flame = async () => { await view.step(1); settle(scene); await view.step(1); const [, , high, bright] = scene.getObjectByName('wild-flames').geometry.getAttribute('aPuff').array; return [high, bright].map((v) => Math.round(v * 100) / 100); };
   expect(await flame()).toEqual([1, 0.8]);
   body.visible = false;
   expect((await flame())[0]).toBe(0);

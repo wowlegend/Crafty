@@ -73,9 +73,10 @@ export function packKept(ids: readonly string[], { more, ...rest }: Required<Pic
 const landsHere = (id: string): Lands => Object.fromEntries(landsOf(id).map((name) => [name, readLand(id, name)] as const).filter(([, land]) => isLand(land)));
 
 /** The worlds `ids` as a code, or null when none of them reads. `moving`: all else that is kept here too, and that alone where there is no world.
- *  Where the code would be longer than `most`, the worlds go without their lands, and the code says which those are: no world stays behind for its lands. */
-export async function packWorlds(ids: readonly string[], moving = false, most = Infinity): Promise<string | null> {
-  const worlds = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry): Packed[] => { const save = readWorld(entry.id), lands = landsHere(entry.id); return save ? [{ entry, save, ...(Object.keys(lands).length > 0 && { lands }) }] : []; });
+ *  Where the code would be longer than `most`, the worlds go without their lands, and the code says which those are: no world stays behind for its lands.
+ *  `bare`: without them, and without a word of it, for they follow. */
+export async function packWorlds(ids: readonly string[], moving = false, most = Infinity, bare = false): Promise<string | null> {
+  const worlds = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry): Packed[] => { const save = readWorld(entry.id), lands = bare ? {} : landsHere(entry.id); return save ? [{ entry, save, ...(Object.keys(lands).length > 0 && { lands }) }] : []; });
   const habits = habitsHere(), copy = moving ? worldCopy() : null;
   if (!worlds.length && !(moving && Object.keys(habits).length)) return null;
   remember(worlds.map(({ entry, save }) => [asIt(entry.id, save.saved_at), entry.id]));

@@ -19,7 +19,7 @@ import { heightOf } from './islebackHere.ts';
 import { CREATURE_GROUPS } from './structureColliders.ts';
 import { gaitAt, layWalk, newGait, type Walk } from './wanderer.ts';
 import { SIZE } from './wandererSize.ts';
-import { groundUnder } from './wandererWalk.job.ts';
+import { groundUnder, standsUnder } from './wandererWalk.job.ts';
 
 /** For a film or a picture: the clock it goes by in place of the world's. */
 export const wandererLive: { clock: number | null } = { clock: null };
@@ -49,10 +49,10 @@ function laysWalk(seed: number) {
   if (asked === seed) return;
   asked = seed; wanderer.walk = null;
   const comes = (walk: Omit<Walk, 'groundAt'>) => { if (asked === seed) { wanderer.walk = { ...walk, groundAt: groundUnder, made }; land = seed; } };
-  if (typeof Worker === 'undefined') { comes(layWalk(groundUnder)); return; }
+  if (typeof Worker === 'undefined') { comes(layWalk(groundUnder, standsUnder)); return; }
   const h = helper('walk');
   h.onmessage = ({ data }: MessageEvent<Walk>) => { comes(data); h.terminate(); };
-  h.onerror = () => { h.terminate(); comes(layWalk(groundUnder)); };
+  h.onerror = () => { h.terminate(); comes(layWalk(groundUnder, standsUnder)); };
   h.postMessage(seed);
 }
 

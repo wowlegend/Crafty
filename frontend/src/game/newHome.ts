@@ -6,6 +6,7 @@
 // The old address asks the new one first whether it takes players (public/home.json). While that says no, or does not answer, the game is
 // played where it was opened. So the move is made, or taken back, at the new address alone.
 import { LINK_HOLDS, packWorlds, worldsWorthTaking } from './worldCode.ts';
+import { landsOf } from './worldSaves.ts';
 import { bootNoteWaits } from './worldBoot.ts';
 import { sessionStore } from './worldSwitch.ts';
 import { BRAND } from '../theme/brand.ts';
@@ -30,12 +31,12 @@ async function isOpen(): Promise<boolean | null> {
 
 /** All that is kept here in as few links as it goes in, the newest world in the first; null when one of them is too long for any. One that is so only with its lands goes
  *  without them, and the page it comes to says that they are still here. */
-export async function inLinks(ids: readonly string[], most = LINK_HOLDS): Promise<string[] | null> {
-  const code = await packWorlds(ids, true);
+export async function inLinks(ids: readonly string[], most = LINK_HOLDS, bare = false): Promise<string[] | null> {
+  const code = await packWorlds(ids, true, Infinity, bare);
   if (!code) return [];
   if (code.length <= most) return [code];
-  if (ids.length < 2) { const bare = await packWorlds(ids, false, most); return bare && bare.length <= most ? [bare] : null; }
-  const half = Math.ceil(ids.length / 2), first = await inLinks(ids.slice(0, half), most), rest = await inLinks(ids.slice(half), most);
+  if (ids.length < 2) { const less = await packWorlds(ids, false, most); return less && less.length <= most ? [less] : null; }
+  const half = Math.ceil(ids.length / 2), first = await inLinks(ids.slice(0, half), most, bare), rest = await inLinks(ids.slice(half), most, bare);
   return first && rest && [...first, ...rest];
 }
 
@@ -49,8 +50,10 @@ export async function moveHome(byIcon = false): Promise<boolean | 'tooBig'> {
   const asked = new URLSearchParams(location.search), from = OLD.indexOf(location.hostname);
   if (from < 0 || ['stay', 'join', 'open'].some((k) => asked.has(k))) return false;
   if (!asked.has('move') && (byIcon || bootNoteWaits(sessionStore()) || !await isOpen())) return false;
-  const links = await inLinks(worldsWorthTaking());
-  if (!links) return 'tooBig'; // all of them, or the player stays where they are
+  const ids = worldsWorthTaking(), all = await inLinks(ids);
+  if (!all) return 'tooBig'; // all of them, or the player stays where they are
+  // Where they go in more than one, every world goes before any land: the lands of one would take the room of the next.
+  const first = all.length > 1 && ids.some((id) => landsOf(id).length) ? await inLinks(ids, LINK_HOLDS, true) : null, links = [...first ?? [], ...all];
   const trip = Math.min(Math.max(1, Number(asked.get('move')) || 1), links.length);
   asked.delete('move');
   if (links.length) { asked.set('moved', `${trip}.${links.length}.${from}`); write(TAKEN, '1'); }

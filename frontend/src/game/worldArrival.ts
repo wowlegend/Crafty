@@ -32,7 +32,7 @@ export async function arriveWithWorlds(): Promise<'menu.moved' | 'menu.brought' 
   readLookAgain();
   const tab = sessionStore();
   if (!again && landed.ids.length && tab && !bootNoteWaits(tab)) writeBootNote(tab, { world: landed.ids[0], left: true }); // after that, the one played last goes on
-  try { localStorage.setItem(KEY, JSON.stringify([landed.full || landed.short ? partly : mark, ...before.filter((m) => m !== partly)].slice(0, KEPT))); } catch { /* full: at worst it is asked again, and what is here is known by its save */ }
+  try { localStorage.setItem(KEY, JSON.stringify([landed.full || landed.short || (moved && landed.stayed) ? partly : mark, ...before.filter((m) => m !== partly)].slice(0, KEPT))); } catch { /* full: at worst it is asked again, and what is here is known by its save */ }
   if (landed.full && !moved && !(again && landed.ids.length)) return 'menu.noRoom'; // said once, unless there is nothing of it here
   const news = landed.had < landed.ids.length;
   if (!moved && !landsAllHere(landed) && (news || !again)) return 'menu.landsStay';

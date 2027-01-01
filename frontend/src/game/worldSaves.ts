@@ -116,6 +116,16 @@ export const readLand = (id: string, name: string): unknown => { try { return JS
 export const writeLandText = (id: string, name: string, text: string) => safeSet(landKey(id, name), text);
 export const writeLand = (id: string, name: string, part: unknown): boolean => writeLandText(id, name, JSON.stringify(part));
 export const dropLand = (id: string, name: string) => safeRemove(landKey(id, name));
+/** The lands of `from` become those of `to`, but for one it has of its own. */
+export function moveLands(from: string, to: string) {
+  for (const name of landsOf(from)) {
+    const text = landText(from, name);
+    if (text === null || landText(to, name) !== null) continue;
+    const there = writeLandText(to, name, text);
+    dropLand(from, name);
+    if (!there && !writeLandText(to, name, text)) writeLandText(from, name, text); // a full store has the room once it is gone
+  }
+}
 /** What a land needs to be played: anything else in it is checked as any save is, when it is loaded. */
 export const isLand = (part: unknown): part is WorldPart => { const p = part as Partial<WorldPart> | null; return !!p && typeof p === 'object' && Array.isArray(p.world_data?.blocks) && Array.isArray(p.chests) && typeof p.game_state === 'object' && p.game_state !== null; };
 export function landsOf(id: string): string[] {

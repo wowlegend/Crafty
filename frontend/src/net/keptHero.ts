@@ -3,7 +3,7 @@
 // is saved, and what was played elsewhere comes in when the game opens. Nothing is ever asked about which of two is right: a world that
 // was played on in both places since they last met is there twice (meetWorlds).
 import { create } from 'zustand';
-import { deleteWorld, listWorlds, mintWorldId, readWorld, renameWorld, worldText, writeWorld, type WorldEntry } from '../game/worldSaves.ts';
+import { deleteWorld, listWorlds, mintWorldId, moveLands, readWorld, renameWorld, worldText, writeWorld, type WorldEntry } from '../game/worldSaves.ts';
 import { openParcel, packKept, roomBeside, takeHabits, takeHats, worthTaking, type Parcel } from '../game/worldCode.ts';
 import { readHeroAgain } from '../game/heroes.ts';
 import { readLookAgain } from '../game/looks.ts';
@@ -262,7 +262,8 @@ async function pull(signal?: AbortSignal): Promise<string[]> {
     const save = readWorld(id)!, { saved_at, created_at } = save, copy = mintWorldId();
     if (!put({ entry: { id, name: save.name ?? null, saved_at, created_at, is_owner: true }, save }, copy)) noRoom();
     changed.push(copy);
-    if (!put(theirs.get(id)!, id)) { deleteWorld(copy); noRoom(); }
+    moveLands(id, copy); // what was built in them is this hero's
+    if (!put(theirs.get(id)!, id)) { moveLands(copy, id); deleteWorld(copy); noRoom(); }
     wrote(id);
   }
   for (const id of named) {
@@ -274,7 +275,7 @@ async function pull(signal?: AbortSignal): Promise<string[]> {
     if (put(theirs.get(id)!, id)) {
       // Two devices that put the same world beside theirs each gave it a name of its own: the one the server has heard of stays.
       const twin = my === null && listWorlds().find((w) => w.id !== id && here(w.id) === at(id) && !theirs.has(w.id) && !(w.id in m.worlds) && w.id !== playing());
-      if (twin) { deleteWorld(twin.id); changed.push(twin.id); }
+      if (twin) { moveLands(twin.id, id); deleteWorld(twin.id); changed.push(twin.id); }
       wrote(id);
       if (mine !== null) renameWorld(id, mine);
     }

@@ -196,3 +196,19 @@ it('a world that fits a link only without its lands goes without them, and the t
   await follow(at);
   expect([readLand('local_2', 'moon'), await titleWay()]).toEqual([land(20_000), null]);
 });
+
+/** A land that no packing makes smaller, so many letters long. */
+const long = (letters: number) => ({ ...land(3), chests: [['1_1_1', { inventory: {}, name: Array.from({ length: letters / 8 }, (_, i) => String(Math.imul(i + 3, 2654435761) >>> 0).slice(0, 8).padStart(8, '0')).join('') }]] });
+
+it('the way back to lands that fit no link is shown each time, not only the first', async () => {
+  writeLand('local_2', 'moon', long(1_700_000));
+  for (let day = 0; day < 2; day++) { await follow('https://crafty-game.vercel.app/'); expect([listWorlds().length, landsOf('local_2'), (await titleWay())?.say]).toEqual([2, [], 'menu.leftBehind']); }
+});
+
+it('where there is not room for all, every world comes before any land', async () => {
+  for (const i of [3, 4]) put(`local_${i}`, i, `2026-12-2${i}T12:00:00Z`, 0, 800_000);
+  for (const law of ['moon', 'ash']) writeLand('local_4', law, long(600_000));
+  home = browser(2_750_000);
+  await follow('https://crafty-game.vercel.app/');
+  expect([listWorlds().map((w) => w.id).sort(), (await titleWay())?.say]).toEqual([['local_1', 'local_2', 'local_3', 'local_4'], 'menu.leftBehind']);
+});
