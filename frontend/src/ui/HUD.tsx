@@ -1,6 +1,6 @@
 // HUD.tsx: what is drawn over the world while playing. theme/hud.css says where each piece stands, ui/hudLayout.ts which of the four layouts this
 // window takes. It draws anew on events; what moves with the frame writes through refs (ui/hudTicker.ts) or on a timer of its own.
-import React, { type ComponentProps, type ReactNode, useLayoutEffect } from 'react';
+import React, { type ComponentProps, type ReactNode, useLayoutEffect, useState } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isTouchDevice } from '../input/touchDevice.ts';
@@ -22,6 +22,7 @@ import { ActPrompt } from './hud/ActPrompt.tsx';
 import { DeathScreen } from './hud/Over.tsx';
 import { Curtain } from './Curtain.tsx';
 import { Crosshair } from './Crosshair.tsx';
+import TouchControlsSurface from './TouchControlsSurface.tsx';
 import { ControlsCardUntilSeen } from './CombatInstructions.tsx';
 import { EndingSlot } from './ending/EndingSlot.tsx';
 import { useHush } from './useHush.ts';
@@ -36,7 +37,7 @@ import DuskWarning from './DuskWarning.tsx';
 import UISounds from './UISounds.tsx';
 import { BossHealthBar } from './panels/lazyPanels.ts';
 import { PanelBoundary, lazySlot, onceRetrying } from '../utils/late.ts';
-import { barsUp } from '../utils/turns.ts';
+import { barsCome, barsDone, barsUp } from '../utils/turns.ts';
 import { bonds } from '../powers/on.ts';
 
 // The music waits for the player's first press anyway.
@@ -170,14 +171,28 @@ interface HudProps extends Pick<ComponentProps<typeof Way>, 'treasureChests'> {
   bossSystem: BossSystem;
 }
 
+/** The bars behind the title, as soon as the world stands there, until they were painted once: what the browser builds for them it has by the press on Start, when the
+ *  film begins over them. Whoever presses before has them painted under the film (utils/turns.ts). */
+function BehindTheTitle({ mode, children }: { mode: HudMode; children: ReactNode }) {
+  const [wanted, setWanted] = useState(true);
+  useLayoutEffect(() => { barsCome(); barsUp(); let here = true; void barsDone().then(() => { if (here) setWanted(false); }); return () => { here = false; }; }, []);
+  return wanted && <div className="hud" data-hud={mode} aria-hidden inert>{children}</div>;
+}
+
 export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem }: HudProps) {
   const mode = useHudMode(), isAlive = useGameStore((s) => s.isAlive);
   const playing = isPointerLocked && isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchDevice());
   useLayoutEffect(() => { if (playing) barsUp(); }, [playing]);
   const news = <News max={newsMax(mode, useGameStore(inDragonsFight))} />;
+  const atTitle = useGameStore((s) => !s.gameStarted);
   return (
     <>
+      {atTitle && isWorldBuilt && !playing && (
+        <BehindTheTitle mode={mode}>
+          <Way treasureChests={treasureChests} bossSystem={bossSystem} /><Vitals /><Belt /><RadialMinimap />{isTouchDevice() && <TouchControlsSurface />}
+        </BehindTheTitle>
+      )}
       <AnimatePresence>
         {playing && (
           <m.div key="hud" className="hud" data-hud={mode} data-hush={hush || undefined} data-testid="hud" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>

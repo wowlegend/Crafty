@@ -131,6 +131,8 @@ const BARS_MS = 250, BARS_FRAMES = 4, QUICK_MS = 70, BARS_LONGEST_MS = 3000;
 let bars: 'none' | 'coming' | 'painted' = 'none', barsLate: ReturnType<typeof setTimeout> | undefined;
 const afterBars: (() => void)[] = [];
 const barsPainted = () => { clearTimeout(barsLate); bars = 'painted'; all(afterBars); };
+/** When they were painted, for who shows them behind the title until then. */
+export const barsDone = () => bars === 'painted' ? Promise.resolve() : new Promise<void>((go) => { afterBars.push(go); });
 /** Start is pressed: the first time of a visit they are waited for. */
 export function barsCome() { if (bars === 'none') { bars = 'coming'; if (seen) barsSoon(); } }
 const barsSoon = () => { barsLate ??= setTimeout(barsPainted, BARS_LONGEST_MS); };
