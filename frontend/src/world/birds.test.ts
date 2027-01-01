@@ -1,7 +1,8 @@
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { playWings } from '../audio/wings.ts';
-import { birdGeometry } from '../render/birdLook.ts';
+import { skyBird } from '../render/birdLook.ts';
+import { nearBird } from '../render/birdShape.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { makeBirds } from './BirdsView.tsx';
 import { CELL, DOVES, dusk, flockIn, KINDS, IN_FLOCK, scares } from './birds.ts';
@@ -48,8 +49,8 @@ describe('the birds of the land', () => {
     expect(dusk(0.48, 0)).toBe(1); expect(dusk(0.48, 0.8)).toBe(0);
   });
   it('have a body few triangles make', () => {
-    for (const [sides, most] of [[6, 110], [4, 40]] as const) {
-      const g = birdGeometry(sides);
+    // One that feeds is looked at from two steps off, and there are never more than a hundred and thirty of them; of the sky's there are fifteen hundred.
+    for (const [g, most] of [[nearBird(), 380], [skyBird(), 40]] as const) {
       expect(g.index!.count / 3).toBeLessThanOrEqual(most);
       expect(Math.max(...g.index!.array)).toBe(g.getAttribute('position').count - 1);
     }
