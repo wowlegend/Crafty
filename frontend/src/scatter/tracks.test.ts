@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { registerCreatureTypes } from '../game/creatures.ts';
 import { Tracks, type Loose, type Tread, type Walker } from './tracks.ts';
-import { gaitOf } from './whoWalks.ts';
+import { feetUnder, gaitOf } from './whoWalks.ts';
 
 const snow: Loose = () => ({ y: 0, kind: 'snow', shore: false });
 const boots: Walker = { x: 0, y: 0, z: 0, foot: 'boot', size: 0.4, wide: 0.14, long: 0 };
@@ -35,7 +35,17 @@ describe('a trail in snow and sand', () => {
       expect(all, `from ${high} m`).toHaveLength(hollows);
     }
   });
+  it('has no hollow at the foot of a hill somebody walked down', () => {
+    for (const long of [0, 0.6]) {
+      const land = (z: number) => Math.max(0, 5 - z * 0.4), all: Tread[] = [], t = new Tracks((_, z) => (z > 14 ? { y: 0, kind: 'sand', shore: false } : null), (_, z) => land(z), (p) => { all.push(p); });
+      for (let i = 0; i < 300; i++) { const z = (i / 60) * 6; t.step(1 / 60); t.walks('hero', { ...boots, long, y: land(z), z }); }
+      expect(all.length).toBeGreaterThan(5);
+      expect(all.find((p) => p.long === p.wide && !p.foot)).toBeUndefined();
+    }
+  });
   it('fits whoever left it', () => {
+    const friend = (ways: object, beast: string | null = null) => feetUnder({ self: false, ways, beast })?.foot;
+    expect([friend({}), friend({ ride: [1, 0, 0] }), friend({ ride: [5, 0, 0] }), friend({}, 'ice')], 'a friend on foot, on the pup, on a creature that leaves its own, as a bull').toEqual(['boot', 'paw', undefined, 'paw']);
     registerCreatureTypes();
     expect([gaitOf('zombie')?.foot, gaitOf('cow')?.foot, gaitOf('duskhound')?.foot, gaitOf('spider')?.foot]).toEqual(['boot', 'hoof', 'paw', 'point']);
     for (const [type, m] of Object.entries(MOB_TYPES)) expect(gaitOf(type) === null, type).toBe(!!m.float);
