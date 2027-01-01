@@ -1,6 +1,6 @@
 // snowStone.ts: a grey stone that stands in a snowstorm (missions/pup/scene.tsx): broken faces with cracks in them, rime in the cracks and on the side the
 // wind comes from, and snow as thick as a hand on all that is level enough to hold it.
-import { abs, clamp, dot, float, materialColor, mix, modelScale, mx_noise_float, normalLocal, normalWorldGeometry, normalize, positionGeometry, positionWorld, pow, smoothstep, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
+import { abs, clamp, dot, float, materialColor, mix, modelScale, mx_noise_float, normalLocal, normalWorldGeometry, normalize, positionGeometry, pow, smoothstep, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { photograph } from './surface.ts';
 
@@ -24,7 +24,7 @@ export function snowStone(): MeshStandardNodeMaterial {
   const rime = clamp(crack.mul(0.55).add(smoothstep(0.15, 0.6, broad.add(up.mul(0.5))).mul(0.3)), 0, 1).mul(lies.oneMinus());
   const stone = (materialColor as unknown as Node<'vec3'>).mul(photo.mul(photo).mul(0.75).add(photo.mul(0.4))).mul(crack.mul(-0.6).add(1)).mul(smoothstep(1.1, 0, bent.sub(n).length()).mul(0.75).add(0.4)); // a storm's light has no side, and only what lies deep is darker
   m.colorNode = mix(mix(stone, vec3(0.62, 0.7, 0.8), rime), vec3(0.86, 0.9, 0.96), lies);
-  m.normalNode = transformNormalToView(normalize(mix(bent, n.add(vec3(mx_noise_float(positionWorld.mul(2.1)), 0, mx_noise_float(positionWorld.zxy.mul(2.1))).mul(0.16)), lies)));
+  m.normalNode = transformNormalToView(normalize(mix(bent, n.add(bent.sub(n).mul(0.11)), lies)));
   m.roughnessNode = mix(float(0.82), 0.66, lies);
   // And it is as thick as a hand: the stone swells under it.
   m.positionNode = positionGeometry.add(vec3(0, smoothstep(0.42, 0.8, normalWorldGeometry.y).mul(0.13), 0).div(modelScale));
