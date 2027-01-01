@@ -3,6 +3,8 @@
 // in the scene's own light, on either renderer.
 import * as THREE from 'three';
 import { worldNow } from '../../game/worldClock.ts';
+import { makeWarmUp } from '../../render/warmUp.ts';
+import { spikeIce } from './iceNode.ts';
 import { idols, orbit, orbs, pillars } from '../fields.ts';
 import { bearer, inHandOf, stoneOf, theirs } from '../mirror.ts';
 import { hand, spikes } from '../spells.ts';
@@ -24,6 +26,7 @@ function crystal() {
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([...a.getAttribute('uv').array, ...b.getAttribute('uv').array]), 2));
   out.computeVertexNormals();
   return out;
 }
@@ -89,13 +92,15 @@ const CIRCLES_M = 0.42;
 export function makeSolids() {
   const group = new THREE.Group();
   group.name = 'powers-solids';
-  const ice = new THREE.InstancedMesh(crystal(), new THREE.MeshStandardMaterial({ color: '#BDE6FF', emissive: '#2A86C8', emissiveIntensity: 0.32, roughness: 0.14, metalness: 0, transparent: true, opacity: 0.86, flatShading: true }), ICE);
+  const ice = new THREE.InstancedMesh(crystal(), spikeIce(), ICE);
+  ice.geometry.setAttribute('aOwn', new THREE.InstancedBufferAttribute(Float32Array.from({ length: ICE }, (_, i) => h1(i + 0.5)), 1));
   const rock = new THREE.InstancedMesh(stone(), new THREE.MeshStandardMaterial({ color: '#857A6D', roughness: 0.96, flatShading: true }), STONES);
   const blade = new THREE.InstancedMesh(steel(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#5A3208', emissiveIntensity: 0.16, roughness: 0.34, metalness: 0.45, side: THREE.DoubleSide }), BLADES);
   const ball = new THREE.InstancedMesh(bomb(), new THREE.MeshStandardMaterial({ color: '#23262E', emissive: '#20242E', emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.2 }), FEW);
   const film = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardMaterial({ color: '#CDF4FF', emissive: '#5FC8E8', emissiveIntensity: 0.22, roughness: 0.05, transparent: true, opacity: 0.26, depthWrite: false }), FEW);
   const links = new THREE.InstancedMesh(link(), new THREE.MeshStandardMaterial({ color: '#E9C77A', emissive: '#C47A12', emissiveIntensity: 0.4, roughness: 0.35, metalness: 0.3 }), LINKS);
   const wave = new THREE.InstancedMesh(breaker(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#0E4B66', emissiveIntensity: 0.3, roughness: 0.18, transparent: true, opacity: 0.9, side: THREE.DoubleSide }), 4);
+  const warm = makeWarmUp();
   const all = [ice, rock, blade, ball, film, links, wave];
   for (const m of all) { m.count = 0; m.visible = false; m.frustumCulled = false; group.add(m); }
   ice.receiveShadow = rock.castShadow = rock.receiveShadow = blade.castShadow = ball.castShadow = true;
@@ -152,7 +157,8 @@ export function makeSolids() {
         w.orbs.forEach((o, i) => { if (o.rock) { const q = orbit(at.body, i, w.orbs.length, o.since, now, true); stones(q.x, q.y, q.z, CIRCLES_M, now * 0.004, h1(o.since)); } });
         if (w.held?.rock && !inHandOf(w)) { const q = stoneOf(at); stones(q.x, q.y, q.z, 1.35 * Math.min(1, (now - w.held.from) / 200), now * 0.0012, 0.4); }
       }
-      for (const [m, n] of [[ice, nIce], [rock, nRock], [blade, nBlade], [ball, nBall], [film, nFilm], [links, nLinks], [wave, nWave]] as const) { m.count = n; m.visible = n > 0; if (n) m.instanceMatrix.needsUpdate = true; }
+      const warming = warm(); // the first ridge of ice stood in the air, unseen, while the card learnt to draw it
+      for (const [m, n] of [[ice, nIce], [rock, nRock], [blade, nBlade], [ball, nBall], [film, nFilm], [links, nLinks], [wave, nWave]] as const) { m.count = n; m.visible = n > 0 || (warming && (m === ice || m === rock)); if (n) m.instanceMatrix.needsUpdate = true; }
     },
     dispose() { for (const m of all) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); } },
   };
