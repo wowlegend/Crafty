@@ -3,7 +3,8 @@
 // it is drawn from the run (missions/bell/run.ts) and the plan's numbers; nothing here decides anything.
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { uniform } from 'three/tsl';
+import { attribute, uniform } from 'three/tsl';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import { ShutDoor } from '../ShutDoor.tsx';
@@ -12,7 +13,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { mobsQuery } from '../../ecs/world.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, glowing, type Look } from '../pieces.tsx';
+import { BRONZE, Bell, Block, GILT, Glow, IRON, OAK, Post, Ring, Rock, glowing, type Look } from '../pieces.tsx';
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.ts';
 import { RoomWater } from '../water.tsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
@@ -25,6 +26,7 @@ import { BELL_SOLIDS } from './hall.ts';
 import { CHAIN_AT, MOUTH_SOLIDS } from './mouth.ts';
 import { Burst } from '../Burst.tsx';
 import { bellPlan, ARCH, BOWL_H, BARS, BELLS, CHAIN_M, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
+import { reef } from './reef.ts';
 import { RISE, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';
 import { wallLook, wallShape, washLook, washShape } from './wave.ts';
@@ -63,9 +65,15 @@ function TideBell({ run, name, back }: RunProps & { name: BellKey; back: number 
   );
 }
 
-/** Fixed knuckles of coral over a shape: [x, y, z, size], the same on every screen. */
-const CLUMPS = [[1.9, 0.5, 0.6, 0.5], [-1.4, 0.9, 1.5, 0.62], [0.3, 0.3, -2.1, 0.55], [-2.0, 1.4, -0.4, 0.44], [1.3, 2.0, -1.2, 0.5], [0.8, 1.6, 1.6, 0.4], [-0.9, 2.6, -1.1, 0.46], [1.2, 3.1, 0.5, 0.36]];
-
+let coral: MeshStandardNodeMaterial | null = null;
+/** The reef on the great bell: its tips hold a light of their own. */
+const reefLook = () => {
+  if (coral) return coral;
+  const own = attribute<'vec4'>('color', 'vec4');
+  coral = new MeshStandardNodeMaterial({ roughness: 0.72 });
+  coral.colorNode = own.rgb; coral.emissiveNode = own.rgb.mul(own.a.mul(0.9).add(0.12));
+  return coral;
+};
 
 /** The Toll, as it comes out of its chest: a bell's tongue, ringed with light. */
 const TONGUE = (
@@ -98,7 +106,7 @@ function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
         <group position={[0, height - top + 0.1, 0]}><HallView name="bellChain" water={SEA_LIGHT} /></group>
         <group position={[0, -top, 0]}>
           <HallView name="greatBell" water={SEA_LIGHT} />
-          {!tolled && CLUMPS.map(([x, y, z, s], i) => <Coral key={i} seed={i % 4} position={[x * 0.86, y, z * 0.86]} scale={s} />)}
+          {!tolled && <mesh geometry={reef()} material={reefLook()} castShadow receiveShadow />}
           <Post r={0.1} h={3} look={IRON} position={[0, 1.6, 0]} />
           <Rock position={[0, 0.1, 0]} scale={0.5} look={IRON} />
         </group>

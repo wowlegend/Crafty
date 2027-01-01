@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { coralShape, rockShape } from './rocks.ts';
+import { rockShape } from './rocks.ts';
 import { surface, type SurfaceKind, type SurfaceLook } from '../render/surface.ts';
 
 type Vec3 = readonly [number, number, number];
@@ -37,10 +37,6 @@ export function Block({ size, look, round, ...rest }: Placed & { size: Vec3; loo
 }
 
 export const Rock = ({ seed = 0, look, ...rest }: Placed & { seed?: number; look: Look }) => <Worn geometry={rockShape(seed)} look={look} {...rest} />;
-
-const CORAL: Look = { kind: 'rock', color: '#FFFFFF', tile: 1, shaded: true };
-/** A knuckle of coral, `scale` metres round, its fingers paler than its root: one mesh. */
-export const Coral = ({ seed = 0, ...rest }: Placed & { seed?: number }) => <Worn geometry={coralShape(seed)} look={CORAL} {...rest} />;
 
 /** A bell's outline from lip to crown, for one a metre tall and one wide at the lip: a thick lip, two cast bands. */
 const PROFILE = ([[0.44, 0.01], [0.5, 0], [0.505, 0.03], [0.47, 0.07], [0.455, 0.09], [0.462, 0.105], [0.455, 0.12], [0.41, 0.2], [0.37, 0.32], [0.345, 0.45], [0.335, 0.58], [0.342, 0.595], [0.342, 0.615], [0.33, 0.63], [0.315, 0.72], [0.27, 0.82], [0.2, 0.9], [0.11, 0.945], [0.06, 0.96], [0.055, 1], [0, 1.005]] as const)

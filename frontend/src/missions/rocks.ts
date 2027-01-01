@@ -1,6 +1,5 @@
-// rocks.ts: the rough stones and the knuckles of coral that the missions' places are furnished with (pieces.tsx).
+// rocks.ts: the rough stones that the missions' places are furnished with (pieces.tsx).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { weld } from '../render/weld.ts';
 import { stocked } from './stock.ts';
 
@@ -33,20 +32,4 @@ export const rock = (seed: number, rough = 0.16) => stocked(`rock ${seed} ${roug
   }
   for (let i = 0; i < p.count; i++) { const s = sum.get(key(i)) as THREE.Vector3; a.copy(s).normalize(); n.setXYZ(i, a.x, a.y, a.z); }
   return weld(g);
-});
-
-const FINGERS = [[0.3, 0.85, 0.2, 0.62], [-0.45, 0.72, 0.3, 0.5], [0.1, 0.7, -0.55, 0.46], [0.75, 0.35, -0.2, 0.42], [-0.7, 0.2, -0.3, 0.44]];
-export const coralShape = (seed: number) => coral(seed)();
-export const coral = (seed: number) => stocked(`coral ${seed}`, () => {
-  const root = new THREE.Color('#F2625F'), tip = new THREE.Color('#FFC08F');
-  const part = (g: THREE.BufferGeometry, at: THREE.Matrix4, from: THREE.Color, to: THREE.Color) => {
-    const c = g.clone().applyMatrix4(at), y = g.getAttribute('position'), out = new Float32Array(y.count * 3), mixed = new THREE.Color();
-    for (let i = 0; i < y.count; i++) mixed.lerpColors(from, to, THREE.MathUtils.smoothstep(y.getY(i), -0.4, 0.8)).toArray(out, i * 3);
-    return c.setAttribute('color', new THREE.BufferAttribute(out, 3));
-  };
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  return mergeGeometries([
-    part(rockShape(seed % 4), m.makeScale(1.05, 1.05, 1.05), root, root),
-    ...FINGERS.map(([x, y, z, s], i) => part(rockShape((seed + i) % 4), m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(z, seed, -x)), new THREE.Vector3(s * 0.5, s, s * 0.5)), root, tip)),
-  ]);
 });
