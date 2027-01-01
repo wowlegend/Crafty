@@ -1,0 +1,71 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2585,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.425600000000006,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "pup",
+    "acts": 361,
+    "buttons": 136,
+    "panels": "Powers Picture Controls Inventory QuestLog Achievements FieldGuide Settings BuildingTools LandMap PupName Credits WorldManager",
+    "falls": 0
+   },
+   "game": 222.354,
+   "real": 122.15670000000001,
+   "did": {
+    "steps": 6738,
+    "swings": 2,
+    "casts": 1,
+    "dodges": 1,
+    "films": 1,
+    "metres": 1222
+   },
+   "said": [
+    "39s presses anything at pup"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.771,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 66253293424
+   },
+   "game": 20.495,
+   "real": 30.872,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
