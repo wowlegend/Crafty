@@ -1,0 +1,10 @@
+ok   title (7 s played in 26 s) {} {"steps":205,"films":1}
+ok   first fight (24 s played in 38 s) {"weapon":"Tidepiercer","dug":0} {"steps":728,"swings":16,"casts":7,"dodges":3,"roars":1,"metres":135}
+  ... anything goes, 45 s: 3024 steps, {"at":[14.8,42.7,-46.3],"health":"240/240","alive":true,"level":3,"coins":12,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":0,"run":null},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4503 steps, {"at":[-28.8,35.9,-90.1],"health":"240/240","alive":true,"level":3,"coins":12,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 6074 steps, {"at":[-66.6,49.7,-85.8],"health":"240/240","alive":true,"level":3,"coins":15,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (235 s played in 173 s) {"where":"home","acts":385,"buttons":91,"panels":"Inventory Crates Settings Powers WorldManager Achievements Controls QuestLog BuildingTools LandMap FieldGuide Credits PupName","falls":0} {"steps":7111,"films":1,"metres":1525}
+       55s presses anything at home
+ok   save and reload (21 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 2566, land 67889466519): 4 of 4 legs, 5 min of play in 4.2 min
