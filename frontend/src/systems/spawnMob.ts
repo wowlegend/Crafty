@@ -28,6 +28,8 @@ import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { LONE_KINDS, weightedPick } from '../game/spawnWeights.ts';
 import { nightsSurvived } from '../game/bloodMoon.ts';
+import { isCreatureType } from '../game/creatureIds.ts';
+import { bornStarlit } from '../game/starlit.ts';
 import { kindsYet } from '../store/firstBlow.ts';
 import { whaleCalm } from '../missions/secrets/whaleHere.ts';
 import { seaCalm } from '../sea/seaCalm.ts';
@@ -171,7 +173,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
       explicitY !== null ? 0 : rng() * Math.PI * 2, rng() * 3);
     if (opts?.tag) Object.assign(mob, opts.tag);
     // The Hearth's calm turns only the day's own hostiles away (night/hearthCalm.js), never the night's.
-    if (NATURAL.has(source)) mob.natural = true;
+    if (NATURAL.has(source)) { mob.natural = true; if (isCreatureType(type) && bornStarlit(type, store.fieldGuide, rng())) mob.starlit = true; }
     add(mob);
     opts?.onAdd?.(mob);
     if (source) {

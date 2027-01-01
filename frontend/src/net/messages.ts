@@ -26,7 +26,7 @@ export type Named = { id: PlayerId; a?: true } & Card;
 export type CellEntry = [key: string, block: number | null];
 /** A mob as another browser needs it, to draw it or to run it (net/mobSync.ts packMob). */
 export interface PackedMob { id: number; y: string; f: Record<string, unknown> }
-export type PackMember = [type: string, at: Triple, yaw: number, struck?: number, /** How much larger than its kind, when a Heart has made it so. */ size?: number];
+export type PackMember = [type: string, at: Triple, yaw: number, struck?: number, /** How much larger than its kind, when a Heart has made it so. */ size?: number, /** 1: a starlit one. */ starlit?: number];
 export type SharedState = Pick<GameState, typeof SHARED_STATE[number]>;
 
 export interface Messages {

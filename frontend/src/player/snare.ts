@@ -82,7 +82,7 @@ export function stepSnare(p: Self, f: Frame) {
       st.playSpatialSound?.('bind', [ally.position.x, ally.position.y, ally.position.z], 1, 25);
       fireBindCeremony(ally.position);
       const type = ally.type, first = ![...st.squad, ...st.home].some((m) => m.type === type), home = full && goesHome(useGameStore, ally);
-      emit(EVENTS.friendNews, { kind: 'joined', type, home, first });
+      emit(EVENTS.friendNews, { kind: 'joined', type, home, first: first || !!ally.starlit, starlit: !!ally.starlit });
       const makes = home ? undefined : readyIn(bound(alliesQuery.entities).map((a) => a.type)).find((h) => h.of.includes(type));
       if (makes) st.addNotification?.('notice.squad.fuse', 'success', { vars: { a: named(makes.of[0]), b: named(makes.of[1]), name: named(makes.id), key: 'X' } });
     }

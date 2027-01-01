@@ -11,6 +11,7 @@ import { HEARTH_Y } from '../world/homeAnchor.js';
 import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { sightings } from '../game/fieldGuide.js';
+import { starlitNear } from '../game/starlit.ts';
 import { runSpawnPlacement, spawnCandidates } from './spawnPlacement.ts';
 import { makeSpawnMob } from './spawnMob.ts';
 import { turnAwayFromCalm } from '../night/hearthCalm.ts';
@@ -27,6 +28,8 @@ const BOOT = { source: 'boot' } as const;
 const AMBIENT = { source: 'ambient' } as const;
 /** Each player's browser numbers its mobs in its own range, so two friends' never share an id. */
 const MOB_IDS_EACH = 1_000_000;
+/** The starlit ones the player was told of. */
+const glittered = new Set<number>();
 const fightMem = { size: 0, at: -Infinity };
 /** The living mobs this browser runs: a friend's are theirs to count. */
 const countLiving = (mobs: Iterable<Mob>) => {
@@ -155,6 +158,10 @@ export const SpawnerSystem = () => {
       // The creatures the player has come near enough to see go into the Field Guide (game/fieldGuide.js).
       const seen = sightings(store.fieldGuide, mobsQuery.entities, playerX, playerZ);
       if (seen.length) store.noteCreatures(seen, []);
+      for (const { position: { x, y, z } } of starlitNear(mobsQuery.entities, playerX, playerZ, glittered)) {
+        store.playSpatialSound?.('rareDrop', [x, y, z], 1.35, 60);
+        store.addNotification?.('notice.starlit', 'quest');
+      }
       // Written only when it changes: the music subscribes to it. A load ends the fight of the world before.
       fightMem.size = store.fightSize;
       const fight = fightSize(fightMem, store.isAlive ? countHunters(mobsQuery.entities, playerX, playerZ) : 0, worldNow()); // who stands over the fallen fights nobody

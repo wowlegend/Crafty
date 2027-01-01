@@ -41,13 +41,14 @@ function gone() {
   all = []; from = null;
 }
 
-export function bodyFor(r: Resident, name?: string): Ally {
+export function bodyFor(r: Resident, name?: string, starlit = false): Ally {
   const at = new Vector3(r.x, 0, r.z), id = `home_${r.key}`, def = HYBRIDS[r.type as keyof typeof HYBRIDS];
   const e: Ally = def ? hybridAlly(def, id, at, r.yaw) : mobEntity(r.type, id, at, r.yaw);
   delete e.isMob; delete e.isAlly;
   e.isResident = true;
   e.baseType = r.type;
   e.givenName = name;
+  if (starlit) e.starlit = true;
   return e;
 }
 
@@ -57,10 +58,10 @@ function gather(home: readonly Member[]) {
   knewAll = home.every((m) => known(m.type));
   placeOf.clear();
   const n = new Map<string, number>(), list = outside(home, OUT_MOST).filter((i) => known(home[i].type)).sort((a, b) => a - b).map((i) => {
-    const { type } = home[i], k = n.get(type) ?? 0;
-    n.set(type, k + 1);
-    placeOf.set(`${type}#${k}`, i);
-    return { key: `${type}#${k}`, type, half: halfOf(type), from: wentHome.type === type ? wentHome.at : null };
+    const { type, starlit } = home[i], kind = starlit ? `${type}*` : type, k = n.get(kind) ?? 0;
+    n.set(kind, k + 1);
+    placeOf.set(`${kind}#${k}`, i);
+    return { key: `${kind}#${k}`, type, half: halfOf(type), from: wentHome.type === type ? wentHome.at : null };
   });
   wentHome.at = null;
   all = settle(list, all);
@@ -93,7 +94,8 @@ export function stepHome(dt: number): void {
     if (floor === null || !Number.isFinite(floor)) continue;
     r.y = Number.isFinite(r.y) ? r.y + (floor - r.y) * (1 - Math.exp(-12 * dt)) : floor;
     if (!e) {
-      e = bodyFor(r, s.home[placeOf.get(r.key) ?? -1]?.name);
+      const one = s.home[placeOf.get(r.key) ?? -1];
+      e = bodyFor(r, one?.name, one?.starlit);
       e.position.y = r.y + 0.5;
       bodies.set(r.key, e);
       ecs.add(e);
@@ -130,7 +132,7 @@ export function callFromHome(): boolean {
   const r = nearest(), at = r ? placeOf.get(r.key) : undefined;
   if (!r || at === undefined) return false;
   // Two of a kind are told apart by their order alone, and the last of them is the one whose body goes: so that is the one that stands here.
-  const last = all.filter((o) => o.type === r.type).at(-1)!, place = { x: r.x, y: r.y, z: r.z };
+  const kind = r.key.split('#')[0], last = all.filter((o) => o.key.split('#')[0] === kind).at(-1)!, place = { x: r.x, y: r.y, z: r.z };
   if (last !== r) {
     [r.x, r.y, r.z, r.spot, last.spot] = [last.x, last.y, last.z, last.spot, r.spot];
     r.way = []; r.goal = null;

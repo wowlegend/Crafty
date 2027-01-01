@@ -61,8 +61,19 @@ describe('a squad creature evolving', () => {
     expect(e.health).toBe(CREATURES.slagrunner.health);
     expect([e.isAlly, e.isMob, e.baseType]).toEqual([true, undefined, 'slagrunner']);
     expect(s.squad).toEqual([{ type: 'slagrunner' }]);
-    expect(told).toEqual([{ kind: 'grown', type: 'slagrunner', from: 'scorchnewt', first: true }]);
-    expect(s.noteCreatures.mock.calls).toEqual([[[], ['scorchnewt']], [[], ['slagrunner']]]);
+    expect(told).toEqual([{ kind: 'grown', type: 'slagrunner', from: 'scorchnewt', first: true, starlit: false }]);
+    expect(s.noteCreatures.mock.calls).toEqual([[[], ['scorchnewt'], []], [[], ['slagrunner'], []]]);
+  });
+
+  it('leaves a starlit one starlit, for its picture, its save and the guide', () => {
+    const s = install();
+    ally('scorchnewt', 'ally_1', { creatureWins: 9, starlit: true });
+    wins(1);
+    vi.advanceTimersByTime(3000);
+    expect(alliesQuery.entities[0].type).toBe('slagrunner');
+    expect(alliesQuery.entities[0].starlit).toBe(true);
+    expect(s.squad).toEqual([{ type: 'slagrunner', starlit: true }]);
+    expect(s.noteCreatures).toHaveBeenLastCalledWith([], ['slagrunner'], ['slagrunner']);
   });
 
   it('waits for a page to be closed', () => {

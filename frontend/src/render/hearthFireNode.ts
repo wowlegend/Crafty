@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { skyFrameRef, sunDirRef } from './mood.ts';
 import { windAt } from './windNode.ts';
 import { hearthFire } from './fireColour.ts';
+import { hueTurned } from './hueTurn.ts';
 import { hearthGlowRef, hearthMarksRef } from './hearthGlow.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
@@ -30,11 +31,11 @@ const FLAMES = [
 ].map((f) => f.map((c) => new THREE.Vector3(...c)));
 const layer = (i: number) => uniform(FLAMES[0][i].clone()).onFrameUpdate((_, n) => { const k = Math.min(FLAMES.length - 1, Math.max(0, hearthMarksRef.current)), a = Math.floor(k); n.value.lerpVectors(FLAMES[a][i], FLAMES[Math.min(FLAMES.length - 1, a + 1)][i], k - a); });
 /** What a sheet of flame burns with: its four colours, and how high it stands of its full height, 0 to 1. */
-interface Fuel { layers: Vec3[]; turn: Vec3; high: Float }
+interface Fuel { layers: Vec3[]; turn: Vec3; high: Float; /** Each sheet may be turned to other colours: by so many 64ths of the way round, the whole part of its own time. */ own?: boolean }
 const HOME: Fuel = { layers: [0, 1, 2, 3].map(layer), turn: turn as unknown as Vec3, high: flame };
 const [, body, tongue] = HOME.layers;
 /** What burns on a monster (Burning.tsx): wood, whatever the Hearth burns with. How high it stands is in each sheet's own size. */
-const WOOD: Fuel = { layers: FLAMES[0].map((c) => uniform(c.clone()) as unknown as Vec3), turn: vec3(1), high: float(1) };
+const WOOD: Fuel = { layers: FLAMES[0].map((c) => uniform(c.clone()) as unknown as Vec3), turn: vec3(1), high: float(1), own: true };
 
 const h2 = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 const n2 = Fn(([p]: [Vec2]) => {
@@ -62,7 +63,7 @@ const billboard = (centre: Vec3, size: Float, spin: Float) => {
  * through a teardrop, torn from its top, white where it is thickest and gone at its edge. It is laid over what is behind it
  * as light, so the coals and the logs show through its foot.
  */
-function flameMaterial({ layers: [edge, body, tongue, heart], turn, high: flame }: Fuel = HOME) {
+function flameMaterial({ layers: [edge, body, tongue, heart], turn, high: flame, own: turns }: Fuel = HOME) {
   const base = attribute('aBase', 'vec3');
   const puff = attribute('aPuff', 'vec4');
   const m = new Billboard({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
@@ -75,6 +76,7 @@ function flameMaterial({ layers: [edge, body, tongue, heart], turn, high: flame 
   const at = base.add(vec3(side.x.mul(q.x).mul(puff.y), up.mul(high), side.y.mul(q.x).mul(puff.y)))
     .add(vec3(w.x, 0, w.y).mul(w.z).mul(up.mul(up)).mul(0.55));
   m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(at, 1)));
+  const round = floor(puff.x).mul(Math.PI / 32), way = turns ? varying(vec2(cos(round), sin(round)), 'vFlameTurn') as unknown as Vec2 : null;
   const own = varying(puff.x, 'vFlameTime'), bright = varying(puff.w, 'vFlameBright');
   const burn = Fn(() => {
     const p = uv().toVar();
@@ -93,7 +95,8 @@ function flameMaterial({ layers: [edge, body, tongue, heart], turn, high: flame 
     const c = mix(mix(mix(edge, body, smoothstep(0.05, 0.4, heat)), tongue, smoothstep(0.35, 0.78, heat)), heart, smoothstep(0.75, 1.25, heat).mul(float(1).sub(y)));
     // The blue-violet hush at its very foot, where the gas has not caught yet.
     const foot = float(1).sub(smoothstep(0.02, 0.16, y)).mul(0.5);
-    return vec4(turn.mul(mix(c, vec3(0.9, 0.35, 0.5), foot)).mul(a).mul(bright), a.mul(0.62)).mul(smoothstep(0.02, 0.12, flame));
+    const burns = mix(c, vec3(0.9, 0.35, 0.5), foot).toVar() as unknown as Vec3;
+    return vec4(turn.mul(way ? hueTurned(burns, way.x, way.y) : burns).mul(a).mul(bright), a.mul(0.62)).mul(smoothstep(0.02, 0.12, flame));
   })();
   m.colorNode = vec4(burn.rgb, 1);
   m.opacityNode = burn.a;

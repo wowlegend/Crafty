@@ -33,6 +33,7 @@ function evolvedAlly(ally: Ally, next: CreatureId): Ally {
   e.baseType = next;
   e.snapSync = true;
   e.givenName = ally.givenName;
+  if (ally.starlit) e.starlit = true;
   return e;
 }
 
@@ -51,7 +52,7 @@ const tallOf = (type: string) => MOB_TYPES[type]?.bodySize?.[1] ?? 1;
  */
 export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>, calm: () => boolean = () => isCalm(getStance(), store.getState().lastHurtAt, worldNow())) {
   const offBound = alliesQuery.onEntityAdded.subscribe((e) => {
-    if (isCreature(e.type) && !e.riseFor) store.getState().noteCreatures?.([], [e.type]);
+    if (isCreature(e.type) && !e.riseFor) store.getState().noteCreatures?.([], [e.type], e.starlit ? [e.type] : []);
   });
   const own = () => alliesQuery.entities.filter((a) => a && a.health > 0 && !a.riseFor && isCreature(a.type));
   const offKill = subscribeMobKill((_type, _position, source) => {
@@ -74,7 +75,7 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
     s.playSpatialSound?.('fanfare', [x, y, z], 1.05, 40);
     s.triggerGPUSparks?.({ x, y: y + 0.8 + RISES_M, z }, colour, 160, HIT_TYPE[el]);
     store.setState({ squad: rosterOf(alliesQuery.entities) });
-    emit(EVENTS.friendNews, { kind: 'grown', type: next, from, first: true });
+    emit(EVENTS.friendNews, { kind: 'grown', type: next, from, first: true, starlit: !!evolved.starlit });
   };
   const look = () => {
     const now = worldNow();

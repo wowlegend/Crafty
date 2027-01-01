@@ -27,7 +27,7 @@ const members = (): Ally[] => bound(alliesQuery.entities).filter((a) => rosterOf
 /** The body of the one in place `at` of the roster. Not by its place among the bodies: when one leaves, the last body takes its place there. */
 function bodyOf(store: Store, at: number, type: string): Ally | undefined {
   const entry = store.getState().squad?.[at], wins = entry?.wins || 0, all = members();
-  return all.find((a) => a.type === type && (a.creatureWins || 0) === wins && (a.givenName || '') === (entry?.name ?? '')) ?? all.find((a) => a.type === type);
+  return all.find((a) => a.type === type && (a.creatureWins || 0) === wins && (a.givenName || '') === (entry?.name ?? '') && !!a.starlit === !!entry?.starlit) ?? all.find((a) => a.type === type);
 }
 
 /** Which creature a name is for: a place of the squad, or of those at home. */

@@ -34,6 +34,17 @@ it('comes up again after the fight, with its choice, and nobody is swapped unsee
   expect(up(), 'and then it goes').toBe(0);
 });
 
+it('brings along the one it tells of, where a plain one of its kind came home after it', () => {
+  vi.useFakeTimers();
+  useGameStore.setState({ gameStarted: true, atTitle: false, binds: 2, home: [{ type: 'cow', starlit: true }, { type: 'cow' }] });
+  setActive(true);
+  render(<><FriendKeeper /><FriendCard /></>);
+  act(() => { emit(EVENTS.friendNews, { type: 'cow', kind: 'joined', home: true, first: true, starlit: true }); });
+  pass(600);
+  fireEvent.keyDown(window, { code: 'KeyU' });
+  expect(S().home).toEqual([{ type: 'cow' }]);
+});
+
 it('says what it can still become: with one they have, by itself, or with one they have not met', async () => {
   (await import('../../src/night/nightStrings.ts')).mergeStrings((await import('../../src/i18n/creatureStrings.ts')).CREATURE_STRINGS);
   vi.useFakeTimers();

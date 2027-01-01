@@ -10,7 +10,7 @@ import type { CrateHeld } from './crates.ts';
 import type { WonderNews } from './wonders.ts';
 import { reportIsolatedFailure } from './isolatedEffects.js';
 
-export interface FriendNews { kind: 'joined' | 'grown' | 'fused'; type: string; from?: string; home?: boolean; first?: boolean }
+export interface FriendNews { kind: 'joined' | 'grown' | 'fused'; type: string; from?: string; home?: boolean; first?: boolean; starlit?: boolean }
 
 export interface Events {
   /** A mob died: `mob` is the dying one itself, or null from an emitter that has none. */

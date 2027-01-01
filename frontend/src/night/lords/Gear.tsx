@@ -14,6 +14,7 @@ import { carve, ease, earth, faces, gearUrl, jar, lanterns, mirror, moreUrl, pri
 import { flameSheets, glowOf, haloPicture, tetherLight } from './looks.ts';
 import { SIGNS } from './signs.ts';
 import type { Nature } from './rules.ts';
+import { veil } from './veil.ts';
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _white = new THREE.Color('#ffffff');
 /** Sheets of flame off its back and shoulders: higher the more it has been fed, and rime where cold has reached it. */
@@ -63,7 +64,14 @@ function eyes(): Worn {
   };
 }
 
-const MAKE: Readonly<Partial<Record<Nature, (c: Carved) => Worn>>> = { mirrored: mirror, stone: stoneFace, unburnt: mantle, many: faces, thirsting: jar, digging: earth, veiled: eyes, thieving: prize, twice: spare };
+/** The eyes, and the cloth over it. */
+function veiledIn(): Worn {
+  const own = eyes(), over = veil(), root = new THREE.Group();
+  root.add(own.root, over.root);
+  return { root, step(t) { own.step(t); over.step(t); }, dispose() { own.dispose(); over.dispose(); } };
+}
+
+const MAKE: Readonly<Partial<Record<Nature, (c: Carved) => Worn>>> = { mirrored: mirror, stone: stoneFace, unburnt: mantle, many: faces, thirsting: jar, digging: earth, veiled: veiledIn, thieving: prize, twice: spare };
 
 /** From a body's own point down to its foot, less the crest it wears, which `bodyTop` counts (render/CharacterBody.tsx). */
 const CROWN_M = 0.5 - 0.35;

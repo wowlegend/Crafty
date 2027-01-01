@@ -13,6 +13,7 @@ import { beginFusion, comesAlong, letGo, letGoFromHome, stayHome } from '../worl
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { carries } from '../pets/mounts.ts';
 import { whoStays } from '../game/homeRoster.ts';
+import { kindName } from '../game/creatureName.ts';
 import type { Ally } from '../store/gameState.ts';
 import { Button, Icon, Panel, Slot } from './primitives/index.ts';
 import { Heading } from './menu/MenuPage.jsx';
@@ -51,14 +52,14 @@ export function SquadGrid({ picked, onPick }: { picked: string | null; onPick: (
         {PLACES.map((level, i) => {
           const one = squad[i], on = 'at' in now && now.at === i;
           return one
-            ? <Card key={i} id={`${i}`} state="bound" name={one.name ?? t(nameOf(one.type))} on={on} onPick={onPick}><Portrait id={one.type} size={84} /></Card>
+            ? <Card key={i} id={`${i}`} state="bound" name={one.name ?? kindName(t, one.type, one.starlit)} on={on} onPick={onPick}><Portrait id={one.type} starlit={one.starlit} size={84} /></Card>
             : <Card key={i} id={`${i}`} state="unseen" name={i < binds ? t('squad.free') : t('hud.level', { level })} on={on} onPick={onPick}><Icon name={i < binds ? 'tether' : 'lock'} size={34} className="text-text-muted opacity-60" /></Card>;
         })}
       </div>
       {home.length > 0 && <>
         <Heading>{t('squad.atHome')}</Heading>
         <div className="guide-grid" data-testid="squad-home">
-          {home.map((one, i) => <Card key={i} id={`home ${i}`} state="bound" name={one.name ?? t(nameOf(one.type))} on={'home' in now && now.home === i} onPick={onPick}><Portrait id={one.type} size={84} /></Card>)}
+          {home.map((one, i) => <Card key={i} id={`home ${i}`} state="bound" name={one.name ?? kindName(t, one.type, one.starlit)} on={'home' in now && now.home === i} onPick={onPick}><Portrait id={one.type} starlit={one.starlit} size={84} /></Card>)}
         </div>
       </>}
       <Heading>{t('fusion.title')}</Heading>
@@ -114,10 +115,10 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
   );
   // Who stays behind if this one comes along.
   const stays = there >= 0 && squad.length >= squadCap(binds) ? squad[whoStays(squad)] : null;
-  const kind = t(nameOf(one.type)), name = one.name ?? kind, c = isCreature(one.type) ? CREATURES[one.type] : null, halves = halfOf(one.type);
+  const kind = kindName(t, one.type, one.starlit), name = one.name ?? kind, c = isCreature(one.type) ? CREATURES[one.type] : null, halves = halfOf(one.type);
   return (
     <Panel key={`${at} ${there} ${one.type}`} variant="base" className="look creature-look" data-testid="squad-look">
-      <div className="look-art text-accent-raise"><Portrait id={one.type} size={210} /></div>
+      <div className="look-art text-accent-raise"><Portrait id={one.type} starlit={one.starlit} size={210} /></div>
       <div className="look-name">{name}</div>
       {one.name && <div className="look-kind text-accent-raise">{kind}</div>}
       <p className="look-text">{t((c ? `creature.${c.id}.skill` : `squad.is.${one.type}`) as Line)}</p>

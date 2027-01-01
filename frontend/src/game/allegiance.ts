@@ -32,13 +32,14 @@ export function convertMobToAlly(world: World<Entity>, entity: Mob | null | unde
 
 /**
  * Lets go of the allies over `cap`, and returns them: a respec that gives back Pack Warden lowers it. They depart and do not turn on the
- * player. Plain creatures go before fused ones, then the weakest, then by id.
+ * player. Plain creatures go before fused ones and before a starlit one, then the weakest, then by id.
  */
 export function releaseOverCap<A extends Ally>(world: World<Entity>, allies: readonly A[], cap: number): A[] {
   const excess = allies.length - cap;
   if (excess <= 0) return [];
   const order = [...allies].sort((a, b) =>
     (Number(!!a.hybridId) - Number(!!b.hybridId)) ||
+    (Number(!!a.starlit) - Number(!!b.starlit)) ||
     (a.maxHealth - b.maxHealth) ||
     String(a.id).localeCompare(String(b.id)));
   const out = order.slice(0, excess);

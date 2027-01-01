@@ -56,6 +56,21 @@ describe('the starter choice in the Field Guide', () => {
   });
 });
 
+describe('a starlit one', () => {
+  it('has its star and its name in the guide and on the Squad page, and can be seen as its kind is', async () => {
+    fresh({ squad: [{ type: 'coilet', starlit: true }], fieldGuide: noteInGuide(EMPTY_GUIDE, [], ['coilet'], ['coilet']) });
+    render(<FieldGuidePanel onClose={() => {}} />);
+    expect(screen.getByTestId('squad-card-0').textContent).toBe('Starlit Coilet');
+    act(() => { fireEvent.click(screen.getByTestId('field-guide-element-lightning')); });
+    const name = () => screen.getByTestId('field-guide-detail').querySelector('.look-name').textContent;
+    expect(name()).toBe('Starlit Coilet');
+    act(() => { fireEvent.click(screen.getByTestId('field-guide-starlit')); });
+    expect(name()).toBe('Coilet');
+    act(() => { fireEvent.click(screen.getByTestId('field-guide-element-ice')); });
+    expect(screen.queryByTestId('field-guide-starlit')).toBeNull();
+  });
+});
+
 describe('the squad on its page', () => {
   const click = (id) => act(() => { fireEvent.click(screen.getByTestId(id)); });
   const types = () => alliesQuery.entities.map((a) => a.type);

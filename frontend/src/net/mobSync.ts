@@ -96,7 +96,7 @@ const isFlag: Check = (v) => typeof v === 'boolean';
 const isTime: Check = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo: number, hi: number): Check => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS: { [K in keyof Mob]?: Check } = {
-  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, natural: isFlag, letGo: isFlag, calmed: isFlag, routed: isFlag, isStatic: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
+  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, starlit: isFlag, natural: isFlag, letGo: isFlag, calmed: isFlag, routed: isFlag, isStatic: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
   nameKey: isLine, great: isText, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, beatenUntil: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime,

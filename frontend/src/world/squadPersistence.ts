@@ -21,7 +21,7 @@ const CENTRE_OVER_FEET = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
 let minted = 0;
 
 /** Whether two rosters hold the same creatures in the same order, with the same victories and names. */
-const sameRoster = (a: readonly Member[], b: readonly Member[] | undefined) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => e.type === b[i].type && (e.wins || 0) === (b[i].wins || 0) && e.name === b[i].name);
+const sameRoster = (a: readonly Member[], b: readonly Member[] | undefined) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => e.type === b[i].type && (e.wins || 0) === (b[i].wins || 0) && e.name === b[i].name && e.starlit === b[i].starlit);
 
 // Whether a roster entry's body can be made yet: a creature's type joins MOB_TYPES only once the creature chunk is in
 // (creatures/creatureChunk.ts), which comes after the world's first chunk, so a loaded squad of creatures waits for it.
@@ -42,6 +42,7 @@ function allyFor(entry: Member, id: string, position: Vector3): Ally {
   e.baseType = entry.type;
   if (entry.wins) e.creatureWins = entry.wins;
   e.givenName = entry.name;
+  if (entry.starlit) e.starlit = true;
   return e;
 }
 

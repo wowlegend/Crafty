@@ -26,14 +26,14 @@ const FX_MS = 60, NOTES_PER_S = 300;
 export interface Under { type: string; x: number; y: number; z: number }
 export type Pass = (from: PlayerId, o: Triple, notes: number[][]) => number[][];
 /** One of a friend's squad as it is drawn here. */
-interface Companion { type: string; at: Triple; yaw: number; hit: boolean; size: number; entity: Ally | null }
+interface Companion { type: string; at: Triple; yaw: number; hit: boolean; size: number; starlit: boolean; entity: Ally | null }
 
 const round = (v: number) => Math.round(v * 100) / 100;
 
 const isNote = (n: unknown): n is number[] => Array.isArray(n) && n.length > 1 && n.length < 20 && n.every(Number.isFinite);
 const isMember = (e: unknown): e is PackMember => Array.isArray(e) && typeof e[0] === 'string' && e[0].length < 40 && isPlace(e[1]) && Number.isFinite(e[2]);
 
-function bodyOf(type: string, id: string, at: THREE.Vector3): Ally | null {
+function bodyOf(type: string, id: string, at: THREE.Vector3, starlit: boolean): Ally | null {
   let e: Ally | null = null;
   if (Object.hasOwn(HYBRIDS, type)) e = hybridAlly(HYBRIDS[type as keyof typeof HYBRIDS], id, at, 0);
   else if (Object.hasOwn(MOB_TYPES, type)) e = mobEntity(type, id, at);
@@ -41,6 +41,7 @@ function bodyOf(type: string, id: string, at: THREE.Vector3): Ally | null {
   delete e.isMob;
   delete e.isAlly;
   e.isCompanion = true;
+  if (starlit) e.starlit = true;
   return e;
 }
 
@@ -60,10 +61,10 @@ export function createPartySync({ host, mends, tell, goes, pass, under }: { host
     const pack = packs.get(fid) ?? [];
     packs.set(fid, pack);
     while (pack.length > list.length) drop(pack.pop());
-    list.forEach(([type, at, yaw, hit, size], i) => {
-      const was: Companion | undefined = pack[i];
-      if (was && was.type !== type) drop(was);
-      const p = was?.type === type ? was : (pack[i] = { type, entity: null, at, yaw, hit: false, size: 1 });
+    list.forEach(([type, at, yaw, hit, size, lit], i) => {
+      const was: Companion | undefined = pack[i], starlit = lit === 1, same = was?.type === type && was.starlit === starlit;
+      if (was && !same) drop(was);
+      const p = was && same ? was : (pack[i] = { type, starlit, entity: null, at, yaw, hit: false, size: 1 });
       p.at = at;
       p.yaw = yaw;
       if (hit) p.hit = true;
@@ -102,8 +103,8 @@ export function createPartySync({ host, mends, tell, goes, pass, under }: { host
     /** Once a frame: tell where this player's squad is, and walk the friends' toward where theirs are. */
     tick(now: number, dt: number) {
       if (now - sentAt >= EVERY_MS) {
-        const a = alliesQuery.entities.slice(0, MAX_PACK).filter((e) => e.health > 0).map(({ type, position: { x, y, z }, rotation, lastAllyAttack = 0, toldAttack, missionSize }): PackMember =>
-          [type, [round(x), round(y), round(z)], round(rotation || 0), lastAllyAttack > 0 && lastAllyAttack !== toldAttack ? 1 : 0, round(missionSize || 1)]);
+        const a = alliesQuery.entities.slice(0, MAX_PACK).filter((e) => e.health > 0).map(({ type, position: { x, y, z }, rotation, lastAllyAttack = 0, toldAttack, missionSize, starlit }): PackMember =>
+          [type, [round(x), round(y), round(z)], round(rotation || 0), lastAllyAttack > 0 && lastAllyAttack !== toldAttack ? 1 : 0, round(missionSize || 1), ...(starlit ? [1] as const : [] as const)]);
         const text = JSON.stringify(a);
         sentAt = now;
         if (text !== sent) {
@@ -127,7 +128,7 @@ export function createPartySync({ host, mends, tell, goes, pass, under }: { host
         pack.forEach((p, i) => {
           // Of a kind whose chunk is still on its way, it is drawn once it is known.
           if (!p.entity) {
-            const e = bodyOf(p.type, `friend_${fid}_${i}`, new THREE.Vector3(...p.at));
+            const e = bodyOf(p.type, `friend_${fid}_${i}`, new THREE.Vector3(...p.at), p.starlit);
             if (e) { ecs.add(e); p.entity = e; }
             return;
           }
