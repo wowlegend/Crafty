@@ -110,13 +110,13 @@ describe('the kill', () => {
     let died = 0;
     let gone = false;
     let last = null;
-    for (let ms = 0; ms < 5000 && !gone; ms += 20) {
+    for (let ms = 0; ms < 8000 && !gone; ms += 20) { // its sparks outlive it, under the word of its fall
       act(() => { vi.advanceTimersByTime(20); });
       tickWorldClock(performance.now());
       if (last !== null) died += worldNow() - last;
       last = worldNow();
       gone = !useGameStore.getState().dragonDying;
-      if (!gone) expect(useGameStore.getState().missionCard, `its fall was told ${ms} ms into its death`).toBeNull();
+      if (died <= DRAGON_CLIP_S.death * 1000) expect(useGameStore.getState().missionCard, `its fall was told ${ms} ms into its death`).toBeNull();
     }
     expect(died, 'the slain dragon was taken away before its death had played').toBeGreaterThan(DRAGON_CLIP_S.death * 1000);
     expect(gone, 'the slain dragon was never taken away').toBe(true);

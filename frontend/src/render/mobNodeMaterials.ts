@@ -1,7 +1,8 @@
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
-import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, uniform } from 'three/tsl';
+import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, positionGeometry, texture, uniform, vec2 } from 'three/tsl';
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
+import { grain, SPAN } from './grain.ts';
 import { BodyLight } from './bodyLight.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { REAL_RIM, rimUniforms, type RimUniforms } from './characterStyle.ts';
@@ -50,10 +51,21 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   edge(): Edge { return ownEdge(); }
 }
 
+/** How far a great body has burnt away from within, 0 to 1, on its mesh (dragon/fall.ts). What is left of it, over nought, by a grain that goes with the body. */
+const burnt = uniform(0).onObjectUpdate(({ object }) => object?.userData.burnt ?? 0);
+const left = () => { const p = positionGeometry; return texture(grain(), vec2(p.x.add(p.y.mul(0.37)), p.z.mul(0.8).add(p.y.mul(0.9))).mul(2.9).div(SPAN)).level(0).g.sub(0.14).div(0.72).sub(burnt.mul(1.25).sub(0.12)); };
+const unburnt = (open: Node<'bool'>) => open.or(burnt.greaterThan(0).and(left().lessThan(0))) as Node<'bool'>;
+
 /** A body great enough to stand over a hero opens wider, and so does what glows on it. Thrown away where it is drawn, not as a mask: its shadow stays whole. */
 export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|great`; }
-  override opens() { return gone({ thin }); }
+  override opens() { return unburnt(gone({ thin })); }
+  /** The edge of what is left is white hot, and the whole of it glows redder as it goes. */
+  override setupOutput(builder: NodeBuilder, outputNode: Node) {
+    const out = super.setupOutput(builder, outputNode) as Node<'vec4'>, edge = clamp(left().div(0.16), 0, 1).oneMinus(), on = clamp(burnt.mul(12), 0, 1);
+    const hot = mix(vec3(1.3, 0.16, 0.02), vec3(3.4, 1.9, 0.6), edge.mul(edge)).mul(edge.mul(edge).add(burnt.mul(0.35))).mul(on);
+    return vec4(out.rgb.mul(burnt.mul(0.8).oneMinus()).add(hot), out.a);
+  }
 }
 /** The body the player wears: the hero's, a beast's, a dragon's. */
 export class OwnBodyNodeMaterial extends MobRealNodeMaterial {
@@ -73,7 +85,7 @@ export class BodyWearNodeMaterial extends MeshStandardNodeMaterial {
 }
 export class GreatGlowNodeMaterial extends MeshBasicNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }
-  override setupDiffuseColor(builder: NodeBuilder) { gone().discard(); super.setupDiffuseColor(builder); }
+  override setupDiffuseColor(builder: NodeBuilder) { unburnt(gone()).discard(); super.setupDiffuseColor(builder); }
 }
 
 function ownEdge(): Edge {

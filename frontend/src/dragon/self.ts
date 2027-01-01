@@ -1,7 +1,7 @@
 // self.ts: what the steps of the dragon's frame share. `Self` is the dragon between two frames, one a mount; `Frame` is this one. The steps
 // read and write both, React neither: nothing here may ask for a redraw, but `balls.show` and `pools.show`, when one more or one less is to be drawn.
 // The fight's own record is game/bossCombat.ts, which every page keeps; the steps and their order are in Dragon.tsx.
-import type { Camera, BufferGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import type { Camera, BufferGeometry, Group, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
 import type { ComponentProps, RefObject } from 'react';
 import type { Flight } from '../game/dragonMoves.ts';
 import type { DragonHold } from '../render/lookbookState.ts';
@@ -40,6 +40,9 @@ export function makeSelf(at: RefObject<Triple | null>) {
     marks: {} as { [Shape in Decal['shape']]?: Glow | null },
     shown: { mesh: null as Glow | null, shape: null as Decal['shape'] | null, until: 0, windupMs: 0, pose: null as DragonHold | null },
 
+    /** How it comes and goes (fall.ts): the world ms it was stepped at last and when it came, whether it is all there yet, whether it has met the ground
+     *  in its fall, and the bones the fire comes out at. */
+    felled: { at: 0, cameAt: 0, whole: false, down: false, bones: [] as Object3D[] },
     /** The rain of fire still to be let go. */
     rain: [] as { at: Point; due: number }[],
     balls: drawn<Fireball, Group>(),

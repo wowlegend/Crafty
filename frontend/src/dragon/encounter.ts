@@ -65,8 +65,8 @@ export const DYING_MS = DRAGON_DEATH_S * 1000 + 900;
 
 /** Run `then` when the slain dragon's death has played: a menu opened over it holds it, as it holds the dragon. Returns the
  *  cancel. */
-function afterItsDeath(then: () => void) {
-    const due = worldNow() + DYING_MS;
+function afterItsDeath(then: () => void, more = 0) {
+    const due = worldNow() + DYING_MS + more;
     const interval = setInterval(() => { if (worldNow() >= due) { clearInterval(interval); then(); } }, 50);
     return () => clearInterval(interval);
 }
@@ -366,7 +366,7 @@ export const useBossSystem = (playerLevel: number) => {
             ['dying', () => {
                 useGameStore.setState({ dragonDying: true });
                 stopDying.current?.();
-                stopDying.current = afterItsDeath(() => useGameStore.setState({ dragonDying: false }));
+                stopDying.current = afterItsDeath(() => useGameStore.setState({ dragonDying: false }), 1600); // its last sparks are still going up
             }],
             ['deactivate', () => writeEncounter({ active: false })],
             ['defeated', () => { useGameStore.setState({ dragonCalled: false }); writeEncounter({ defeated: true }); }],

@@ -16,7 +16,7 @@ import { throwFireball } from './shots.tsx';
 import { lavaAt } from './step.ts';
 
 /** How far off its roar and its landing shake the camera: a friend may fight it across the map. */
-const FELT_M = 48;
+export const FELT_M = 48;
 // The damage sources a hit reports (attribution in the DEV console; store/hero.ts damagePlayer).
 const STRIKE_SOURCE: Partial<Record<DragonMove, string>> = { bite: 'Shadow Dragon Bite', swoop: 'Shadow Dragon Dive', roar: 'Shadow Dragon Shockwave',
   diveBomb: 'Shadow Dragon Dive-Bomb', tailSweep: 'Shadow Dragon Tail', breath: 'Shadow Dragon Fire', charge: 'Shadow Dragon Charge' };
