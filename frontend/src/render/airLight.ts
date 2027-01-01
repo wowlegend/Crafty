@@ -7,7 +7,7 @@
 // and the picture is read with a filter that takes two by two of them together, so nothing swims and no pass is added but the walk itself.
 import { DepthTexture, GreaterEqualCompare, HalfFloatType, LessEqualCompare, LinearFilter, LinearMipmapNearestFilter, MathUtils, Matrix4, RGBAFormat, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { Node, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, type NodeBuilder, type NodeFrame, type TextureNode, type UniformNode } from 'three/webgpu';
-import { Break, Fn, If, Loop, context, dot, exp, float, fract, getViewPosition, interleavedGradientNoise, ivec2, length, max, min, mix, passTexture, pow, projectionDepth, screenCoordinate, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexStage } from 'three/tsl';
+import { Break, Fn, If, Loop, context, dot, exp, float, fract, getViewPosition, interleavedGradientNoise, ivec2, length, luminance, max, min, mix, passTexture, pow, projectionDepth, screenCoordinate, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexStage } from 'three/tsl';
 import { CASCADE_COUNT } from './sunCascades.ts';
 import { sunMaps } from './sunCascadesNode.ts';
 import type { SkyFrame } from './mood.ts';
@@ -29,8 +29,9 @@ const FAR_SHARE = 0.4, FAR_M = 260;
  *  how wide the narrowest and the widest, how many of the squares have one, how many squares a look goes through, how bright a metre of a shaft is, and how much brighter it makes
  *  what it falls on. */
 const HOLES = 2.6, NARROWEST = 0.2, WIDEST = 0.75, HOLED = 0.5, SQUARES = 14, SHAFT = 0.065, SPOT = 2.6;
-/** A shaft is warmer and brighter than the lit air of an open place, and covers so much of what is behind it at the most. */
-const GOLD = [3.5, 3.1, 2.15] as const, SHAFT_COVERS = 0.4;
+/** A shaft is the sun's own colour, so many times as bright as the wood it stands in, whatever colour that wood is. It covers so much of what is behind it at the most, and never darkens it: a cloud, or a leaf
+ *  in the sun, is brighter than any air. */
+const GOLD = [6.2, 5.1, 3.3] as const, SHAFT_COVERS = 0.36;
 /** The leaves' plane, metres over the ground the eye stands on, and how far that ground may rise or fall before the holes are cut anew in another plane. */
 const LEAVES = 13, HOLD = 7;
 /** How much of it lies over the open sky, which has its own light on the air already. */
@@ -84,7 +85,7 @@ export class AirLightNode extends Node {
       const roof: N = smoothstep(0.5, 0.22, open).toConst();
       const over: N = here.r.sub(here.g.mul(open).mul(open)).mul(this.shows).toConst(), covers: N = min(exp(max(over, 0).mul(-DENSE)).oneMinus(), COVERS).toConst();
       const air: N = mix(seen.mul(max(over.mul(DENSE).add(1), DARKEST).min(1)).mul(vec3(1.08, 1, 0.8).mul(here.b.mul(SPOT).mul(roof)).add(1)), light, covers);
-      return mix(air, light.mul(vec3(...GOLD)), min(exp(here.a.mul(roof).negate()).oneMinus(), SHAFT_COVERS));
+      return mix(air, max(air, vec3(...GOLD).mul(luminance(light))), min(exp(here.a.mul(roof).negate()).oneMinus(), SHAFT_COVERS));
     };
     if (!this._still) return laid(this._seen.toConst(), this._seen.sample(vec2(0.5)).level(12).toConst());
     // The whole picture in one point is two dozen places in it, looked at once a corner of the screen and not once a point.
