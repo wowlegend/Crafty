@@ -1,0 +1,12 @@
+ok   title (8 s played in 22 s) {} {"steps":246,"films":1}
+  ... first fight, 45 s: 1255 steps, {"at":[-19.2,48.1,14.2],"health":"212/240","alive":true,"level":3,"coins":72,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (34 s played in 45 s) {"weapon":"Gravecleaver","dug":0} {"steps":1019,"swings":22,"casts":13,"dodges":5,"roars":2,"jumps":2,"metres":225}
+  ... anything goes, 45 s: 3104 steps, {"at":[186.9,44.5,160.6],"health":"260/260","alive":true,"level":4,"coins":79,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[54.6,13.6,-80.9],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4357 steps, {"at":[147.4,57.1,196.1],"health":"228/260","alive":true,"level":4,"coins":83,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[90.1,26.2,-41.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["skitterling 2.1 m","zombie 3.1 m"],"panel":[]}
+  ... anything goes, 135 s: 5897 steps, {"at":[174.2,52.5,176.5],"health":"216/260","alive":true,"level":4,"coins":86,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[70.5,21.6,-68.2],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 180 s: 9002 steps, {"at":[205,54.4,207.9],"health":"245/260","alive":true,"level":4,"coins":95,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 13.9 m","zombie 15.1 m","zombie 15.8 m"],"panel":[]}
+ok   anything goes (251 s played in 183 s) {"where":"bell","acts":388,"buttons":89,"panels":"Settings FieldGuide BuildingTools WorldManager LandMap Powers Inventory QuestLog Crates Credits Controls Achievements Picture","falls":0} {"steps":7619,"metres":1333}
+       76s presses anything at bell
+ok   save and reload (20 s played in 17 s) {"moved":0} {}
+
+robot (touch, dice 2568, land 31957534471): 4 of 4 legs, 5 min of play in 4.5 min

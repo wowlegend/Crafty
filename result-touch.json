@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2568,
+ "land": 31957534471,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.118,
+   "real": 22.4965,
+   "did": {
+    "steps": 246,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 33.627,
+   "real": 45.14669999999995,
+   "did": {
+    "steps": 1019,
+    "swings": 22,
+    "casts": 13,
+    "dodges": 5,
+    "roars": 2,
+    "jumps": 2,
+    "metres": 225
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 388,
+    "buttons": 89,
+    "panels": "Settings FieldGuide BuildingTools WorldManager LandMap Powers Inventory QuestLog Crates Credits Controls Achievements Picture",
+    "falls": 0
+   },
+   "game": 251.427,
+   "real": 183.13830000000004,
+   "did": {
+    "steps": 7619,
+    "metres": 1333
+   },
+   "said": [
+    "76s presses anything at bell"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 17.229,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
