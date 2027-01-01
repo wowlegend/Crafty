@@ -3,7 +3,7 @@
  * see-shop.mjs: the founder's pack is bought in a real browser, on a phone's screen and on a laptop's, from a server that runs with its shop open and a pretend Stripe beside it
  * (scripts/shop/pretend.mjs): given up, paid, paid in two tabs, paid with the line lost before the way back, paid by a grown-up from a link, and given back. Pictures of each step go to --out.
  *   npx wrangler dev --var HEROES_KEPT:yes --var SHOP:yes --var STRIPE_KEY:rk_test_pretend --var STRIPE_HOOK:whsec_pretend --var STRIPE_AT:http://localhost:8799
- *   node scripts/cloud/see-shop.mjs --at http://localhost:8787 --stripe http://localhost:8799 --out shop-out
+ *   node scripts/cloud/see-shop.mjs --at http://localhost:8787 --stripe http://localhost:8799 --out shop-out [--only phone,laptop,lostLine,gift,chinese]
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -219,9 +219,10 @@ const chinese = async () => {
 };
 
 // Each is tried by itself, so that one fault does not hide the next.
+const ALL = { phone: purchase('phone', PHONE), laptop: purchase('laptop', LAPTOP), lostLine, gift, chinese };
 let bad = 0;
-for (const [name, tried] of Object.entries({ phone: purchase('phone', PHONE), laptop: purchase('laptop', LAPTOP), lostLine, gift, chinese })) {
-  try { await tried(); } catch (err) {
+for (const name of arg('only', Object.keys(ALL).join()).split(',')) {
+  try { await ALL[name](); } catch (err) {
     bad++;
     console.error(`NO   ${name}: ${err.message.slice(0, 1500)}`);
     for (const [i, c] of browser.contexts().entries()) await c.pages()[0]?.screenshot({ path: `${OUT}/stopped-${name}-${i}.png`, timeout: 60_000 }).catch(() => {});
