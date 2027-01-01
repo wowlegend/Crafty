@@ -15,7 +15,7 @@ vi.mock('../game/pageReload.ts', () => ({ reloadPage: () => {} }));
 const S = () => useGameStore.getState(), AT = { x: -8, y: 12, z: 22 };
 const stored = (id = 'local_a') => JSON.parse(localStorage.getItem(`crafty_world_save_${id}`)!);
 /** What is the hero's in a save, and the hours at which it was written; all the rest is their world's. */
-const worldOf = ({ progression: p, player_data, questState: _q, saved_at: _s, ...rest }: ReturnType<typeof stored>) => ({ ...rest, stands: player_data.position, nights: [p.nightCount, p.lastRewardedNight, p.emberBuildDay, p.bloodTally, p.sevenHeld, p.skinHeld] });
+const worldOf = ({ progression: p, player_data, questState: _q, saved_at: _s, save_name: _n, ...rest }: ReturnType<typeof stored>) => ({ ...rest, stands: player_data.position, nights: [p.nightCount, p.lastRewardedNight, p.emberBuildDay, p.bloodTally, p.sevenHeld, p.skinHeld] });
 
 /** The next page of this tab. */
 function load() {
@@ -51,7 +51,8 @@ describe('a flight to a land under a law, and home', () => {
     S().saveActiveWorld(AT);
     const after = stored();
     expect(worldOf(after)).toEqual(worldOf(before));
-    expect({ ...after, saved_at: 0 }).toEqual({ ...before, saved_at: 0 });
+    const timeless = { saved_at: 0, save_name: '' }; // the name holds the second it was saved in
+    expect({ ...after, ...timeless }).toEqual({ ...before, ...timeless });
     expect(saves.listWorlds().map((w) => [w.id, w.name])).toEqual([['local_a', 'Skyhold']]);
   });
 

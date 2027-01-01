@@ -3,71 +3,80 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import {
-  attribute, cameraPosition, cos, cross, dot, exp, float, fract, instanceIndex, length, max, min, mix, mx_noise_float, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4,
+  abs, attribute, cameraPosition, cameraViewMatrix, cos, cross, dot, exp, float, fract, instanceIndex, length, max, min, mix, mx_noise_float, normalize, positionGeometry, positionView, positionWorld, pow, reflect, select, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import { makeSeededRandom } from '../game/seededRandom.ts';
-import { POOL, pools, VENT, type Shaped } from '../world/hotspring.ts';
+import { cloths } from '../world/farLandMaps.ts';
+import { hexLinear } from '../world/farPalette.ts';
+import { CRUST, POOL, pools, VENT, type Shaped } from '../world/hotspring.ts';
 import { ERUPTS, JET_M } from '../world/hotspringClock.ts';
-import { nightShare } from './coverNodes.ts';
-import { water } from './waterNodes.ts';
+import { nightShare, wader } from './coverNodes.ts';
+import { skyAlong, water } from './waterNodes.ts';
 import { WIND_DIR } from './wind.ts';
 import { windTime } from './windNode.ts';
 
 /** The shape as three has it. */
-export function geometryOf({ position, normal, own, index }: Shaped): THREE.BufferGeometry {
+export function geometryOf({ position, normal, own, run, index }: Shaped): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('own', new THREE.BufferAttribute(own, 4));
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('own', new THREE.BufferAttribute(own, 4)); g.setAttribute('run', new THREE.BufferAttribute(run, 2));
   g.setIndex(new THREE.BufferAttribute(index, 1));
   g.computeBoundingSphere();
   return g;
 }
 
-/** The stone. `own`: how open it stands, how wet, how near a rim, its dice. */
+const c3 = (hex: string) => vec3(...hexLinear(hex));
+/** The stone. `own`: how open it stands, how wet, how near a rim, its dice; `run`: metres along a wall and down it. White where it is dry and at every lip; in
+ *  pipes and folds under that; and wherever water comes over the rim, ochre, rust and green under a film of it that never stands still. */
 export function springStone() {
-  const m = new MeshStandardNodeMaterial({ metalness: 0 }), own = attribute<'vec4'>('own', 'vec4'), p = positionGeometry, n = varying(attribute<'vec3'>('normal', 'vec3')) as unknown as Vec3;
-  const broad = mx_noise_float(p.mul(0.55)), run = mx_noise_float(vec3(p.x.mul(2.3), p.y.mul(0.35), p.z.mul(2.3))).toVar(), fine = mx_noise_float(p.mul(9)).toVar(), wall = smoothstep(0.75, 0.2, n.y).toVar();
-  // It hangs down every wall in folds, as wax does: `folds` is how far they stand out, and the side of one is turned from its middle.
-  const side = normalize(vec3(n.z.negate(), 0, n.x).add(vec3(0, 0, 1e-4))).toVar();
-  const folds = (q: Vec3) => { const s = vec3(q.x, q.y.mul(0.1), q.z); return mx_noise_float(s.mul(1.35)).abs().oneMinus().mul(0.62).add(mx_noise_float(s.mul(3.7).add(7)).abs().oneMinus().mul(0.38)) as Float; };
-  const stands = folds(p as unknown as Vec3).toVar(), turned = folds(p.add(side.mul(0.09)) as unknown as Vec3).sub(stands).div(0.09);
-  m.normalNode = transformNormalToView(normalize(n.sub(side.mul(turned.mul(0.4).mul(wall)))) as unknown as Vec3) as never;
-  const cleft = smoothstep(0.84, 0.5, stands).mul(wall).toVar();
-  const cream = mix(vec3(0.72, 0.65, 0.55), vec3(0.83, 0.82, 0.79), own.z), rust = mix(vec3(0.68, 0.36, 0.17), vec3(0.64, 0.5, 0.26), smoothstep(-0.3, 0.3, broad));
-  const stain = smoothstep(0, 0.42, run.add(broad.mul(0.5)).add(own.w.sub(0.5).mul(0.35)).add(cleft.mul(0.2))).mul(wall).mul(own.z.oneMinus().mul(0.85).add(0.08));
-  m.colorNode = mix(cream, rust, stain).mul(fine.mul(0.14).add(0.95)).mul(own.x.mul(0.6).add(0.4)).mul(cleft.mul(-0.42).add(1)) as unknown as Vec3;
-  // Little steps down every wall, a hand high, where the water has laid its lines.
-  const line = sin(p.y.mul(17).add(run.mul(9)).add(broad.mul(9)).add(fine.mul(1.5)));
-  m.aoNode = own.x;
-  m.roughnessNode = mix(float(0.82), float(0.3), own.y.mul(smoothstep(-0.2, 0.3, run)));
-  m.colorNode = (m.colorNode as unknown as Vec3).mul(line.mul(wall).mul(0.045).add(1)) as never;
-  // What runs down it catches the light.
-  const film = smoothstep(0.28, 0.62, mx_noise_float(vec3(p.x.mul(5), p.y.mul(0.9).add(windTime.mul(1.5)), p.z.mul(5)))).mul(wall).mul(own.y).mul(smoothstep(-0.1, 0.35, run));
-  m.emissiveNode = (water.sunLight.mul(0.5).add(water.skyLight.mul(0.8)) as unknown as Vec3).mul(film).mul(0.42);
+  const m = new MeshStandardNodeMaterial({ metalness: 0 }), own = varying(attribute<'vec4'>('own', 'vec4')) as unknown as Vec4, run = varying(attribute<'vec2'>('run', 'vec2')) as unknown as Vec2, faces = normalize(varying(attribute<'vec3'>('normal', 'vec3'))) as unknown as Vec3, down = run.y;
+  // To one hand of a line down each wall its pattern is the other's in a glass, so nowhere does it begin and end.
+  const along = abs(run.x).add(own.w.mul(41)).toVar(), hand = run.x.sign();
+  const level = step(CRUST - 0.5, own.w).toVar(), wall = smoothstep(0.85, 0.35, faces.y).mul(level.oneMinus()).toVar(), hung = smoothstep(0.12, 0.6, down).mul(wall).toVar();
+  const broad = texture(cloths.cloth, mix(vec2(along.div(7.3), down.div(61)), run.div(5.7), level)).toVar(), fine = texture(cloths.cloth, mix(vec2(along.div(1.7), down.div(5.9)), run.div(1.9), level)).toVar(), grain = texture(cloths.cloth, mix(vec2(along.div(0.61), down.div(0.83)), run.div(0.57), level)).toVar();
+  // Pipes as wide as two hands, small ones between them, and steps as fine as a comb's teeth all the way down.
+  const q = fract(along.mul(1.9).add(broad.g.mul(1.6)).add(fine.a.mul(0.25))).sub(0.5).toVar(), r = fract(along.mul(6.7).add(fine.g.mul(1.7))).sub(0.5).toVar(), groove = smoothstep(0.27, 0.5, abs(q)).mul(hung).toVar(), comb = sin(down.mul(43).add(fine.b.mul(11)).add(grain.r.mul(3))).mul(smoothstep(-34, -9, positionView.z));
+  const side = normalize(vec3(faces.z.negate(), 0, faces.x.add(1e-4))), n = normalize(faces.add(side.mul(q.mul(1.9).add(r.mul(0.7)).mul(hung).mul(hand))).add(vec3(0, 1, 0).mul(comb.mul(0.16).mul(wall))).add(vec3(grain.r.sub(0.5), 0, grain.b.sub(0.5)).mul(mix(float(0.35), float(0.3), level))));
+  // Where it comes over: a stretch of a rim here and there, the same all the way down.
+  const over = broad.r.mul(0.8).add(fine.r.mul(0.2)).toVar(), stain = smoothstep(0.44, 0.57, over).mul(wall).mul(smoothstep(0, 0.5, down).mul(0.65).add(0.35)).toVar(), film = smoothstep(0.535, 0.6, over.add(grain.r.sub(0.5).mul(0.06))).mul(wall).toVar();
+  const white = mix(c3('#E6DBC4'), c3('#F8F5EC'), own.z.mul(0.75).add(fine.r.mul(0.3))), hue = mix(mix(c3('#D99A4A'), c3('#A6532A'), smoothstep(0.42, 0.62, fine.b)), c3('#7F8A56'), smoothstep(0.55, 0.68, broad.b).mul(0.75));
+  const laid = mix(c3('#EFEADD'), mix(c3('#C99A5E'), c3('#8E9264'), smoothstep(0.45, 0.6, broad.b)), smoothstep(0.75, 0.2, own.y.add(fine.r.sub(0.5).mul(0.7))).mul(0.8));
+  const stone = mix(mix(white, hue, stain.mul(own.z.mul(-0.6).add(1)).mul(0.85)), laid, level).mul(groove.mul(-0.26).add(1)).mul(grain.r.mul(0.24).add(0.9)).mul(comb.mul(wall).mul(0.05).add(1));
+  const falls = texture(cloths.cloth, vec2(along.div(0.9).add(fine.g.mul(0.12)), down.div(2.7).sub(windTime.mul(0.42)))).toVar(), strands = smoothstep(0.47, 0.66, falls.r.mul(0.6).add(falls.b.mul(0.4))).mul(film).toVar();
   // From afar the pools are painted on (hotspring.ts `POOL`): blue-green by day, a light by night.
-  const pool = smoothstep(1.4, 1.6, own.w), blue = mix(vec3(0.02, 0.4, 0.5), vec3(0.08, 0.62, 0.62), own.w.sub(POOL));
-  m.colorNode = mix(m.colorNode as unknown as Vec3, blue, pool) as never;
-  m.emissiveNode = mix(m.emissiveNode as unknown as Vec3, blue.mul(nightShare.mul(0.42).add(0.05)), pool) as never;
+  const pool = smoothstep(1.4, 1.6, own.w).mul(level.oneMinus()), blue = mix(vec3(0.02, 0.4, 0.5), vec3(0.08, 0.62, 0.62), own.w.sub(POOL).clamp(0, 1));
+  m.colorNode = mix(mix(stone, c3('#A9D3D2'), film.mul(0.3).add(strands.mul(0.35))), blue, pool);
+  m.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
+  m.aoNode = own.x.mul(0.8).add(0.2).mul(groove.mul(-0.35).add(1));
+  // The crust is wet in places, and gives the sky back there.
+  const damp = smoothstep(0.42, 0.6, fine.a.mul(0.6).add(broad.g.mul(0.4))).mul(level).mul(own.y);
+  m.roughnessNode = mix(mix(float(0.78), float(0.16), film.mul(0.8)), float(0.22), damp.mul(0.85));
+  m.emissiveNode = mix((water.sunLight.mul(0.5).add(water.skyLight.mul(0.8)) as unknown as Vec3).mul(strands).mul(0.34), blue.mul(nightShare.mul(0.42).add(0.05)), pool);
+  // Its edge is as torn as the turf that grows in over it.
+  m.maskNode = level.lessThan(0.5).or(own.z.greaterThan(0.01)).or(own.y.add(fine.r.sub(0.5).mul(0.5)).add(grain.b.sub(0.5).mul(0.22)).greaterThan(0.3)) as never;
   m.name = 'spring stone';
   return m;
 }
 
-/** The water in the pools. `own`: 0 in the middle to 1 at the rim, its dice, how high it stands. */
+/** The water in the pools. `own`: 0 in the middle to 1 at the rim, its dice, how high it stands, how wide. Deep blue in the middle of a great one, green about that and gold
+ *  brown where it is a hand deep; milky in the small ones; and the shallow ones on the ground are mirrors. */
 export function springWater() {
-  const m = new MeshBasicNodeMaterial(), own = attribute<'vec4'>('own', 'vec4'), rim = own.x, p = positionWorld, t = windTime;
-  const a = texture(water.ripples, p.xz.div(1.7).add(vec2(t.mul(0.06), t.mul(0.045)))), b = texture(water.ripples, p.xz.div(3.1).sub(vec2(t.mul(0.05), t.mul(-0.03))).add(own.y));
+  const m = new MeshBasicNodeMaterial(), own = attribute<'vec4'>('own', 'vec4'), rim = own.x, p = positionWorld, t = windTime, great = smoothstep(1.3, 2.4, own.w), low = step(own.z, 0.4).toVar();
+  const a = texture(water.ripples, p.xz.div(3.3).add(vec2(t.mul(0.03), t.mul(0.022)))), b = texture(water.ripples, p.xz.div(7.1).sub(vec2(t.mul(0.021), t.mul(-0.013))).add(own.y));
   // It wells up in the middle and runs to the rim.
-  const slope = a.rg.sub(0.5).add(b.rg.sub(0.5)).mul(0.34) as unknown as Vec2, n = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toVar();
-  const look = normalize(cameraPosition.sub(p)).toVar(), fresnel = pow(float(1).sub(max(dot(n, look), 0)), 5).mul(0.9).add(0.03);
-  const cloud = mx_noise_float(vec3(p.xz.mul(0.5), t.mul(0.05))).mul(0.12), deep = smoothstep(0.98, 0.25, rim.add(cloud)).toVar();
-  const milk = mix(mix(vec3(0.62, 0.9, 0.84), vec3(0.1, 0.66, 0.7), smoothstep(0, 0.45, deep)), mix(vec3(0.015, 0.34, 0.5), vec3(0.03, 0.42, 0.42), own.y), smoothstep(0.35, 1, deep));
+  const slope = a.rg.sub(0.5).add(b.rg.sub(0.5)).mul(mix(float(0.2), float(0.05), low)) as unknown as Vec2, n = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toVar();
+  const look = normalize(cameraPosition.sub(p)).toVar(), fresnel = pow(float(1).sub(max(dot(n, look), 0)), mix(float(4), float(3.2), low)).mul(0.86).add(0.05);
+  const drift = texture(cloths.cloth, p.xz.div(6.3).add(vec2(t.mul(0.006), t.mul(-0.004)))).toVar(), deep = smoothstep(1.02, 0.2, rim.add(drift.r.sub(0.5).mul(0.42)).add(drift.b.sub(0.5).mul(0.2))).toVar();
+  const milk = mix(c3('#BFE6DC'), mix(c3('#38B7BD'), c3('#4CC4A8'), own.y), smoothstep(0, 0.6, deep)), basin = mix(mix(mix(c3('#E09C42'), c3('#C9C25A'), smoothstep(0.02, 0.2, deep)), c3('#3FB99A'), smoothstep(0.16, 0.4, deep)), mix(c3('#0E86B4'), c3('#0B62A6'), own.y), smoothstep(0.42, 0.95, deep)), lines = sin(rim.mul(rim).mul(own.w).mul(31).add(drift.g.mul(7))).mul(smoothstep(0.35, 0.75, rim)), shoal = mix(c3('#EADFC6'), c3('#7CCBC8'), smoothstep(0, 0.62, deep)).mul(lines.mul(0.07).add(1));
   const web = texture(water.webs, p.xz.div(2.6).add(slope.mul(0.4)).add(vec2(t.mul(0.03), t.mul(-0.02)))).g;
   const light = (water.sunLight.mul(0.85).add(water.skyLight.mul(1.15)) as unknown as Vec3).toVar(), day = nightShare.oneMinus();
-  const body = milk.mul(light).mul(web.mul(web).mul(0.5).mul(deep.oneMinus().mul(0.7).add(0.3)).mul(day).add(0.86));
-  const up = reflect(look.negate(), n), sky = mix(water.skyHorizon, water.skyTop, smoothstep(0.02, 0.6, up.y)) as unknown as Vec3, spark = pow(max(dot(up, water.keyDir), 0), 420).mul(3);
-  // The crust it leaves where it stands still; and by night a light of its own, which is what draws one up here.
-  const crust = smoothstep(0.93, 0.995, rim.add(web.mul(0.03)));
-  const own2 = mix(vec3(0.06, 0.62, 0.66), vec3(0.1, 0.45, 0.8), own.y).mul(deep.mul(0.6).add(0.4)).mul(sin(t.mul(0.5).add(own.y.mul(20)).sub(own.z.mul(0.5))).mul(0.16).add(0.62)).mul(nightShare).mul(0.55);
+  const ground = texture(cloths.cloth, p.xz.div(0.83).add(slope.mul(0.5))).mul(0.6).add(texture(cloths.cloth, p.xz.div(0.23).add(slope.mul(0.8))).mul(0.4)), body = mix(mix(milk, basin, great), shoal.mul(ground.r.mul(0.62).add(0.68)), low).mul(light).mul(web.mul(web).mul(mix(float(0.42), float(0.13), low)).mul(deep.oneMinus().mul(0.7).add(0.3)).mul(day).add(0.86));
+  const up = reflect(look.negate(), n).toVar() as Vec3, sky = skyAlong(vec3(up.x, up.y.abs().add(0.02), up.z)), spark = pow(max(dot(up, water.keyDir), 0), 420).mul(3);
+  // The crust it leaves where it stands still; and by night a light of its own, which is what draws one up here, and
+  // brighter round whoever wades.
+  const crust = smoothstep(0.945, 0.995, rim.add(web.mul(0.03)));
+  const near = p.xz.sub(wader.xz), stirred = exp(dot(near, near).mul(-0.42)).mul(smoothstep(2.4, 1.2, abs(wader.y.sub(p.y))));
+  const own2 = mix(vec3(0.06, 0.62, 0.66), vec3(0.1, 0.45, 0.8), own.y).mul(deep.mul(0.6).add(0.4)).mul(sin(t.mul(0.5).add(own.y.mul(20)).sub(own.z.mul(0.5))).mul(0.16).add(0.62)).mul(nightShare).mul(mix(float(0.55), float(0.3), low)).mul(stirred.mul(2.6).add(1));
   m.colorNode = vec4(mix(mix(body, sky, fresnel), light.mul(vec3(0.9, 0.87, 0.8)), crust.mul(0.8)).add(water.keyColor.mul(spark)).add(own2), 1);
   m.name = 'spring water';
   return m;

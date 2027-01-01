@@ -1,7 +1,7 @@
 // Waterfalls. Where a mountain drops sixty metres or a hundred straight into a lake, water comes down it: a torrent breaks out where the cliff begins,
 // finds its way as rain would, by the steepest ground to the water, parts round the rock, leaps where it falls away and strikes where it is met again. Nothing is
 // cut into the land for it and nothing touches it, so a world has the falls its own cliffs make, the same for everybody in it. Pure.
-import { Box3, CatmullRomCurve3, MathUtils, Sphere, Vector3 } from 'three';
+import { Box3, CatmullRomCurve3, IcosahedronGeometry, MathUtils, Sphere, Vector3 } from 'three';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { landOf } from './worldSeed.ts';
 
@@ -44,6 +44,20 @@ function descend(at: GroundAt, x: number, z: number): Way | null {
     if (y < SEA_LEVEL - 0.6) return way.length > 5 ? { way, sheer } : null;
   }
   return null;
+}
+
+/** `line` without its corners, a point a metre: water turns in a curve, and a sheet of it that turned on a point was a folded paper ribbon. */
+function eased(line: readonly { x: number; z: number }[]) {
+  let way = line.map(({ x, z }) => ({ x, z }));
+  for (let k = 0; k < 10; k++) way = way.map((p, i) => { const a = way[i - 1], b = way[i + 1]; return a && b ? { x: (a.x + 2 * p.x + b.x) / 4, z: (a.z + 2 * p.z + b.z) / 4 } : p; });
+  const out = [way[0]!];
+  let left = 1;
+  for (let i = 1; i < way.length; i++) {
+    const a = way[i - 1]!, b = way[i]!, l = Math.hypot(b.x - a.x, b.z - a.z);
+    for (; left <= l; left += 1) out.push({ x: a.x + ((b.x - a.x) * left) / l, z: a.z + ((b.z - a.z) * left) / l });
+    left -= l;
+  }
+  return out;
 }
 
 /** One strand of water along a line in plan: a point a metre, thrown clear of the rock where it drops away, and laid out over the lake at its foot. */
@@ -101,7 +115,7 @@ function strandsOf(at: GroundAt, { way: whole, sheer }: Way, own: number): Torre
   const side = dice(own + 5) < 0.5 ? -1 : 1, strands: WayPoint[][] = [];
   /** A strand, unless its way leads up over a rib of the rock. */
   const run = (from: number, aside: number, bend: number, wide: number, wild?: number) => {
-    const struck: Torrent['spray'] = [], way = pour(at, line(Math.round(n * from), aside, bend, wild), wide, own + bend, struck);
+    const struck: Torrent['spray'] = [], way = pour(at, eased(line(Math.round(n * from), aside, bend, wild)), wide, own + bend, struck);
     if (way.some((p, i) => i > 7 && p.y > way[i - 8]!.y + 0.5)) return false;
     strands.push(way); spray.push(...struck);
     return true;
@@ -135,25 +149,109 @@ const shape = (data: readonly (readonly [string, number[], number])[], index: nu
   return { data: data.map(([name, numbers, size]) => [name, new Float32Array(numbers), size]), index: new Uint32Array(index), ball: [x, y, z, radius] };
 };
 
-const ACROSS = 8;
-/** Its sheets of water as one shape: `uv` metres across from a strand's middle and metres along, `flow` how free it falls, how hard it strikes, how far down it is (0 to 1), half its width. */
+const ACROSS = 10;
+/** How much of a brook water is that has come down `drop` metres in one along the ground: 1 where the ground is nearly level, 0 where it is steep. */
+export const brook = (drop: number) => 1 - smooth(drop, 0.45, 1.15);
+/** How sharply a way turns at its point `i`, as the radius of the turn, metres. */
+const turnsBy = (way: readonly WayPoint[], i: number) => {
+  const a = way[Math.max(0, i - 4)]!, p = way[i]!, b = way[Math.min(way.length - 1, i + 4)]!, ab = Math.hypot(b.x - a.x, b.z - a.z), area = Math.abs((p.x - a.x) * (b.z - a.z) - (p.z - a.z) * (b.x - a.x)) / 2;
+  return area < 1e-3 ? 99 : (Math.hypot(p.x - a.x, p.z - a.z) * Math.hypot(b.x - p.x, b.z - p.z) * ab) / (4 * area);
+};
+/** A strand as it is drawn: which way it goes, how fast it drops there, how much of a brook it is and how wide, at points no more than a pace apart in the air. */
+interface Row { x: number; y: number; z: number; dx: number; dz: number; drop: number; air: number; strikes: number; along: number; calm: number; wide: number }
+/** The rows of a strand. A point a metre in plan was four metres of a fall, and where the water went over a ledge it broke like a sheet of card: between two of them it runs in a curve. */
+function rowsOf(way: readonly WayPoint[]): Row[] {
+  const rows = way.map((p, i): Row => {
+    const a = way[Math.max(0, i - 3)]!, b = way[Math.min(way.length - 1, i + 3)]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, drop = (a.y - b.y) / l;
+    // Over ground that is nearly level it runs clear between its stones, narrower, until it comes to the lake; and it is never so wide that it would fold where it turns.
+    const calm = p.air ? 0 : brook(drop) * (1 - p.strikes) * smooth(p.y, SEA_LEVEL + 0.5, SEA_LEVEL + 2);
+    return { ...p, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l, drop, calm, wide: Math.min(p.wide * (1 - calm * Math.min(0.62, Math.max(0, 1 - 3.4 / p.wide))), turnsBy(way, i) * 1.5) };
+  });
+  const out = [rows[0]!];
+  for (let i = 1; i < rows.length; i++) {
+    const o = rows[Math.max(0, i - 2)]!, a = rows[i - 1]!, b = rows[i]!, c = rows[Math.min(rows.length - 1, i + 1)]!, n = Math.min(6, Math.ceil(Math.hypot(1, b.y - a.y) / 1.1)), foot = Math.min(a.y, b.y);
+    for (let k = 1; k < n; k++) {
+      const t = k / n, on = (key: keyof Row) => MathUtils.lerp(a[key], b[key], t), bent = (key: 'x' | 'y' | 'z') => ((2 * a[key]) + (b[key] - o[key]) * t + (2 * o[key] - 5 * a[key] + 4 * b[key] - c[key]) * t * t + (3 * a[key] - o[key] - 3 * b[key] + c[key]) * t ** 3) / 2;
+      out.push({ x: bent('x'), y: Math.max(foot, bent('y')), z: bent('z'), dx: on('dx'), dz: on('dz'), drop: on('drop'), air: on('air'), strikes: on('strikes'), along: on('along'), calm: on('calm'), wide: on('wide') });
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+/** Its sheets of water as one shape: `uv` metres across from a strand's middle and metres along (over 500 across: the sheet that falls behind the first), `flow` how free it falls (under 0, how much of a brook it is),
+ *  how hard it strikes, how far down it is (0 to 1), and -1 to 1 across it. */
 export function sheetOf({ strands }: Torrent, at: GroundAt): Shape {
   const place: number[] = [], out: number[] = [], uv: number[] = [], flow: number[] = [], index: number[] = [];
   strands.forEach((way, s) => {
-    const total = way.at(-1)!.along, first = place.length / 3;
-    way.forEach((p, i) => {
-      const a = way[Math.max(0, i - 2)]!, b = way[Math.min(way.length - 1, i + 2)]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, steep = Math.min(1, Math.max(0, (a.y - b.y) / l / 1.5));
-      const up = new Vector3(dx * steep, 1 - steep * 0.8, dz * steep).normalize();
-      for (let j = 0; j <= ACROSS; j++) {
-        const u = ((j / ACROSS) * 2 - 1) * p.wide / 2, x = p.x - dz * u, z = p.z + dx * u;
-        // Its edges lie on the rock they run over, as far as that is near.
-        const y = p.air ? p.y : Math.max(SEA_LEVEL + 0.05, MathUtils.clamp(at(x, z) + 0.4, p.y - 0.9, p.y + 0.9));
-        place.push(x, y, z); out.push(up.x, up.y, up.z); uv.push(u + s * 37, p.along + s * 11); flow.push(p.air, p.strikes, p.along / total, ((j / ACROSS) * 2 - 1));
-        if (i && j) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; index.push(w - 1, v - 1, w, w, v - 1, v); }
-      }
-    });
+    const total = way.at(-1)!.along, rows = rowsOf(way);
+    for (const behind of [1, 0]) {
+      const first = place.length / 3;
+      rows.forEach(({ dx, dz, ...p }, i) => {
+        const steep = Math.min(1, Math.max(0, p.drop / 1.5)), wide = p.wide * (behind ? 0.8 : 1), up = new Vector3(dx * steep, 1 - steep * 0.8, dz * steep).normalize(), falls = MathUtils.lerp(steep * steep, 1, p.air);
+        for (let j = 0; j <= ACROSS; j++) {
+          const q = (j / ACROSS) * 2 - 1, u = (q * wide) / 2, x = p.x - dz * u, z = p.z + dx * u;
+          // Its edges lie on the rock they run over, as far as that is near; where it is calm they come down to the grass: a hand's breadth over it they were the rim of a pane.
+          const y = p.air > 0.99 ? p.y : MathUtils.lerp(Math.max(SEA_LEVEL + 0.05, MathUtils.clamp(at(x, z) + 0.26 - p.calm * (0.12 + 0.26 * q ** 4), p.y - 0.8, p.y + 1.2)), p.y, p.air);
+          // Falling it is round, thick in its middle, and there is more of it behind.
+          const thick = falls * ((1 - q * q) * wide * 0.16 - behind * (0.5 + wide * 0.05)), n = new Vector3(up.x - dz * q * falls * 0.9, up.y, up.z + dx * q * falls * 0.9).normalize();
+          place.push(x + up.x * thick, y + up.y * thick * 0.3, z + up.z * thick); out.push(n.x, n.y, n.z); uv.push(u + s * 37 + behind * 600, p.along + s * 11 + behind * 5.3); flow.push(p.air > 0.5 ? p.air : -p.calm, p.strikes, p.along / total, q);
+          if (i && j && !(behind && falls < 0.3)) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; index.push(w - 1, v - 1, w, w, v - 1, v); }
+        }
+      });
+    }
   });
   return shape([['position', place, 3], ['normal', out, 3], ['uv', uv, 2], ['flow', flow, 4]], index, new Box3().setFromArray(place));
+}
+
+/** A round stone of forty-two corners. */
+const cobble = (() => {
+  const g = new IcosahedronGeometry(1, 1).getAttribute('position'), known = new Map<string, number>(), corners: Vector3[] = [];
+  const faces = Array.from({ length: g.count }, (_, i) => {
+    const v = new Vector3().fromBufferAttribute(g, i), key = v.toArray().map((n) => n.toFixed(3)).join();
+    return known.get(key) ?? (known.set(key, corners.length), corners.push(v) - 1);
+  });
+  return { corners, faces };
+})();
+/** The stones it has brought down with it, as one shape: along both banks where it runs over the ground, some in the middle, and the greater ones where it strikes. Dark where they are wet, and moss on some.
+ *  None is higher than a knee: one walks among them. */
+export function stonesOf({ strands }: Torrent, at: GroundAt): Shape {
+  const place: number[] = [], out: number[] = [], colour: number[] = [], index: number[] = [];
+  const lay = (x: number, z: number, size: number, own: number, wet: number) => {
+    const ground = at(x, z), r = (n: number) => dice(own * 13.7 + n);
+    if (ground < SEA_LEVEL - 0.7) return;
+    // Broken once and rolled since: a ball with some flat faces.
+    const cuts = [0, 1, 2, 3].map((k) => ({ way: new Vector3(r(k) - 0.5, r(k + 10) * 0.9 - 0.25, r(k + 20) - 0.5).normalize(), deep: 0.55 + r(k + 30) * 0.3 }));
+    const turned = r(5) * Math.PI * 2, c = Math.cos(turned), s = Math.sin(turned), long = 0.85 + r(6) * 0.5, high = 0.42 + r(7) * 0.2, first = place.length / 3;
+    const corners = cobble.corners.map((v) => {
+      const p = v.clone();
+      for (const { way, deep } of cuts) { const over = p.dot(way) - deep; if (over > 0) p.addScaledVector(way, -over * 0.85); }
+      return p.set((p.x * long * c - p.z * s) * size, p.y * high * size, (p.x * long * s + p.z * c) * size);
+    });
+    const faces = corners.map(() => new Vector3()), a = new Vector3(), b = new Vector3();
+    for (let i = 0; i < cobble.faces.length; i += 3) {
+      const [k, l, m] = [cobble.faces[i]!, cobble.faces[i + 1]!, cobble.faces[i + 2]!], n = a.subVectors(corners[l]!, corners[k]!).cross(b.subVectors(corners[m]!, corners[k]!));
+      faces[k]!.add(n); faces[l]!.add(n); faces[m]!.add(n); index.push(first + k, first + l, first + m);
+    }
+    const tone = 0.62 + r(8) * 0.5, warm = r(9) * 0.16, mossy = r(11) < 0.5 ? r(12) : 0;
+    corners.forEach((p, i) => {
+      const n = faces[i]!.normalize(), dry = smooth(p.y / size, 0.05 + wet * 0.35, 0.3 + wet * 0.4), dark = tone * (0.42 + 0.58 * dry), moss = mossy * smooth(n.y, 0.35, 0.8);
+      place.push(x + p.x, ground + size * high * 0.45 + p.y, z + p.z); out.push(n.x, n.y, n.z);
+      colour.push(...[dark * (1 + warm), dark, dark * (1 - warm)].map((v, k) => MathUtils.lerp(v, [0.3, 0.42, 0.09][k]!, moss)));
+    });
+  };
+  strands.forEach((way, s) => rowsOf(way).forEach((p, i) => {
+    if (i % 2) return;
+    const own = i * 7.31 + s * 91.7 + way[0]!.x, struck = p.strikes > 0.7;
+    if ((p.air > 0.01 && !struck) || (p.drop > 0.95 && !struck)) return;
+    for (const side of [-1, 1]) for (let k = 0; k < (struck ? 3 : 2); k++) {
+      if (dice(own + side + k * 3.3) > (struck ? 0.8 : 0.5)) continue;
+      const u = side * (p.wide / 2) * (0.8 + 0.36 * dice(own + side * 2 + k)), on = dice(own + side * 5 + k * 1.9) - 0.5, big = dice(own + side * 3 + k * 7.7) ** 2.2;
+      lay(p.x - p.dz * u + p.dx * on, p.z + p.dx * u + p.dz * on, 0.24 + 0.52 * big, own + side * 9 + k, 0.35);
+    }
+    if (dice(own + 41) < 0.6) { const u = (dice(own + 42) - 0.5) * p.wide * 0.75; lay(p.x - p.dz * u, p.z + p.dx * u, 0.3 + 0.35 * dice(own + 43) ** 2, own + 44, 0.7); }
+  }));
+  return shape([['position', place, 3], ['normal', out, 3], ['color', colour, 3]], index, place.length ? new Box3().setFromArray(place) : new Box3(new Vector3(), new Vector3()));
 }
 
 /** Its spray as one shape: quads that stand about each place it strikes and rise; `about` a puff's middle and size, `own` its time and how thick it is. */
