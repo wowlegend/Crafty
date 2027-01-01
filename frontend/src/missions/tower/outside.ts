@@ -471,7 +471,9 @@ function dress(name: Stuff): THREE.Material {
   switch (name) {
     case 'glow': return plain('outside-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
     case 'leaf': return plain('outside-leaf', looks.leaves);
-    case 'wall': return plain('outside-wall', () => looks.oldWalls(picture('trim', 'color'), picture('trim', 'normal')));
+    case 'wall': return plain('outside-wall', () => looks.oldWalls(picture('trim', 'color'), picture('rock', 'normal')));
+    case 'trim': return plain('outside-trim', () => looks.oldTrims(picture('rock', 'normal')));
+    case 'slate': return plain('outside-slate', () => looks.slates(picture('rock', 'normal')));
     case 'grass': return plain('outside-turf', () => looks.turf(picture('grass', 'color'), picture('grass', 'normal')));
     case 'spill': return plain('outside-spill', () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     default: return surface(name, { vertexColors: true });
