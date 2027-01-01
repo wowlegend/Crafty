@@ -15,7 +15,7 @@ index 0000000000..6ff6713d05
 +- One that crosses from level to level, one near the lens and one between the lens and the hero stay with the first program (`TreeField.tsx` `clear`).
 +- The great trees, the great mushrooms and dead trees with their rags keep it too: one sees their backs.
 diff --git a/frontend/scripts/perf/card-parts.mjs b/frontend/scripts/perf/card-parts.mjs
-index e56af94d5e..399b9c0c2f 100644
+index 72c9887572..aa7c3832a1 100644
 --- a/frontend/scripts/perf/card-parts.mjs
 +++ b/frontend/scripts/perf/card-parts.mjs
 @@ -118,7 +118,7 @@ const CASES = {

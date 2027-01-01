@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-the-wave-that-never-fell.md b/docs/superpowers/decisions.d/2027-01-01-the-wave-that-never-fell.md
 new file mode 100644
-index 0000000000..d993f754b6
+index 0000000000..9cb9bc7950
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-the-wave-that-never-fell.md
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,11 @@
 +# The wave that never fell
 +
 +From the village one saw hills, rocks and a mountain, and nothing of what had happened to this land. Now the water nearest the Hearth stands over the hills as a wave as high as a tower, turned to ice as it broke: it rose against the last
@@ -11,9 +11,10 @@ index 0000000000..d993f754b6
 +
 +- **Where** (`world/standingWave.ts`, asked through `heightAt.ts` `waveOf`): the water within some 250 m of the Hearth that has the room, looks at the village and is seen from it. One in a world, at home alone: no other land (law.ts) has it.
 +- **It is no ground.** It is a model with its own shape as a collider, as the frozen waterfalls are, so no save changes for it and no land is cut. In a world from before, it stands only where no rock is in its way, and not at all where players
-+  built more than two blocks inside it. In a world made since (TERRACED), the rocks of the sea give way to it, and the fields keep off.
++  built more than two blocks over its place. In a world made since (TERRACED), the rocks of the sea give way to it, and the fields keep off.
 +- **One draw** (`render/StandingWave.tsx`, `waveLook.ts`), 38,000 triangles from close by and 2,300 from the village, made off the page. The ice is not see-through: how thin it is stands in its corners, and the sun comes through by that.
-+- One can walk onto its ice from the shore, through the hall under its lip, and up its back to the crest, ninety metres over the water. No ship sails through it (`standingWaveHere.ts`).
++- One can walk onto its ice from the shore, through the hall under its lip, and up its back to the crest, ninety metres over the water. No ship sails through it (`standingWaveHere.ts`). Nothing can be set down on it, or it would fall through to the bed and friends would not
++  agree on whether the wave stands. Its rims go down to the bed, so nobody dives in under it; no wreck lies there; and the giant that walks the valley goes round it, behind the wave or between it and the village.
 diff --git a/frontend/src/GameScene.tsx b/frontend/src/GameScene.tsx
 index 7a3d5064ae..fc33307457 100644
 --- a/frontend/src/GameScene.tsx
@@ -36,12 +37,49 @@ index 7a3d5064ae..fc33307457 100644
  
              <Player isWorldBuilt={isWorldBuilt} />
  
+diff --git a/frontend/src/game/deniedReason.ts b/frontend/src/game/deniedReason.ts
+index b660aa3d9f..ff1c8176a0 100644
+--- a/frontend/src/game/deniedReason.ts
++++ b/frontend/src/game/deniedReason.ts
+@@ -49,6 +49,8 @@ export const DENIED = {
+   'tower-sheds': 'deny.towerSheds',
+   'rift-sheds': 'deny.riftSheds',
+   'road-sheds': 'deny.roadSheds',
++  // On the wave that never fell (world/standingWaveHere.ts).
++  'ice-sheds': 'deny.iceSheds',
+   // In another's world: the village of one open to strangers, and what its leader put back (net/worldSync.ts).
+   village: 'deny.village',
+   'village-way': 'deny.village.way',
+diff --git a/frontend/src/i18n/strings.ts b/frontend/src/i18n/strings.ts
+index a49c807ac0..27000ec46c 100644
+--- a/frontend/src/i18n/strings.ts
++++ b/frontend/src/i18n/strings.ts
+@@ -467,6 +467,7 @@ const EN = {
+     'deny.towerSheds': 'Nothing set down in here would stay put.',
+     'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
+     'deny.roadSheds': 'The wind takes whatever is set down up here.',
++    'deny.iceSheds': 'This ice is too smooth: nothing set down on it stays.',
+     'credits.title': 'Credits',
+     'credits.button': 'Credits',
+     'credits.fonts_heading': 'Fonts',
+diff --git a/frontend/src/i18n/zhStrings.ts b/frontend/src/i18n/zhStrings.ts
+index 0fc317cbcc..af0a97b142 100644
+--- a/frontend/src/i18n/zhStrings.ts
++++ b/frontend/src/i18n/zhStrings.ts
+@@ -426,6 +426,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
+   'deny.towerSheds': '塔会翻转，放在这里的东西都待不住。',
+   'deny.riftSheds': '裂隙的石头上放不住东西。',
+   'deny.roadSheds': '这上面放什么都会被风吹走。',
++  'deny.iceSheds': '这片冰太滑，放什么都留不住。',
+   'credits.title': '鸣谢',
+   'credits.button': '鸣谢',
+   'credits.fonts_heading': '字体',
 diff --git a/frontend/src/render/StandingWave.tsx b/frontend/src/render/StandingWave.tsx
 new file mode 100644
-index 0000000000..c20ccc87a7
+index 0000000000..49421a1a03
 --- /dev/null
 +++ b/frontend/src/render/StandingWave.tsx
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,89 @@
 +// The wave that never fell (world/standingWave.ts): found and shaped by a helper once in a world, one draw, seen from as far as the land is. The ship in its face is ship/CaughtShip.tsx. What of it is solid is
 +// StandingWaveGround, in the physics world.
 +import { useEffect, useMemo, useRef } from 'react';
@@ -52,31 +90,35 @@ index 0000000000..c20ccc87a7
 +import { helper, type Helper } from '../utils/helpers.ts';
 +import { getClimateSeed } from '../world/climate.ts';
 +import { SEA_LEVEL } from '../world/oceanProfile.ts';
-+import { WAVE_REACH, type Wave } from '../world/standingWave.ts';
++import { underWave, WAVE_REACH, type Wave } from '../world/standingWave.ts';
 +import type { AskedWave, FoundWave } from '../world/standingWave.job.ts';
 +import { waveStands } from '../world/standingWaveHere.ts';
-+import { bodyInStone, inStone, modelCollider } from '../world/structureColliders.ts';
++import { inStone, modelCollider } from '../world/structureColliders.ts';
 +import type { Tier } from './tierGovernor.ts';
 +import { waveIce } from './waveLook.ts';
 +
 +/** Metres from its edge within which it is drawn whole, throws a shadow, and is solid. */
 +const WHOLE = { low: 110, med: 190, high: 280 } as const, CASTS = 130, SOLID = 50;
-+interface Stands { wave: Wave; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
++/** `old`: the world is from before there was one, and these are the blocks it was last looked through for. */
++interface Stands { wave: Wave; old: boolean; seen: unknown; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
 +let here: Stands | null = null;
 +
-+/** Whether players built where it would stand before there was any: what they built stays as it is, and the wave away. */
++/** Whether players built where it would stand before there was any: what they built stays as it is, and the wave away. Asked again when a friend's world has told what stands in it; since there is a wave nothing can be set down there (world/placeAtHit.ts). */
 +function builtIn(s: Stands) {
++  const { worldBlocks } = useGameStore.getState();
 +  let within = 0;
-+  for (const [key, block] of useGameStore.getState().worldBlocks) {
++  if (!s.old || s.seen === worldBlocks) return false;
++  s.seen = worldBlocks;
++  for (const [key, block] of worldBlocks) {
 +    if (block <= 0) continue;
 +    const [x, y, z] = key.split('_').map(Number) as [number, number, number];
-+    if (Math.hypot(x - s.wave.x, z - s.wave.z) < WAVE_REACH && y > SEA_LEVEL - 2 && inStone(s.solid, [s.wave.x, SEA_LEVEL, s.wave.z], s.turn, { x: x + 0.5, y: y + 0.5, z: z + 0.5 }) && ++within > 2) return true;
++    if (y > SEA_LEVEL - 2 && underWave(s.wave, x + 0.5, z + 0.5) && ++within > 2) return true;
 +  }
 +  return false;
 +}
 +
 +export function StandingWave({ tier }: { tier: Tier }) {
-+  const mesh = useRef<THREE.Mesh>(null), ice = useMemo(() => waveIce(tier), [tier]), kit = useMemo(() => ({ seed: NaN, worker: null as Helper | null }), []);
++  const mesh = useRef<THREE.Mesh>(null), ice = useMemo(() => waveIce(tier), [tier]), kit = useMemo(() => ({ seed: NaN, worker: null as Helper | null, asked: 0 }), []);
 +  const clear = () => { kit.worker?.terminate(); kit.worker = null; for (const g of here ? [here.near, here.far, here.solid] : []) g.dispose(); here = null; waveStands(null); if (mesh.current) mesh.current.visible = false; };
 +  useEffect(() => () => { clear(); kit.seed = NaN; }, [kit]);
 +  useEffect(() => () => ice.dispose(), [ice]);
@@ -88,18 +130,19 @@ index 0000000000..c20ccc87a7
 +      clear(); kit.seed = +seed;
 +      if (typeof Worker === 'undefined') return;
 +      kit.worker = helper('wave');
-+      kit.worker.onmessage = ({ data: { seed: of, wave, shape } }: MessageEvent<FoundWave>) => {
++      kit.worker.onmessage = ({ data: { seed: of, wave, shape, old } }: MessageEvent<FoundWave>) => {
 +        kit.worker?.terminate(); kit.worker = null;
 +        if (of !== kit.seed || !wave || !shape) return;
 +        const near = new THREE.BufferGeometry(), far = new THREE.BufferGeometry(), solid = new THREE.BufferGeometry();
 +        for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); if (name === 'position') solid.setAttribute(name, a); }
 +        for (const [g, index] of [[near, shape.index], [far, shape.far], [solid, shape.solid]] as const) { g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 30, 0), WAVE_REACH); }
-+        const stands: Stands = { wave, turn: Math.atan2(wave.fx, wave.fz), near, far, solid };
++        const stands: Stands = { wave, old, seen: null, turn: Math.atan2(wave.fx, wave.fz), near, far, solid };
 +        if (builtIn(stands)) { for (const g of [near, far, solid]) g.dispose(); return; }
 +        here = stands; waveStands(wave);
 +      };
 +      kit.worker.postMessage({ seed: kit.seed } satisfies AskedWave);
 +    }
++    if (here?.old && kit.asked++ % 60 === 0 && builtIn(here)) clear();
 +    m.visible = here !== null;
 +    if (!here) return;
 +    const d = Math.hypot(camera.position.x - here.wave.x, camera.position.z - here.wave.z) - WAVE_REACH;
@@ -121,17 +164,17 @@ index 0000000000..c20ccc87a7
 +    if (stood.current && (stood.current.of !== s || d > SOLID + 25)) open();
 +    if (!s || stood.current || d > SOLID) return;
 +    const at = [s.wave.x, SEA_LEVEL, s.wave.z] as [number, number, number];
-+    // Whoever a save put inside it walks out first.
-+    if (!bodyInStone(s.solid, at, s.turn, camera.position)) stood.current = { of: s, wall: modelCollider(world, rapier, s.solid, at, s.turn, 'hill') };
++    // Whoever a save put inside it walks out first. (By the middle of the body alone: on its steep back one's knees are against the ice.)
++    if (![0, 0.9].some((down) => inStone(s.solid, at, s.turn, { x: camera.position.x, y: camera.position.y - down, z: camera.position.z }))) stood.current = { of: s, wall: modelCollider(world, rapier, s.solid, at, s.turn, 'hill') };
 +  });
 +  return null;
 +}
 diff --git a/frontend/src/render/waveLook.ts b/frontend/src/render/waveLook.ts
 new file mode 100644
-index 0000000000..92b6ac7f48
+index 0000000000..e103198d3a
 --- /dev/null
 +++ b/frontend/src/render/waveLook.ts
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,61 @@
 +// The look of the wave that never fell (world/standingWave.ts): ice as deep and green as the sea it was. Light comes through it where it is thin, at its lip, and hardly
 +// at all at its foot; foam lies on it in torn lace and cracks stand inside it, deeper the more one looks across them. Where the fire's light met it, in the middle of its
 +// face, it is broken like a pane, with gold in every crack.
@@ -169,11 +212,12 @@ index 0000000000..92b6ac7f48
 +  // Lace: what is left of foam between round holes that the water pulled open, thick at the crest and torn farther down.
 +  const torn = smoothstep(0.44, 0.72, broad.a.mul(0.6).add(foam.mul(0.8)).add(fine.a.mul(0.2))).toVar();
 +  const lace = smoothstep(0.16, 0.02, seamWhere(at.div(vec2(2.3, 4.6)).add(broad.rg.sub(0.5).mul(2.2)).add(fine.rb.sub(0.5).mul(0.7)), torn.mul(snow.lessThan(0.98).select(1, 0)))).mul(torn);
-+  const white = clamp(max(lace.mul(0.85), smoothstep(0.62, 0.95, foam.add(fine.a.sub(0.5).mul(0.55)).add(grain.a.sub(0.5).mul(0.25)))), 0, 1).mul(mix(float(0.5), float(1), close)).toVar();
++  const white = clamp(max(lace.mul(0.85), smoothstep(0.62, 0.95, foam.add(fine.a.sub(0.5).mul(0.55)).add(grain.a.sub(0.5).mul(0.25)))), 0, 1).mul(mix(float(0.36), float(1), close)).toVar();
 +  // Cracks that stand inside it: the same ones once more a little way in, along the look.
 +  const into = vec2(dot(look, vec3(faces.z, 0, faces.x.negate())), look.y.negate()).mul(1.6), within = plain ? float(0) : smoothstep(0.035, 0, seamWhere(at.div(vec2(7.1, 9.3)).add(into.div(vec2(7.1, 9.3))).add(broad.b.mul(1.3)), close.mul(snow.lessThan(0.98).select(1, 0)))).mul(fine.g.mul(0.9).add(0.1)).mul(close).mul(0.55);
-+  const deep = clamp(float(1).sub(thin).add(broad.r.sub(0.5).mul(0.5)), 0, 1).toVar();
-+  const body = mix(mix(c3('#7BDCCB'), c3('#1C8C93'), smoothstep(0, 0.45, deep)), c3('#0B4258'), smoothstep(0.4, 1, deep)) as Vec3;
++  const deep = clamp(float(1).sub(thin).add(broad.r.sub(0.5).mul(0.9)), 0, 1).toVar();
++  // Most of the light that meets ice goes into it: with the sun full on its lip that is no white wall.
++  const body = mix(mix(c3('#4FB3AC'), c3('#1C8C93'), smoothstep(0, 0.45, deep)), c3('#0B4258'), smoothstep(0.4, 1, deep)) as Vec3;
 +  m.colorNode = mix(mix(body, c3('#DDF6F2'), max(max(white, within), beads.mul(0.6))), c3('#EDF3FA'), snow);
 +  m.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
 +  m.roughnessNode = mix(mix(float(0.24), float(0.55), white), float(0.95), snow);
@@ -186,8 +230,8 @@ index 0000000000..92b6ac7f48
 +  const wave = sin(run.mul(0.13).add(windTime.mul(0.5)).add(broad.r.mul(9))).mul(0.5).add(0.5) as Float, lights = mix(c3('#19F2A6'), c3('#7E58FF'), smoothstep(0.35, 0.75, broad.b)).mul(wave.mul(wave).mul(0.5).add(0.1)).mul(fine.a.mul(0.8).add(0.3)).mul(auroraNow).mul(thin.mul(0.6).add(0.35));
 +  const back = reflect(look, n).toVar() as Vec3, mirror = skyAlong(back).add(aurora.node(back).mul(auroraNow)).mul(edge).mul(white.oneMinus());
 +  // A pane that was struck: long splinters out from one place, smaller the nearer to it.
-+  const d = vec2(across.sub(STRUCK_A), run.sub(STRUCK_RUN)).toVar(), r = length(d).max(0.05).toVar(), star = seamWhere(vec2(log2(r).mul(1.25), atan(d.y, d.x).mul(1.75)).add(fine.rb.sub(0.5).mul(0.16)).add(40), float(46).sub(r)).mul(r);
-+  const gold = smoothstep(float(0.09).add(far.mul(0.0016)), 0, star.sub(0.02)).mul(smoothstep(46, 6, r.add(broad.r.mul(20)))).toVar(), halo = smoothstep(32, 0, r).pow(2).mul(0.12);
++  const d = vec2(across.sub(STRUCK_A), run.sub(STRUCK_RUN)).toVar(), r = length(d).max(0.05).toVar(), star = seamWhere(vec2(log2(r).mul(0.7), atan(d.y, d.x).mul(2.5465)).add(fine.rb.sub(0.5).mul(0.16)).add(40), float(46).sub(r)).mul(r);
++  const gold = smoothstep(float(0.2).add(far.mul(0.0024)), 0, star.sub(0.03)).mul(smoothstep(46, 6, r.add(broad.r.mul(20)))).toVar(), halo = smoothstep(32, 0, r).pow(2).mul(0.12);
 +  m.emissiveNode = (through.add(mirror).add(lights) as Vec3).mul(snow.oneMinus()).add((c3('#FFB23E') as Vec3).mul(gold.mul(2.6).add(halo)));
 +  m.name = `standing wave (${tier})`;
 +  return m;
@@ -250,14 +294,14 @@ index 0000000000..a111d09a80
 +  );
 +}
 diff --git a/frontend/src/ship/ship.ts b/frontend/src/ship/ship.ts
-index 5821a4304d..8e8b296c05 100644
+index 5821a4304d..1b0215022c 100644
 --- a/frontend/src/ship/ship.ts
 +++ b/frontend/src/ship/ship.ts
 @@ -36,6 +36,7 @@ import { NOBODY, SAVE_MS, askWheel, count, helm, lastShot, leaderAway, mindTheWh
  import { showShot, stepSeen } from './shots.ts';
  import { BELL, plankAt, planks } from '../sea/dock.ts';
  import { anchorage } from './anchorage.ts';
-+import { onWave } from '../world/standingWaveHere.ts';
++import { onWave, waveHere } from '../world/standingWaveHere.ts';
  import { buildsInWater } from './builds.ts';
  import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
  import { DECK, GUN, HELM, MAST } from './shipShape.js';
@@ -270,6 +314,30 @@ index 5821a4304d..8e8b296c05 100644
  };
  
  const berth = (): Berth => seaHere().cove.berth;
+@@ -120,6 +121,15 @@ function settle() {
+   const cove = seaHere().cove as { x: number; z: number };
+   sea.calm = { x: cove.x, z: cove.z, near: 70, far: 210 };
+ }
++/** The wave that never fell may stand where she was moored before there was one: she waits at her berth again. */
++let iced: unknown = null;
++function offTheIce() {
++  if (waveHere() === iced) return;
++  iced = waveHere();
++  if (!iced || rider.on || !leadsWorld() || !onWave(hull.x, hull.z)) return;
++  put(berth());
++  save();
++}
+ function save() {
+   if (!leadsWorld()) return;
+   savedAt = worldNow();
+@@ -277,6 +287,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
+     filmed = false;
+   }
+   settle();
++  offTheIce();
+   const s = useGameStore.getState();
+   const input = getInput();
+   const live = isInputLive(s, input.active);
 diff --git a/frontend/src/speedTest/card.ts b/frontend/src/speedTest/card.ts
 index fa8679b960..95d002b62b 100644
 --- a/frontend/src/speedTest/card.ts
@@ -323,7 +391,7 @@ index 565b09852e..46f32e31d7 100644
        <HerdsView />
        <FireflyWood />
 diff --git a/frontend/src/world/heightAt.ts b/frontend/src/world/heightAt.ts
-index caec98e128..8646bb8857 100644
+index caec98e128..37c1105c6b 100644
 --- a/frontend/src/world/heightAt.ts
 +++ b/frontend/src/world/heightAt.ts
 @@ -14,6 +14,7 @@ import { bend, lawAt, sunkBy, wornTo } from './law.ts';
@@ -373,13 +441,44 @@ index caec98e128..8646bb8857 100644
 +  let w = waves.get(noise2D);
 +  if (w === undefined) {
 +    const land = landBeforeMissions(noise2D), rocks = !isTerraced(noise2D);
-+    waves.set(noise2D, w = lawAt(noise2D) !== 'none' ? null : waveIn(noise2D, { land: rocks ? (x, z) => computeHeight(noise2D, x, z).baseHeight : land, keeps: taken(noise2D, land), rocks }));
++    waves.set(noise2D, w = lawAt(noise2D) !== 'none' ? null : waveIn(noise2D, { land: rocks ? (x, z) => { const c = computeHeight(noise2D, x, z); return oceanGroundY(c.baseHeight, c.n, c.continent); } : land, keeps: taken(noise2D, land), rocks }));
 +  }
 +  return w;
 +}
  /** All of them within `m` metres. */
  export const fieldsWithin = (noise2D: Noise, x: number, z: number, m: number) => (sown(noise2D) ? terracesWithin(noise2D, x, z, m, slopesOf(noise2D)) : []);
  
+diff --git a/frontend/src/world/placeAtHit.ts b/frontend/src/world/placeAtHit.ts
+index 360aa1274e..416af3ba2d 100644
+--- a/frontend/src/world/placeAtHit.ts
++++ b/frontend/src/world/placeAtHit.ts
+@@ -12,6 +12,7 @@ import { placeTarget } from './buildTarget.ts';
+ import { GameMethods } from '../GameMethods.ts';
+ import { newTake, pay, recordHand, undone, type TakeId } from './handPay.ts';
+ import { net } from '../net/company.ts';
++import { waveOver } from './standingWaveHere.ts';
+ import type { BuildRayHit } from './buildRay.ts';
+ import type { EditCells } from './cellEdits.ts';
+ import type { GameState } from '../store/gameState.ts';
+@@ -82,7 +83,8 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
+     const placePos = h.hitPoint.clone().add(placeDirection.multiplyScalar(0.01));
+     const { x: tx, y: ty, z: tz } = placeTarget(h.hitPoint, h.normal, h.direction, store.worldBlocks);
+ 
+-    const sheds = GameMethods.mission?.sheds(tx, ty, tz);
++    const shedsAt = (x: number, y: number, z: number) => GameMethods.mission?.sheds(x, y, z) ?? (waveOver(x, z) ? 'ice-sheds' : null);
++    const sheds = shedsAt(tx, ty, tz);
+     if (sheds) { notifyDenied(sheds); return Promise.resolve(0); }
+ 
+     // Transient getState reads, not a subscription, so Game-Loop-Isolation holds. buildFootprint caps the cell count;
+@@ -96,7 +98,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
+     // too), a cell where nothing stays put (missions' `sheds`), and a cell the body fills.
+     const shared = footprint.find((c) => net.common?.(c.x, c.z, c.y));
+     if (shared) { notifyCommon(shared.x, shared.z, false); return Promise.resolve(0); }
+-    const shed = footprint.map((c) => GameMethods.mission?.sheds(c.x, c.y, c.z) ?? null), stays = footprint.filter((_, i) => !shed[i]);
++    const shed = footprint.map((c) => shedsAt(c.x, c.y, c.z)), stays = footprint.filter((_, i) => !shed[i]);
+     const inWorld = stays.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
+     const open = inWorld.filter((c) => !((store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) ?? 0) > 0));
+     const body = bodyCapsules(store);
 diff --git a/frontend/src/world/seaStacks.test.ts b/frontend/src/world/seaStacks.test.ts
 index dd281441b1..f4eac9c571 100644
 --- a/frontend/src/world/seaStacks.test.ts
@@ -395,40 +494,45 @@ index dd281441b1..f4eac9c571 100644
  
 diff --git a/frontend/src/world/standingWave.job.ts b/frontend/src/world/standingWave.job.ts
 new file mode 100644
-index 0000000000..9ca8bbed30
+index 0000000000..d48f1ac33d
 --- /dev/null
 +++ b/frontend/src/world/standingWave.job.ts
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,16 @@
 +// standingWave.job.ts: finds the place of the wave that never fell in a world, and shapes it (standingWave.ts): a third of a second, off the page.
 +import { climateNoise, seedClimate } from './climate.ts';
 +import type { Tell } from '../utils/helper.worker.ts';
 +import { waveOf } from './heightAt.ts';
 +import { waveShape, type Wave, type WaveShape } from './standingWave.ts';
++import { isTerraced } from './worldNoise.ts';
 +
 +export interface AskedWave { seed: number }
-+export type FoundWave = AskedWave & { wave: Wave | null; shape: WaveShape | null };
++/** `old`: of a world from before there was one. */
++export type FoundWave = AskedWave & { wave: Wave | null; shape: WaveShape | null; old: boolean };
 +
 +export const job = (data: AskedWave, tell: Tell) => {
 +  seedClimate(data.seed);
 +  const wave = waveOf(climateNoise()), shape = wave && waveShape();
-+  tell({ ...data, wave, shape } satisfies FoundWave, shape ? [shape.position, shape.normal, shape.ice, shape.index, shape.far, shape.solid].map((a) => a.buffer as ArrayBuffer) : []);
++  tell({ ...data, wave, shape, old: !isTerraced(climateNoise()) } satisfies FoundWave, shape ? [shape.position, shape.normal, shape.ice, shape.index, shape.far, shape.solid].map((a) => a.buffer as ArrayBuffer) : []);
 +};
 diff --git a/frontend/src/world/standingWave.test.ts b/frontend/src/world/standingWave.test.ts
 new file mode 100644
-index 0000000000..ab62ff11e8
+index 0000000000..3c111b98a3
 --- /dev/null
 +++ b/frontend/src/world/standingWave.test.ts
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,96 @@
 +import { describe, expect, it } from 'vitest';
 +import { missionHold } from '../missions/sites.ts';
 +import { seaAt } from '../sea/seaColumn.ts';
 +import { columnSurface } from './columnSurface.ts';
++import { climateNoise, seedClimate } from './climate.ts';
 +import { landBeforeMissions, waveOf } from './heightAt.ts';
 +import { underLaw } from './law.ts';
 +import { SEA_LEVEL } from './oceanProfile.ts';
-+import { curlAt, fromWave, HALF, HIGH, SIZE, TALL, toWave, waveShape } from './standingWave.ts';
-+import { onWave, waveStands } from './standingWaveHere.ts';
++import { curlAt, fromWave, HALF, HIGH, SIZE, TALL, toWave, underWave, waveShape } from './standingWave.ts';
++import { onWave, waveOver, waveStands } from './standingWaveHere.ts';
++import { walkHere } from './wandererWalk.job.ts';
 +import { makeWorldNoise } from './worldNoise.ts';
++import { WRECK_SQUARE_M, wreckIn } from './wrecks.ts';
 +import { FIRST_WORLD_SEED, TERRACED } from './worldSeed.ts';
 +
 +const SEEDS = [FIRST_WORLD_SEED, ...Array.from({ length: 14 }, (_, i) => FIRST_WORLD_SEED - 12345 + (Math.imul(i + 31, 2654435761) >>> 0))], shape = waveShape();
@@ -457,13 +561,16 @@ index 0000000000..ab62ff11e8
 +  });
 +
 +  it('has no rock in it, in a new world or in one from before', () => {
++    let old = 0;
 +    for (const seed of SEEDS.slice(0, 6)) for (const from of [seed, seed - TERRACED]) {
 +      const { noise2D } = makeWorldNoise(from), w = waveOf(noise2D);
++      if (w && from < TERRACED) old++;
 +      for (let a = -80; w && a <= 80; a += 5) for (let b = -40; b <= 30; b += 5) {
 +        const [x, , z] = fromWave(w, [a, 0, b]).map(Math.round) as [number, number, number];
 +        expect(columnSurface(noise2D, x, z).groundY - SEA_LEVEL, `${from}: ${a}, ${b}`).toBeLessThan(32);
 +      }
 +    }
++    expect(old, 'worlds from before that have one').toBeGreaterThan(2);
 +  });
 +
 +  it('is as high as a tower, hangs over in the middle and has a hall to walk through', () => {
@@ -478,10 +585,32 @@ index 0000000000..ab62ff11e8
 +    expect(over(40, 18)).toBeGreaterThan(15); expect(over(40, 18)).toBeLessThan(HIGH * TALL * SIZE);
 +  });
 +
++  it('is shut all round down to the bed, so that nobody dives in under it', () => {
++    const { position, solid, index, drops } = shape, key = (i: number) => [0, 1, 2].map((k) => Math.round(position[i * 3 + k]! * 100)).join();
++    for (const faces of [solid, index.subarray(0, drops)]) {
++      const open = new Map<string, number>();
++      for (let t = 0; t < faces.length; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) { const i = faces[t + a]!, j = faces[t + b]!, name = [key(i), key(j)].sort().join(' '); open.set(name, (open.get(name) ?? 0) + 1); }
++      const high = [...open].filter(([name, n]) => n === 1 && name.split(' ').some((p) => Number(p.split(',')[1]) > -2600 && Number(p.split(',')[1]) < -100));
++      expect(high.length).toBeLessThan(6);
++    }
++  });
++
++  it('has no wreck under it, and the giant goes round it', () => {
++    for (const seed of SEEDS.slice(0, 5)) {
++      seedClimate(seed);
++      const w = waveOf(climateNoise())!, { path, long } = walkHere();
++      for (let i = Math.floor((w.x - 200) / WRECK_SQUARE_M); i * WRECK_SQUARE_M < w.x + 200; i++) for (let j = Math.floor((w.z - 200) / WRECK_SQUARE_M); j * WRECK_SQUARE_M < w.z + 200; j++) { const ship = wreckIn(i, j, climateNoise()); if (ship) expect(underWave(w, ship.x, ship.z, 8)).toBe(false); }
++      let least = Infinity;
++      for (let m = 0; m < long; m++) { const x = path[m * 4]!, z = path[m * 4 + 1]!; least = Math.min(least, Math.hypot(x, z)); expect(underWave(w, x, z, 12), `${seed}: ${x}, ${z}`).toBe(false); }
++      expect(least, 'nor does it tread on the village').toBeGreaterThan(115);
++    }
++  });
++
 +  it('lets no ship through, and none of the sea round it is shut', () => {
 +    const w = waveOf(makeWorldNoise(FIRST_WORLD_SEED).noise2D)!, at = (a: number, b: number) => { const [x, , z] = fromWave(w, [a, 0, b]); return onWave(x, z); };
 +    waveStands(w);
-+    expect([at(0, 0), at(60, -40), at(0, -75), at(110, 0), at(0, 60)]).toEqual([true, true, false, false, false]);
++    expect([at(0, 0), at(60, -40), at(0, -74), at(0, -84), at(110, 0), at(0, 60)]).toEqual([true, true, true, false, false, false]);
++    expect(waveOver(...(([x, , z]) => [x, z] as const)(fromWave(w, [0, 0, 47]))), 'nothing is set down through its floor').toBe(true);
 +    expect(toWave(w, ...(([x, , z]) => [x, z] as const)(fromWave(w, [12, 0, -7]))).a).toBeCloseTo(12);
 +    waveStands(null);
 +    expect(at(0, 0)).toBe(false);
@@ -489,10 +618,10 @@ index 0000000000..ab62ff11e8
 +});
 diff --git a/frontend/src/world/standingWave.ts b/frontend/src/world/standingWave.ts
 new file mode 100644
-index 0000000000..ff802b0330
+index 0000000000..e5521345f2
 --- /dev/null
 +++ b/frontend/src/world/standingWave.ts
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,242 @@
 +// standingWave.ts: the wave that never fell. When the fires of the land went out the water nearest the village rose against the last of them, and the fire's light met it
 +// as it broke: it stands there still, as high as a tower and turned to ice, curling over the shore it was to fall on, with a ship of its sea in its face and the drops it
 +// threw hanging in the air before it. One in a world, where its water has the room for it. Nothing is cut into the land. Pure.
@@ -605,6 +734,13 @@ index 0000000000..ff802b0330
 +  return [a, y > 1 ? 1 + (y - 1) * h * TALL : y, b * mix(wide, 1, smoothstep(FOOT - 2, FOOT, v)) + bowAt(a) * smoothstep(LAST - 1, FACE, v)];
 +}
 +
++/** Whether its ice lies over a place, from rim to rim, or nearer than `by` of its own measure to it. */
++export function underWave(w: Wave, x: number, z: number, by = 0) {
++  if (Math.abs(x - w.x) > WAVE_REACH + by * SIZE || Math.abs(z - w.z) > WAVE_REACH + by * SIZE) return false;
++  const { a, b } = toWave(w, x, z), at = Math.max(-HALF, Math.min(HALF, a));
++  return Math.abs(a) < HALF + by && b > plain(at, 0)[2] - by && b < plain(at, LAST)[2] + by;
++}
++
 +/** 0 to 1, the same in every browser. */
 +const dice = (i: number, j: number) => { let h = Math.imul(i | 0, 0x9e3779b1) ^ Math.imul(j | 0, 0x85ebca6b); h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35); h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 +function lumps(x: number, y: number, salt: number) {
@@ -654,6 +790,14 @@ index 0000000000..ff802b0330
 +    for (let c = 0; c + dc < cols; c += dc) for (let k = 0; k + 1 < rs.length; k++) { const A = c * rows + rs[k]!, B = (c + dc) * rows + rs[k]!, C = c * rows + rs[k + 1]!, D = (c + dc) * rows + rs[k + 1]!; to.push(A, C, B, B, C, D); }
 +  };
 +  sheet(index, 1, 1); sheet(far, 3, 3); sheet(solid, 2, 2);
++  // Under water its rim goes on straight down into the bed: nobody dives in under it, where there is nothing.
++  const rim: [number, number][] = [...Array.from({ length: cols }, (_, c) => [c, rows - 1] as [number, number]), ...Array.from({ length: rows - 1 }, (_, k) => [cols - 1, rows - 2 - k] as [number, number]),
++    ...Array.from({ length: cols - 1 }, (_, k) => [cols - 2 - k, 0] as [number, number]), ...Array.from({ length: rows - 1 }, (_, k) => [0, k + 1] as [number, number])], deep = position.length / 3;
++  for (const [c, r] of rim) { const p = g(c, r), i = (c * rows + r) * 4, ends = c === 0 || c === cols - 1; position.push(p[0], -18, p[2]); normal.push(ends ? Math.sign(c - 1) : 0, 0, ends ? 0 : Math.sign(r - 1)); ice.push(p[0], ice[i + 1]! + (r ? 18 : -18), 0.05, 0); }
++  for (const [to, step] of [[index, 1], [solid, 2]] as const) for (let k = 0; k + 1 < rim.length; k += step) {
++    const n = Math.min(rim.length - 1, k + step), A = rim[k]![0] * rows + rim[k]![1], B = rim[n]![0] * rows + rim[n]![1];
++    to.push(A, deep + k, B, B, deep + k, deep + n);
++  }
 +
 +  // Claws of ice at the edge of the lip and icicles under it; where it came down, the water that it threw up.
 +  const r01 = seeded(4711), V: P3 = [0, 1, 0];
@@ -722,19 +866,134 @@ index 0000000000..ff802b0330
 +export const onWaveAt = (a: number, v: number) => plain(a, v).map((n) => n * SIZE) as P3;
 diff --git a/frontend/src/world/standingWaveHere.ts b/frontend/src/world/standingWaveHere.ts
 new file mode 100644
-index 0000000000..d1710189d0
+index 0000000000..970b9be1da
 --- /dev/null
 +++ b/frontend/src/world/standingWaveHere.ts
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,10 @@
 +// standingWaveHere.ts: where the wave that never fell stands in the world one is in, for the page (render/StandingWave.tsx says so once it is found and nobody built there).
-+import { toWave, WAVE_REACH, type Wave } from './standingWave.ts';
++import { underWave, type Wave } from './standingWave.ts';
 +
 +let here: Wave | null = null;
 +export const waveStands = (w: Wave | null) => { here = w; };
 +export const waveHere = () => here;
-+/** Whether its ice lies there: no ship sails through it. */
-+export function onWave(x: number, z: number) {
-+  if (!here || Math.abs(x - here.x) > WAVE_REACH || Math.abs(z - here.z) > WAVE_REACH) return false;
-+  const { a, b } = toWave(here, x, z);
-+  return Math.abs(a) < 92 && b > -62 && b < 46;
++/** Whether its ice stands out of the water there: no ship sails through it. */
++export const onWave = (x: number, z: number) => !!here && underWave(here, x, z, -4);
++/** Whether it lies over a place, its rims under the water and all: what is set down there goes through it. */
++export const waveOver = (x: number, z: number) => !!here && underWave(here, x, z, 1);
+diff --git a/frontend/src/world/wanderer.ts b/frontend/src/world/wanderer.ts
+index 25fe699575..463109c8b7 100644
+--- a/frontend/src/world/wanderer.ts
++++ b/frontend/src/world/wanderer.ts
+@@ -17,7 +17,7 @@ const STOPS = 24, DOWN = 34, UP = 34;
+ /** Where on its round a new world finds it: a bearing from the Hearth, 0 in the north and a quarter turn in the east. */
+ const BEGINS = -0.62;
+ /** How near to the Hearth it comes and how far off it goes, metres; in the north it keeps nearer, where whoever comes into the world looks first. */
+-const NEAR = 200, LANES = 13, LANE = 12, KEEPS = (a: number) => 272 - 40 * Math.max(0, Math.cos(a + 0.6));
++const LANE = 12, USUAL = { near: 200, lanes: 13 }, ROUNDABOUT = { near: 128, lanes: 25 }, KEEPS = (a: number) => 272 - 40 * Math.max(0, Math.cos(a + 0.6));
+ /** No deeper than this under the land's usual height does it care to wade. */
+ const DEEP = 9;
+ 
+@@ -25,11 +25,12 @@ export interface Walk { /** Once round, metres. */ long: number; /** x, z, the w
+ /** How much of the land within `reach` metres of a place players changed, in cells they dug; one they built counts for ten. */
+ type Made = (x: number, z: number, reach: number) => number;
+ 
+-/** Lays its way: round the Hearth, by the gentlest ground there is. */
+-export function layWalk(groundAt: GroundAt): Walk {
++/** Lays its way: round the Hearth, by the gentlest ground there is. What is `barred` it goes round, nearer to the village or farther off than else. */
++export function layWalk(groundAt: GroundAt, barred?: (x: number, z: number) => boolean): Walk {
++  const { near: NEAR, lanes: LANES } = barred ? ROUNDABOUT : USUAL, FAR = USUAL.near + (USUAL.lanes - 1) * LANE;
+   const N = 96, lie = Array.from({ length: N }, (_, i) => Array.from({ length: LANES }, (_, j) => {
+     const a = BEGINS + (i / N) * Math.PI * 2, r = NEAR + j * LANE, at = (da: number, dr: number) => groundAt(Math.sin(a + da) * (r + dr), -Math.cos(a + da) * (r + dr)), all = [at(0, 0), at(0.045, 0), at(-0.045, 0), at(0, 25), at(0, -25), at(0, 12), at(0, -12)];
+-    return { mean: all.reduce((p, q) => p + q, 0) / 7, cost: Math.max(0, Math.max(...all) - Math.min(...all) - 7) * 0.3 + Math.max(0, DEEP - Math.min(...all)) * 4 + Math.abs(r - KEEPS(a)) * 0.03 };
++    return { mean: all.reduce((p, q) => p + q, 0) / 7, cost: Math.max(0, Math.max(...all) - Math.min(...all) - 7) * 0.3 + Math.max(0, DEEP - Math.min(...all)) * 4 + Math.abs(r - KEEPS(a)) * 0.03 + (barred?.(Math.sin(a) * r, -Math.cos(a) * r) ? 400 : 0) + Math.max(0, USUAL.near - r, r - FAR) * 0.1 };
+   }));
+   // The cheapest way round that ends in the lane it began in.
+   let best = { cost: Infinity, lanes: [] as number[] };
+diff --git a/frontend/src/world/wandererHere.ts b/frontend/src/world/wandererHere.ts
+index ab0d582d49..2a2de28240 100644
+--- a/frontend/src/world/wandererHere.ts
++++ b/frontend/src/world/wandererHere.ts
+@@ -16,9 +16,9 @@ import { getClimateSeed } from './climate.ts';
+ import { giantSeen } from './giantSeen.ts';
+ import { heightOf } from './islebackHere.ts';
+ import { CREATURE_GROUPS } from './structureColliders.ts';
+-import { gaitAt, layWalk, newGait, type Walk } from './wanderer.ts';
++import { gaitAt, newGait, type Walk } from './wanderer.ts';
+ import { SIZE } from './wandererSize.ts';
+-import { groundUnder } from './wandererWalk.job.ts';
++import { groundUnder, walkHere } from './wandererWalk.job.ts';
+ 
+ /** For a film or a picture: the clock it goes by in place of the world's. */
+ export const wandererLive: { clock: number | null } = { clock: null };
+@@ -48,10 +48,10 @@ function laysWalk(seed: number) {
+   if (asked === seed) return;
+   asked = seed; wanderer.walk = null;
+   const comes = (walk: Omit<Walk, 'groundAt'>) => { if (asked === seed) { wanderer.walk = { ...walk, groundAt: groundUnder, made }; land = seed; } };
+-  if (typeof Worker === 'undefined') { comes(layWalk(groundUnder)); return; }
++  if (typeof Worker === 'undefined') { comes(walkHere()); return; }
+   const h = helper('walk');
+   h.onmessage = ({ data }: MessageEvent<Walk>) => { comes(data); h.terminate(); };
+-  h.onerror = () => { h.terminate(); comes(layWalk(groundUnder)); };
++  h.onerror = () => { h.terminate(); comes(walkHere()); };
+   h.postMessage(seed);
+ }
+ 
+diff --git a/frontend/src/world/wandererWalk.job.ts b/frontend/src/world/wandererWalk.job.ts
+index 90e8ef8f9f..8a0dbbc085 100644
+--- a/frontend/src/world/wandererWalk.job.ts
++++ b/frontend/src/world/wandererWalk.job.ts
+@@ -1,12 +1,19 @@
+ // wandererWalk.job.ts: lays the Wanderer's way round the valley (wanderer.ts), off the page: it looks at the land in ten thousand places.
+ import type { Tell } from '../utils/helper.worker.ts';
+-import { seedClimate, surfaceBlockAt } from './climate.ts';
++import { climateNoise, seedClimate, surfaceBlockAt } from './climate.ts';
++import { waveOf } from './heightAt.ts';
++import { underWave } from './standingWave.ts';
+ import { layWalk } from './wanderer.ts';
+ 
+ /** The ground it walks on, at a place. */
+ export const groundUnder = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5;
++/** Its way round the valley of the world one is in: between the village and the wave that never fell, or behind that, never through it. */
++export function walkHere() {
++  const ice = waveOf(climateNoise());
++  return layWalk(groundUnder, ice && Math.hypot(ice.x, ice.z) < 520 ? (x, z) => underWave(ice, x, z, 24) : undefined);
 +}
+ export const job = (seed: number, tell: Tell) => {
+   seedClimate(seed);
+-  const { long, path, rests } = layWalk(groundUnder);
++  const { long, path, rests } = walkHere();
+   tell({ seed, long, path, rests }, [path.buffer]);
+ };
+diff --git a/frontend/src/world/wrecks.ts b/frontend/src/world/wrecks.ts
+index 23bf7bba64..df7fba720d 100644
+--- a/frontend/src/world/wrecks.ts
++++ b/frontend/src/world/wrecks.ts
+@@ -8,7 +8,8 @@ import type { BiomeName } from './biomeTable.ts';
+ import { COVER_KIND as K } from './coverKinds.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+ import { columnSurface } from './columnSurface.ts';
+-import { landBeforeMissions } from './heightAt.ts';
++import { landBeforeMissions, waveOf } from './heightAt.ts';
++import { underWave } from './standingWave.ts';
+ import { isSeaColumn } from './oceanProfile.ts';
+ import { seaAt } from '../sea/seaColumn.ts';
+ import type { Noise } from './worldNoise.ts';
+@@ -23,15 +24,15 @@ const SHALLOW = 10, DEEP = 21.8, UNEVEN = 2.2;
+ export const WRECK_REACH_M = 24;
+ 
+ /** The wreck of square (i, j), or null: of its deep level places the one with a shore nearest, so that her mast is seen from it. None
+- *  in the pirates' sea: ships sail there, and her mast would come up through their decks. */
++ *  in the pirates' sea: ships sail there, and her mast would come up through their decks; nor under the ice of the wave. */
+ export function wreckIn(i: number, j: number, noise2D: Noise): Wreck | null {
+-  const roll = (salt: number) => hash01(i, j, 6200 + salt), landAt = landBeforeMissions(noise2D);
++  const roll = (salt: number) => hash01(i, j, 6200 + salt), landAt = landBeforeMissions(noise2D), ice = waveOf(noise2D);
+   const bed = (x: number, z: number) => { const c = columnSurface(noise2D, Math.floor(x), Math.floor(z)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), rock: onStack(c.continent), biome: c.biome.name }; };
+   if (roll(0) > 0.8) return null;
+   let best: Wreck | null = null, least = Infinity;
+   for (let k = 0; k < 26; k++) {
+     const x = Math.floor((i + 0.08 + 0.84 * roll(10 + k * 2)) * WRECK_SQUARE_M) + 0.5, z = Math.floor((j + 0.08 + 0.84 * roll(11 + k * 2)) * WRECK_SQUARE_M) + 0.5, here = bed(x, z), down = SEA_LEVEL - here.groundY;
+-    if (!here.isWater || here.biome === 'swamp' || down < SHALLOW || down > DEEP || seaAt(noise2D, Math.floor(x), Math.floor(z), landAt)) continue;
++    if (!here.isWater || here.biome === 'swamp' || down < SHALLOW || down > DEEP || seaAt(noise2D, Math.floor(x), Math.floor(z), landAt) || (ice && underWave(ice, x, z, 12))) continue;
+     let level = true;
+     for (let q = 0; q < 14 && level; q++) {
+       const a = q * 2.4, r = q < 6 ? 8 : 15, at = bed(x + Math.sin(a) * r, z + Math.cos(a) * r);

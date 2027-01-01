@@ -1,0 +1,85 @@
+diff --git a/frontend/src/render/villageGeometry.ts b/frontend/src/render/villageGeometry.ts
+index 8464b404a6..73b70f982e 100644
+--- a/frontend/src/render/villageGeometry.ts
++++ b/frontend/src/render/villageGeometry.ts
+@@ -58,7 +58,11 @@ export function villageThings(ground: Ground, top: number) {
+       // A stone in the path lies with the slope: level, its downhill edge would stand out of the grass.
+       const up = new THREE.Vector3(ground(x - 0.5, z) - ground(x + 0.5, z), 1, ground(x, z - 0.5) - ground(x, z + 0.5)).normalize();
+       const { matrix } = out[out.length - 1];
+-      matrix.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, up))).setPosition(x, ground(x, z) + 0.03, z);
++      matrix.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, up)));
++      // The earth is not as flat as it is: it lies as high as the highest of that under its rim, or it would be half buried.
++      let over = 0;
++      for (let k = 0; k < 8; k++) { const dx = 0.5 * Math.cos(k * 0.7854), dz = 0.5 * Math.sin(k * 0.7854); over = Math.max(over, ground(x + dx, z + dz) - ground(x, z) + (up.x * dx + up.z * dz) / up.y); }
++      matrix.setPosition(x, ground(x, z) + 0.02 + Math.min(0.14, over), z);
+     }
+   }
+   return out;
+diff --git a/frontend/src/world/hubDressing.ts b/frontend/src/world/hubDressing.ts
+index a633b791f1..9ffc95fe7a 100644
+--- a/frontend/src/world/hubDressing.ts
++++ b/frontend/src/world/hubDressing.ts
+@@ -2,6 +2,7 @@
+ // those because the page needs them only once the village is drawn or walked round: this loads with
+ // render/HubModels.tsx, the night and the terrain worker, not at boot.
+ 
++import { seeded } from '../utils/maths.ts';
+ import type { BuildingKind } from './hubLayout.ts';
+ 
+ type P2 = readonly [x: number, z: number];
+@@ -12,6 +13,30 @@ export interface StandingProp { kind: PropKind; at: P2; yaw?: number }
+ /** A string of flags from one post to another: [x, z, metres up] at each end. */
+ interface Bunting { kind: 'bunting'; from: P3; to: P3 }
+ 
++/** The trodden ways, earth and gravel between the stones: { way: [x, z] from point to point, wide }, metres. The first is the road out. */
++export const HUB_LANES: readonly { way: readonly P2[]; wide: number }[] = [
++  { way: [[0.5, 7.6], [0.35, 10.2], [0.55, 13.2], [1.1, 16.6], [2.0, 20.4], [2.7, 25], [2.2, 30]], wide: 1.9 },
++  { way: [[0.5, -6.6], [0.4, -8.4], [0.1, -11]], wide: 3 },
++  { way: [[7.2, -4.7], [8.4, -5.6], [9.8, -6.6]], wide: 2.6 }, { way: [[-6.4, -4.2], [-7.6, -4.9], [-9.0, -5.7]], wide: 2.6 },
++  { way: [[7.6, 1.5], [8.6, 1.5], [9.6, 1.5]], wide: 2.4 }, { way: [[-6.8, 2.2], [-7.8, 2.4], [-8.8, 2.4]], wide: 3.2 },
++  { way: [[6.6, 6.6], [7.6, 7.9], [8.9, 9.3]], wide: 2.2 }, { way: [[-5.6, 6.6], [-6.7, 7.9], [-7.8, 9.2]], wide: 2.4 },
++];
++
++/** The old road from the square through the gate and down to the first step: flat stones two abreast, each row half a stone on from the last, and more of them gone the farther from the fire. */
++function oldRoad(): StandingProp[] {
++  const out: StandingProp[] = [], r01 = seeded(77), { way } = HUB_LANES[0]!;
++  let left = 1.2;
++  for (let s = 1; s < way.length; s++) {
++    const [ax, az] = way[s - 1]!, [bx, bz] = way[s]!, long = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / long, dz = (bz - az) / long;
++    for (; left < long; left += 0.63) {
++      const side = out.length % 2 ? 1 : -1, off = side * (0.52 + 0.1 * r01()), along = left + 0.14 * (r01() - 0.5), x = ax + dx * along - dz * off, z = az + dz * along + dx * off, turn = (r01() - 0.5) * 0.36, gone = r01() < Math.max(0, (z - 13) / 17) * 0.6;
++      out.push({ kind: gone ? 'step2' : 'step', at: [x, z], yaw: Math.atan2(-dz, dx) + turn });
++    }
++    left -= long;
++  }
++  return out.filter((it) => it.kind === 'step');
++}
++
+ /**
+  * The small things: { kind (a mesh of building-props.glb), at: [x, z], yaw? }, or a string of flags { kind, from, to }. They stand
+  * on the drawn ground wherever it is.
+@@ -41,21 +66,12 @@ export const HUB_PROPS: readonly (StandingProp | Bunting)[] = [
+   // fences: the cottages' gardens
+   { kind: 'fence', at: [8.2, 13.4], yaw: 1.2 }, { kind: 'fence', at: [9.3, 15.3], yaw: 0.75 }, { kind: 'fence', at: [11.2, 16.4], yaw: 0.15 }, { kind: 'fence', at: [13.4, 16.3], yaw: -0.2 },
+   { kind: 'fence', at: [16.4, -1], yaw: 1.55 }, { kind: 'fence', at: [16.4, 1.2], yaw: 1.6 }, { kind: 'fence', at: [16.2, 3.4], yaw: 1.7 },
+-  // stepping stones: gate to road, square to each door
+-  ...[[0.4, 9.3], [0.9, 10.4], [0.2, 11.5], [0.8, 12.6], [0.3, 13.7], [1, 14.8], [0.7, 16], [1.4, 17.1], [1.3, 18.3], [2, 19.4], [2.2, 20.6],
+-    [8.6, 2], [-7.9, 1.9], [-7.8, 3], [8.7, 0.9], [7.9, 8.1], [8.7, 9.7], [-6.4, 8.3], [-6.9, 9.5], [9, -5.5]]
++  // the old road, and stepping stones from the square to each door
++  ...oldRoad(),
++  ...[[8.6, 2], [-7.9, 1.9], [-7.8, 3], [8.7, 0.9], [7.9, 8.1], [8.7, 9.7], [-6.4, 8.3], [-6.9, 9.5], [9, -5.5]]
+     .map(([x, z], i): StandingProp => ({ kind: i % 3 ? 'step' : 'step2', at: [x, z], yaw: i * 1.7 })),
+ ];
+ 
+-/** The trodden ways, earth and gravel between the stones: { way: [x, z] from point to point, wide }, metres. The first is the road out. */
+-export const HUB_LANES: readonly { way: readonly P2[]; wide: number }[] = [
+-  { way: [[0.5, 7.6], [0.35, 10.2], [0.55, 13.2], [1.1, 16.6], [2.0, 20.4], [2.7, 25], [2.2, 30]], wide: 1.9 },
+-  { way: [[0.5, -6.6], [0.4, -8.4], [0.1, -11]], wide: 3 },
+-  { way: [[7.2, -4.7], [8.4, -5.6], [9.8, -6.6]], wide: 2.6 }, { way: [[-6.4, -4.2], [-7.6, -4.9], [-9.0, -5.7]], wide: 2.6 },
+-  { way: [[7.6, 1.5], [8.6, 1.5], [9.6, 1.5]], wide: 2.4 }, { way: [[-6.8, 2.2], [-7.8, 2.4], [-8.8, 2.4]], wide: 3.2 },
+-  { way: [[6.6, 6.6], [7.6, 7.9], [8.9, 9.3]], wide: 2.2 }, { way: [[-5.6, 6.6], [-6.7, 7.9], [-7.8, 9.2]], wide: 2.4 },
+-];
+-
+ export interface Box { at: P3; half: P3 }
+ const COTTAGE: readonly Box[] = [{ at: [0, 1.2, 0], half: [2.7, 1.7, 2.15] }, { at: [0, 3.9, 0], half: [2.75, 0.6, 1.0] }, { at: [0.95, -0.05, 2.6], half: [0.95, 0.36, 0.4] },
+   { at: [-1.4, 5.35, -0.85], half: [0.46, 0.95, 0.45] }]; // the last is the chimney
