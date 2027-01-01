@@ -80,12 +80,12 @@ export function Carved({ name, line }: { name: string; line: string }) {
     m.roughnessNode = mix(0.95, 0.34, gold);
     m.metalnessNode = gold.mul(0.8);
     m.normalNode = bumpMap(at, uniform(2.2));
-    m.emissiveNode = vec3(1, 0.52, 0.15).mul(gold).mul(night.mul(1.3).add(0.04));
+    m.emissiveNode = vec3(1, 0.52, 0.15).mul(gold).mul(night.mul(1.08).add(0.26));
     // The last fire over it: three tongues of gold, which burn by night as the letters do.
     const tongue = (x: number, k: number, lean: number) => { const f = new THREE.Shape(), q = k * 0.0042; f.moveTo(-15 * q, 0); f.bezierCurveTo(-32 * q, 26 * q, (-14 + lean) * q, 44 * q, lean * q, 92 * q); f.bezierCurveTo((6 + lean) * q, 56 * q, 33 * q, 30 * q, 15 * q, 0); f.closePath(); const g = new THREE.ExtrudeGeometry(f, { depth: 0.035 * k, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.02, bevelSegments: 3, curveSegments: 9 }); g.translate(x, TOP - 0.01, -0.0175 * k); return g; };
     const flame = mergeGeometries([tongue(0, 1, 5), tongue(-0.15, 0.6, -9), tongue(0.155, 0.66, 10)])!, gold3 = new MeshStandardNodeMaterial({ name: 'keepers flame', metalness: 0.85, roughness: 0.3 });
     gold3.colorNode = vec3(1, 0.66, 0.22);
-    gold3.emissiveNode = mix(vec3(1, 0.62, 0.2), vec3(1, 0.3, 0.06), smoothstep(TOP, TOP + 0.36, p.y)).mul(night.mul(1.5).add(0.05));
+    gold3.emissiveNode = mix(vec3(1, 0.62, 0.2), vec3(1, 0.3, 0.06), smoothstep(TOP, TOP + 0.36, p.y)).mul(night.mul(1.3).add(0.25));
     return { cut, stone, m, flame, gold3 };
   }, []);
   useEffect(() => () => { made.cut.dispose(); made.stone.dispose(); made.m.dispose(); made.flame.dispose(); made.gold3.dispose(); }, [made]);
