@@ -6,7 +6,7 @@ import { HALF_CYCLE_UNITS } from '../game/dayNight.ts';
 import { story } from '../game/road.ts';
 import { buildSaveData, type Stored } from '../game/saveSchema.ts';
 import { forgetLoad, takeBootNote, writeBootNote } from '../game/worldBoot.ts';
-import { listWorlds, readLand, readWorld, writeLand } from '../game/worldSaves.ts';
+import { isLand, listWorlds, readLand, readWorld, writeLand } from '../game/worldSaves.ts';
 import { sessionStore } from '../game/worldSwitch.ts';
 import { t } from '../i18n/i18n.ts';
 import { LAW_STRINGS } from '../i18n/lawStrings.ts';
@@ -23,9 +23,6 @@ export const HOUR: Partial<Record<Law, number>> = { winter: 0.14, moon: 0.84, mi
 export const hourOf = (law: Law) => HALF_CYCLE_UNITS * (HOUR[law] ?? 0.3);
 
 export const lawNamed = (name: unknown): Land | null => LANDS.find((law) => law === name) ?? null;
-
-/** What a land needs to be played: anything else in it is checked as any save is, when it is loaded. */
-const isLand = (part: unknown): part is WorldPart => { const p = part as Partial<WorldPart> | null; return !!p && typeof p === 'object' && Array.isArray(p.world_data?.blocks) && Array.isArray(p.chests) && typeof p.game_state === 'object' && p.game_state !== null; };
 
 /** The land of `home`'s own hills under `law`, that nobody has been to: its fire burns, and its nights are as dark as the hero is used to. */
 export function firstLand(home: Stored, law: Law): WorldPart {

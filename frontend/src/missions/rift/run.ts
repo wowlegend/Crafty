@@ -356,6 +356,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     /** On the island nothing else has the player, however near another mission's ground comes under it. */
     claims: () => upThere(me()),
     inside: upThere,
+    apart: () => ride !== null || upThere(me()), // what walks the land goes as the beam takes them, and not before their eyes up there
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
     ground: footY,
@@ -387,14 +388,14 @@ export function makeRift(deps: MissionDeps<GameState>) {
     swing(at: Vector3, dir: Vector3) {
       if (!upThere(at)) return false;
       const o = aimedAt(at, dir);
-      if (o) { take(o); return true; }
+      if (o && risen()) { take(o); return true; }
       return atHeart(at, dir) && request('missions.rift.wake');
     },
     bellAhead: (at: Vector3, dir: Vector3) => upThere(at) && (!!aimedAt(at, dir) || !record().run),
     use() {
       if (!upThere(me())) return false;
       const o = nearestStone();
-      if (o) { take(o); return true; }
+      if (o) { if (risen()) take(o); return true; }
       return !record().run && request('missions.rift.wake');
     },
     offer: () => (!upThere(me()) ? null : nearestStone() ? 'act.riftPower' : record().run ? null : 'act.rift'),
@@ -464,7 +465,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const b = boons();
       if (b && record().run?.phase === 'fight' && upThere(p)) powers.step(b, p);
       const seen = seenStone();
-      if (now() - offeredAt > RISEN_MS) for (const o of offers) {
+      if (risen()) for (const o of offers) {
         const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M && (o.taking > 0 || o === seen);
         o.taking = inIt ? Math.min(1, o.taking + stage.dt / TAKE_S) : Math.max(0, o.taking - stage.dt * 3);
         if (o.taking >= 1) { take(o); break; }
@@ -479,6 +480,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     },
   };
 
+  function risen() { return now() - offeredAt > RISEN_MS; }
   /** Whether a blow along `dir` meets the heart that waits to begin a run. */
   function atHeart(at: Xyz, dir: Xyz): boolean {
     const p = localOf(at), d = kit.localDir(dir), m = Math.hypot(p.x, p.z);

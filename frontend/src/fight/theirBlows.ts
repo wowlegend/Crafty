@@ -147,7 +147,7 @@ export class TheirBlows {
       hero.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
         if (e.great) answered(e, 'parry', worldNow()); else e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);
-        e.windupUntil = 0;
+        e.windupUntil = 0; e.parriedAt = worldNow();
         foes.spend(e, f);
       }
       g?.parried();

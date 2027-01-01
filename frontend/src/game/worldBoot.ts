@@ -20,9 +20,9 @@ import type { AddNotification, GameState, GameStore } from '../store/gameState.t
 import type { WorldEntry, WorldSave } from './worldSaves.ts';
 
 /** Where a tab is on its way to (writeBootNote); `left` when the page wrote it as it went (leaveTabNote), `noRoom` when others that
- *  came with that world did not fit, for the title to say; `law`: to a land of that world's own under a law (night/landVisit.ts); `on`: straight on into play,
+ *  came with that world did not fit, `noLand` when only lands of theirs did not, for the title to say; `law`: to a land of that world's own under a law (night/landVisit.ts); `on`: straight on into play,
  *  with no title before it. */
-export interface BootNote { world?: string; fresh?: boolean; left?: boolean; noRoom?: boolean; law?: string; on?: boolean }
+export interface BootNote { world?: string; fresh?: boolean; left?: boolean; noRoom?: boolean; noLand?: boolean; law?: string; on?: boolean }
 type Tab = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 interface Saves {
   listWorlds(): WorldEntry[];
@@ -65,7 +65,7 @@ export function bootNoteWaits(storage: Pick<Storage, 'getItem'> | null): boolean
  * Take the note: read it and remove it, whether or not it resolves, so a second load of the tab is a plain visit.
  * Returns what readBootNote does.
  */
-type Noted = { fresh?: true; world: string | null; noRoom?: true; law?: string; on?: true } | null;
+type Noted = { fresh?: true; world: string | null; noRoom?: true; noLand?: true; law?: string; on?: true } | null;
 export function takeBootNote(storage: Pick<Storage, 'getItem' | 'removeItem'>): Noted {
   const note = readBootNote(storage);
   try { storage.removeItem(BOOT_NOTE_KEY); } catch { return null; }
@@ -80,7 +80,7 @@ export function readBootNote(storage: Pick<Storage, 'getItem'> | null): Noted {
   if (!note || typeof note !== 'object') return null;
   const world = typeof note.world === 'string' && note.world ? note.world : null;
   if (note.fresh === true) return { fresh: true, world };
-  return world ? { world, ...(note.noRoom === true && { noRoom: true }), ...(typeof note.law === 'string' && { law: note.law }), ...(note.on === true && { on: true }) } : null;
+  return world ? { world, ...(note.noRoom === true && { noRoom: true }), ...(note.noLand === true && { noLand: true }), ...(typeof note.law === 'string' && { law: note.law }), ...(note.on === true && { on: true }) } : null;
 }
 
 /**
@@ -237,7 +237,7 @@ export function bootWorld({ store, session, saves }: { store: GameStore; session
     store.getState().startNewWorld(note.world);
     return { kind: 'fresh', id: note.world };
   }
-  if (note?.noRoom) store.setState({ titleNotice: 'menu.noRoom' });
+  if (note?.noRoom || note?.noLand) store.setState({ titleNotice: note.noRoom ? 'menu.noRoom' : 'menu.landsStay' });
   const noted = note && note.world ? notedWorld(saves, note.world) : null;
   const found = noted || latestOwnedWorld(saves);
   if (!found) return { kind: 'none' };

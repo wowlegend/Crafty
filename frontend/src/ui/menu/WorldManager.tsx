@@ -17,7 +17,7 @@ import { MenuPage, Heading } from './MenuPage.jsx';
 import { Button, Icon } from '../primitives/index.ts';
 import { BringWorlds, TakeWorld } from '../worlds/Carry.tsx';
 import { KeepHero } from '../worlds/KeepHero.tsx';
-import type { Landed } from '../../game/worldCode.ts';
+import { landsAllHere, type Landed } from '../../game/worldCode.ts';
 import { keepStorage } from '../../game/keepStorage.ts';
 import { byDock, onlyCopiesKeep, safariForgets } from '../keepWorlds.ts';
 
@@ -167,16 +167,16 @@ export const WorldManager = ({ onClose, onPlay, onOpenHomeScreen }: { onClose: (
   // The world in play is taken as it stands now, not as it was last saved.
   const take = (w: World) => {
     const s = useGameStore.getState();
-    if (w.playing && s.gameStarted && !s.saveActiveWorld(savePosition(s))) { say(false, useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed'); return; }
+    if ((w.playing || w.id === net.home?.()) && s.gameStarted && !s.saveActiveWorld(savePosition(s))) { say(false, useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed'); return; }
     setOpen({ id: w.id, doing: 'take' });
   };
 
   // Behind this page stands a title with no world to go on with: it opens again with the newest that came, and reads what was set
   // where they came from.
-  const landed = ({ ids, had, full }: Landed) => {
-    const { gameStarted, continueWorld, _sessionWorldId, bootHeld } = useGameStore.getState();
+  const landed = (came: Landed) => {
+    const { ids, had, full } = came, { gameStarted, continueWorld, _sessionWorldId, bootHeld } = useGameStore.getState();
     const world = had < ids.length && !gameStarted && !continueWorld && !_sessionWorldId && ids.find((id) => id !== bootHeld?.id);
-    if (world) goToWorld({ world, ...(full && { noRoom: true }) }, true);
+    if (world) goToWorld({ world, ...(full && { noRoom: true }), ...(!landsAllHere(came) && { noLand: true }) }, true);
     else setWorlds(readWorlds(playingId));
   };
 

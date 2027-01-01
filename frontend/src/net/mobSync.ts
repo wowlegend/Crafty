@@ -195,6 +195,8 @@ interface Known extends MobState {
   /** The stagger and the slow already told, so each is told once; and when it was last said to have turned on someone. */
   seenStagger?: number;
   seenSlow?: number;
+  /** Which parry of theirs was told. */
+  toldParry?: number;
   /** Where it was last thrown or drawn to with no blow, `on` when again and again; and when its runner was last told of such. */
   pull?: Flat & { on: boolean } | null;
   pulledAt?: number;
@@ -203,10 +205,10 @@ interface Known extends MobState {
 const isShove = (k: unknown): k is [number, number] => Array.isArray(k) && k.length === 2 && k.every(isNumber);
 const isSlow = (l: unknown): l is [number, number] => isShove(l) && l[0] >= 0 && l[0] <= 1 && l[1] > 0 && l[1] < 20000;
 /** A blow as it arrived, each part held to what one can be. */
-const readHit = ({ id, d, y, o, q, a, k, g, s, w, l, h, n }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
+const readHit = ({ id, d, y, o, q, a, k, g, s, w, l, h, n, p }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
   id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: DAMAGE_KINDS.find((kind) => kind === y) ?? 'physical', o: o === true, q: q === true, a: a === true,
   k: isShove(k) ? k : null, g: isShove(g) ? g : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
-  h: typeof h === 'boolean' ? h : undefined, n: n === true || undefined,
+  h: typeof h === 'boolean' ? h : undefined, n: n === true || undefined, p: p === true || undefined,
 } : null);
 
 const orLeft = (v: unknown) => (isNumber(v) ? v : undefined);
@@ -609,6 +611,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (s > 0 && e.great) holdGreat(e, now + Math.min(s, BALANCE.opensMs)); else if (s > 0) e.staggerUntil = Math.max(e.staggerUntil || 0, now + s);
       if (blow.w && !e.great) e.windupUntil = 0;
       if (blow.a) e.isAggro = true;
+      if (blow.p) e.parriedAt = now;
       if (l) {
         e.spellSlowMult = l[0];
         e.spellSlowUntil = worldNow() + l[1];
@@ -754,7 +757,9 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     if (s) r.seenStagger = staggerUntil;
     const a = e.isAggro && !(r.flags & M.aggro) && now - (r.roused ?? -Infinity) > 500;
     if (a) r.roused = now;
-    return { s, w: s > 0, l, a };
+    const p = (e.parriedAt ?? 0) > Math.max(r.toldParry ?? 0, now - 1000) || undefined; // not one of before it was handed over
+    if (p) r.toldParry = e.parriedAt!;
+    return { s, w: s > 0, l, a, p };
   }
 
   /** What moves it with no blow, a hole that draws it in or a gust: the first of it at once, and what draws at it in every frame in words that
@@ -870,7 +875,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
         const e = drawn(r);
         if (!e) continue;
         const mark = untold(r, e, now), g = pulled(r, e, wall);
-        if (mark.s || mark.l || mark.a || g) tellBlow(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, g, ...mark });
+        if (mark.s || mark.l || mark.a || mark.p || g) tellBlow(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, g, ...mark });
       }
       if (saved.length && wall - savedAt >= TOGETHER_MS) tellSaved(wall);
       show();

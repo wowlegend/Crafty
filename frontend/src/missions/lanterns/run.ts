@@ -25,10 +25,11 @@ import { useCratesWon } from '../../store/crateWon.ts';
 import { RELIC_MAX_TIER, RELIC_PLACES, relicPlaces, type RelicName } from '../../game/relics.ts';
 import { t as say, type Line } from '../../i18n/i18n.ts';
 import { me, players } from '../../net/players.ts';
+import { whileAway } from '../../net/heartbeat.ts';
 import { act as request, inSession, leadsWorld, onAct } from '../../net/role.ts';
 import { BODIES, strengthOf as lordStrength } from '../../night/lords/rules.ts';
 import { aloft } from '../../night/lords/fight.ts';
-import { metAs } from '../../night/might.ts';
+import { leastHealth, metAs } from '../../night/might.ts';
 import { dismount, riding } from '../../pets/ride.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { leaveTravel } from '../../travel/travel.ts';
@@ -117,6 +118,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   const inside = () => players().filter((p) => p.alive && !p.away && upThere(p));
   /** Whoever is on the island, in its own frame. */
   const aloftNow = () => inside().map((p) => { const l = localOf(p)!; return { ...l, id: p.id as number, self: p.id === me().id }; });
+  const frail = () => leastHealth(getState(), inside());
   const mine = () => kit.mine() as Mob[];
   const walking = () => !!part && !part.over && !!record().run;
   /** The lantern at the edge of the village, over the ground that is there. */
@@ -127,7 +129,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   const setPowers = () => setState({ riftPowers: part && !part.over ? lawful(lawsOf(part.day), powersOf(part.boons), record().run?.phase === 'trial') : null });
   const laws = makeLawsHere({
     now, getState, foes: mine, sound,
-    feet: () => inside().map((p) => ({ x: p.x, y: p.y - FEET_M, z: p.z })),
+    feet: () => inside().map((p) => ({ x: p.x, y: p.y - FEET_M, z: p.z })), health: frail,
     ground: (p) => { const h = here(), l = localOf(p); return !!h && !!l && groundAt(h.isle, l.x, l.z) !== null; },
     rises: (e, p, health) => { const h = here(); return h && world(h.run).raise(e.type, p, health); },
   });
@@ -312,7 +314,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     const mid = hereOf(run), isle = isleOf(run), at = run.at, ruled = foesUnder(lawsOf(run.day)), deep = depthOf(getState().dark);
     return {
       isle, at, legs: legsOf(run.day), many: ruled.many, day: run.day, now, getState,
-      players: aloftNow,
+      players: aloftNow, health: frail,
       spot: (p: { x: number; z: number }, h = 0) => onIsle(mid, isle, p, h),
       local: (p: Point) => localOf(p)!,
       up: mine,
@@ -376,6 +378,9 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     if (mine().length) kit.sweep(() => true);
     if (run.phase === 'gift') { trial = null; told.say(null); giftAt ||= t; if (all.length && (t - giftAt > CHOOSE_MOST_MS || all.every((p) => ready.has(p.id) || !joined.has(p.id)))) { if (!endedAt) endedAt = t; else if (t - endedAt > 900) { endedAt = 0; ask('open', run.at); } } return; }
   }
+  /** What of a trial goes on between two looks: every frame, and out of sight, where there is none, by the page's own beat. A friend may be up there. */
+  function goesOn(dt: number) { if (here()?.run.phase !== 'trial') return; trial?.frame?.(dt); laws.land(); laws.hurt(under()); }
+  whileAway.add((dt) => goesOn(Math.min(dt, 0.25)));
   /** Who is over nothing falls, and whoever threw them there has the kill. A great one climbs back up; and what is left from an island before is gone. */
   function dropThrown() {
     const h = here();
@@ -424,6 +429,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   };
   /** The power's stone they look at, from as far off as its words are read: the one that the key takes. */
   const looked = () => { const e = offers.length ? getState().gameCamera?.matrixWorld.elements : null; return e ? aimed(offers, me(), { x: -e[8]!, y: 0, z: -e[10]! }, 9) : null; };
+  const risen = () => now() - offeredAt > RISEN_MS;
   const go = (w: Way) => { if (w.home) { const at = post(); if (at) board({ ...at, z: at.z + 2 }, 'home'); } else if (ways.includes(w)) request('missions.lanterns.go', { side: w.side }); };
   /** The small lantern by the landing place that leads back to the village, on every island and at any time. */
   const back = (): Way | null => { const h = here(); return h && h.run.phase !== 'home' ? { ...onIsle(h.mid, h.isle, { x: -4, z: LANDS_AT.z + 2 }), side: 0, isle: null, home: true } : null; };
@@ -487,7 +493,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     sheds: (x: number, y: number, z: number) => { const h = here(); if (!h) return false; const l = kit.local(x + 0.5, y, z + 0.5); return Math.hypot(l.x - h.mid.x, l.z - h.mid.z) < REACH_M + 4 && Math.abs(l.h - h.mid.h) < 30 && 'road-sheds'; },
     swing(at: Vector3, dir: Vector3) {
       const o = aimed(offers, at, dir, STONE_REACH_M);
-      if (o && now() - offeredAt > RISEN_MS) { take(o); return true; }
+      if (o && risen()) { take(o); return true; }
       if (upThere(at) && shown()?.struck?.(localOf(at)!, kit.localDir(dir))) return true;
       const w = aimed(ways, at, dir, STONE_REACH_M);
       if (w) { go(w); return true; }
@@ -498,13 +504,13 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       if (ride) return false;
       if (atPost()) return request('missions.lanterns.wake');
       const o = looked() ?? nearest(offers, STONE_REACH_M + 1);
-      if (o) { take(o); return true; }
+      if (o) { if (risen()) take(o); return true; }
       const w = nearest(ways, 4);
       if (w) { go(w); return true; }
-      if (upThere(me()) && shown()?.used?.(localOf(me())!)) return true; // before the lantern home: a star that is there is struck, wherever they stand
-      const b = back();
-      if (b && nearest([b], 2.6)) { go(b); return true; }
-      return upThere(me()) && !!shown()?.king; // between two stars there is nobody else to talk to either
+      const at = upThere(me()) ? localOf(me()) : null, b = back();
+      // By the lantern home the key does what the button says there (offer): a star still far off is no reason to stay.
+      if (b && nearest([b], 2.6) && !(at && shown()?.usable?.(at))) { go(b); return true; }
+      return !!at && (!!shown()?.used?.(at) || !!shown()?.king); // between two stars there is nobody else to talk to either
     },
     offer(): Line | null {
       if (ride) return null;
@@ -565,8 +571,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       islebackDark.share += ((h ? 0 : 1) - islebackDark.share) * Math.min(1, stage.dt * 1.5);
       if (!h) return;
       dropThrown();
-      shown()?.frame?.(stage.dt); // a friend's page too: what the leader told it is heard and flies on there
-      if (leadsWorld() && h.run.phase === 'trial') { laws.land(); laws.hurt(under()); }
+      if (leadsWorld()) goesOn(stage.dt); else shown()?.frame?.(stage.dt); // what the leader told a friend's page is heard and flies on there
       if (ride || !part) return;
       const l = localOf(p)!;
       // Off its edge: the wind has them, and sets them down again. Once all is lit it lets them fly home, and whoever's road is over is home already. Nor is anybody off the next

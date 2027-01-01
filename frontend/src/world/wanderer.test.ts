@@ -5,6 +5,7 @@ import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { seedClimate, surfaceBlockAt } from './climate.ts';
 import { LIMBS, REST, RESTS, ROUND, SIZE, WALKS, STRIDE, SWINGS, gaitAt, layWalk, newGait, printOf, type Walk } from './wanderer.ts';
+import { standsUnder } from './wandererWalk.job.ts';
 
 const ground = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5;
 let walk: Walk;
@@ -55,5 +56,18 @@ describe('the Wanderer', () => {
     expect(beds.size).toBe(RESTS);
     expect(long).toBeGreaterThan(RESTS * REST * 0.7);
     for (const { y } of walk.rests) expect(y).toBeGreaterThan(SEA_LEVEL);
+  });
+  it('lies on no ruin and no mission\'s door', () => {
+    const under = (w: Walk, rest: number) => {
+      const m = w.rests[rest]!.at * 4, [x, z, way] = [w.path[m]!, w.path[m + 1]!, w.path[m + 2]!]; let n = 0;
+      for (let f = -36; f <= 50; f += 4) for (let l = -26; l <= 26; l += 4) n += Number(standsUnder(x + Math.sin(way) * f + Math.cos(way) * l, z + Math.cos(way) * f - Math.sin(way) * l));
+      return n;
+    };
+    for (const [seed, rest] of [[871103, 0], [839427, 1]] as const) { // over the Mirror Shrine's door, and over a ruin
+      seedClimate(seed);
+      expect(under(layWalk(ground), rest), 'by the gentlest ground alone').toBeGreaterThan(20);
+      expect(under(layWalk(ground, standsUnder), rest)).toBe(0);
+    }
+    seedClimate(20261231);
   });
 });

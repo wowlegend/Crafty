@@ -7,8 +7,10 @@ import { useFrame } from '@react-three/fiber';
 import type { Mob } from '../../ecs/entity.ts';
 import { useHeldModel } from '../../render/playerRender.tsx';
 import { PooledLight } from '../../render/lightPool.jsx';
+import { tossHeight } from '../../game/mobSlide.ts';
 import { realDelta, worldDelta, worldNow } from '../../game/worldClock.ts';
 import { castOf, LIGHT } from '../../powers/elements.ts';
+import { rankStature } from '../eliteLook.ts';
 import { lampsUp, lordsUp, naturesOf, thrown } from './fight.ts';
 import { carve, ease, earth, faces, gearUrl, jar, lanterns, mirror, moreUrl, prize, spare, stoneFace, uncarve, type Carved, type Told, type Worn } from './carved.ts';
 import { flameSheets, glowOf, haloPicture, tetherLight } from './looks.ts';
@@ -75,25 +77,27 @@ const MAKE: Readonly<Partial<Record<Nature, (c: Carved) => Worn>>> = { mirrored:
 
 /** From a body's own point down to its foot, less the crest it wears, which `bodyTop` counts (render/CharacterBody.tsx). */
 const CROWN_M = 0.5 - 0.35;
+/** How large it is drawn, against its kind: a red moon's lord larger than it says. */
+const sizeOf = (e: Mob) => (Number(e.missionSize) || 1) * rankStature(e.elite).scale;
 /** One lord's, or one half's. */
 export function Gear({ e }: { e: Mob }) {
   const root = useRef<THREE.Group>(null), at = useRef({ x: e.position.x, y: e.position.y, z: e.position.z, size: 0.4, turn: e.rotation });
-  const told = useMemo((): Told => ({ e, size: 1, tall: 1, wide: 1, front: 1, now: 0, dt: 0, camera: new THREE.Camera() }), [e]);
+  const told = useMemo((): Told => ({ e, size: 1, tall: 1, wide: 1, front: 1, lift: 0, now: 0, dt: 0, camera: new THREE.Camera() }), [e]);
   const natures = naturesOf(e), model = useHeldModel(gearUrl)?.gltf, more = useHeldModel(moreUrl)?.gltf;
   const carved = useMemo(() => (model && more ? carve(model, more) : null), [model, more]), worn = useMemo(() => (carved ? natures.map((n) => MAKE[n]?.(carved)).filter((w) => w !== undefined) : []), [natures, carved]);
   useEffect(() => () => { if (carved) uncarve(carved); }, [carved]);
   useEffect(() => () => { for (const w of worn) w.dispose(); }, [worn]);
   useFrame(({ camera }, frameDelta) => {
-    const g = root.current, a = at.current, dt = worldDelta(frameDelta), delta = realDelta(frameDelta), p = e.position;
+    const g = root.current, a = at.current, dt = worldDelta(frameDelta), delta = realDelta(frameDelta), p = e.position, now = worldNow(), lift = tossHeight(e, now);
     if (!g) return;
     // As the body itself is drawn (render/MobModel.tsx): eased to where its mind has it.
     const k = Math.hypot(p.x - a.x, p.z - a.z) > 8 ? 1 : 1 - Math.exp(-delta * (e.rushing ? 24 : 11));
     a.x = ease(a.x, p.x, k); a.y = ease(a.y, p.y, k); a.z = ease(a.z, p.z, k);
     a.turn += Math.atan2(Math.sin(e.rotation - a.turn), Math.cos(e.rotation - a.turn)) * k;
-    a.size = ease(a.size, e.dyingUntil ? 0.02 : Number(e.missionSize) || 1, 1 - Math.exp(-delta * (e.dyingUntil ? 3 : 6)));
-    g.position.set(a.x, a.y - 0.5, a.z); g.rotation.y = a.turn;
+    a.size = ease(a.size, e.dyingUntil ? 0.02 : sizeOf(e), 1 - Math.exp(-delta * (e.dyingUntil ? 3 : 6)));
+    g.position.set(a.x, a.y - 0.5 + lift, a.z); g.rotation.y = a.turn;
     const tall = Math.max(1.3, ((e.bodyTop ?? 1.6) + CROWN_M) * a.size), [w, d] = LOOKS[e.type] ?? [1, 1], wide = Math.max(0.8, ((w + d) / 4 + 0.32) * a.size);
-    told.size = a.size; told.tall = tall; told.wide = wide; told.front = Math.max(0.8, (d / 2 + 0.55) * a.size); told.now = worldNow(); told.dt = dt; told.camera = camera;
+    told.size = a.size; told.tall = tall; told.wide = wide; told.front = Math.max(0.8, (d / 2 + 0.55) * a.size); told.lift = lift; told.now = now; told.dt = dt; told.camera = camera;
     for (const o of worn) o.step(told);
   });
   const first = natures[0];
@@ -136,8 +140,7 @@ export function Lamps({ of }: { of?: readonly Mob[] }) {
       for (const cage of cages) cage.setMatrixAt(i, _m);
       parts.flame.setMatrixAt(i, _m.compose(_a, _q.setFromAxisAngle(UP, Math.atan2(camera.position.x - _a.x, camera.position.z - _a.z)), _s.set(1.0 * struck, 1.75 * struck, 1)));
       if (lord) {
-        const size = Number(lord.missionSize) || 1;
-        _b.set(lord.position.x, lord.position.y + 0.6 * size, lord.position.z).sub(_a);
+        _b.set(lord.position.x, lord.position.y + 0.6 * sizeOf(lord) + tossHeight(lord, now), lord.position.z).sub(_a);
         const far = _b.length();
         _p.copy(_a).addScaledVector(_b, 0.5);
         parts.beam.setMatrixAt(i, _m.compose(_p, _q.setFromUnitVectors(UP, _b.divideScalar(far || 1)), _s.set(0.045, far, 0.045)));

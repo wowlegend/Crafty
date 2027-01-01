@@ -20,6 +20,8 @@ export interface IsleWorld {
   now(): number;
   getState(): GameState;
   players(): (Local & { self: boolean; id: number })[];
+  /** What a share of all the health there is is taken of: the frailest one's there. */
+  health(): number;
   /** A place of the island's own, over its ground, in the world; and back. */
   spot(p: { x: number; z: number }, h?: number): Point;
   local(p: Point): Local;

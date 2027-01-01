@@ -231,7 +231,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     });
     // The chunks that stand, drawn, solid and answering for their floor (world/land.ts). Which are asked for, in what order,
     // and when each lands is the streamer's (world/chunkStreamer.ts).
-    const land = React.useMemo(() => createLand({ world, rapier, material: landMaterial(), placedCells, ground, radius: viewRadius(), from: { cx: chunkOf(camera.position.x), cz: chunkOf(camera.position.z) } }), [world, rapier, placedCells, ground]); // eslint-disable-line react-hooks/exhaustive-deps
+    const land = React.useMemo(() => createLand({ world, rapier, material: landMaterial(), placedCells, ground, radius: viewRadius(), touch: useGameStore.getState().renderDistancePin !== null, from: { cx: chunkOf(camera.position.x), cz: chunkOf(camera.position.z) } }), [world, rapier, placedCells, ground]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         let wiped = false;
         const leave = terrain.show({

@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { story } from '../../game/road.ts';
+import { savePosition } from '../../game/saveSchema.ts';
+import { company } from '../../net/company.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { LANDS } from '../../world/law.ts';
 import { LAW_POST, makeLawLantern, RIDE_MS } from './lawLantern.ts';
 
-const went = vi.hoisted(() => ({ to: [] as unknown[], says: null as string | null, room: true, friends: false, at: { x: 0, y: 11, z: 0 } }));
-vi.mock('../../game/worldSwitch.ts', () => ({ goToWorld: (note: unknown) => { went.to.push(note); return went.says; } }));
+const went = vi.hoisted(() => ({ to: [] as unknown[], says: null as string | null, room: true, friends: false, at: { x: 0, y: 11, z: 0 }, saves() {} }));
+vi.mock('../../game/worldSwitch.ts', () => ({ goToWorld: (note: unknown) => { went.to.push(note); went.saves(); return went.says; } }));
 vi.mock('../../night/landVisit.ts', () => ({ roomFor: () => went.room }));
 vi.mock('../../net/players.ts', () => ({ me: () => went.at }));
 vi.mock('../../net/role.ts', () => ({ inSession: () => went.friends, net: { home: () => 'home' } }));
@@ -24,7 +26,7 @@ beforeEach(() => {
   now = 0; Object.assign(went, { to: [], says: null, room: true, friends: false, at: { x: LAW_POST.x, y: 11, z: LAW_POST.z + 1 } });
   s = { _sessionWorldId: 'home', questSpine: { index: 3 }, isAlive: true, travelGear: {}, coins: 0, level: 5, runeBook: { runes: {}, owed: [] }, worldSeed: 5, getMobFloor: () => 10, addNotification: vi.fn(), playSpatialSound() {}, grantXP() {}, addCoins(n: number) { s.coins = Number(s.coins) + n; } };
 });
-afterEach(() => { story.away = null; story.flown = false; });
+afterEach(() => { story.away = null; story.flown = false; company.role = 'solo'; up.now = true; went.saves = () => {}; });
 
 describe('the pale lantern', () => {
   it('goes once, however long the page takes to go', () => {
@@ -32,6 +34,36 @@ describe('the pale lantern', () => {
     expect([l.offer(), l.use()]).toEqual([`act.law.${law}`, true]);
     flies(l, RIDE_MS + 5000);
     expect(went.to).toEqual([{ world: 'home', on: true, law }]);
+  });
+  it('has the save say that they stand at its foot, wherever they took its handle, so that they come home under it', () => {
+    const body = { translation: () => went.at, setTranslation: vi.fn() };
+    for (const dz of [-2, 0, 2]) {
+      let saved = { x: 0, y: 0, z: 0 };
+      went.at = { x: LAW_POST.x, y: 11.5, z: LAW_POST.z + dz }; went.saves = () => { saved = savePosition(s as never); };
+      Object.assign(s, { playerRigidBodyRef: { current: body }, resumeSpawn: null }); story.flown = false;
+      const l = lantern(); l.use();
+      for (let f = 1; f < 400; f++) { now += 1000 / 60; const v = l.carry(went.at)!; went.at = { x: went.at.x, y: went.at.y + v.y / 60, z: went.at.z + v.z / 60 }; if (f % 15 === 0) l.tick(); }
+      expect([saved.y < 13, Math.hypot(saved.x - LAW_POST.x, saved.z - LAW_POST.z) < 3]).toEqual([true, true]);
+      went.at = { ...saved }; story.flown = true; Object.assign(s, { resumeSpawn: null, isSpawnChunkLoaded: true, gameStarted: true });
+      const home = lantern(); home.frame();
+      expect(home.ride()?.up).toBe(false);
+    }
+  });
+  it('lets down whoever the browser asked whether to leave, and who stayed', () => {
+    const l = lantern();
+    l.use(); flies(l, RIDE_MS + 3000); expect([l.ride()?.up, l.closed()]).toEqual([true, 1]);
+    flies(l, 9000); expect([went.to.length, !!l.ride()?.up, l.closed()]).toEqual([1, false, 0]);
+  });
+  it('closes no light over the menu of whoever pauses on the way up', () => {
+    const l = lantern();
+    l.use(); flies(l, RIDE_MS - 250); expect(l.closed()).toBeGreaterThan(0.5);
+    up.now = false; expect(l.closed()).toBe(0);
+  });
+  it('flies nobody out of a world whose door stands open to friends, and says why', () => {
+    company.role = 'host';
+    const l = lantern();
+    expect([!!l.offer(), l.use(), l.ride()]).toEqual([true, true, null]);
+    expect((s.addNotification as ReturnType<typeof vi.fn>).mock.lastCall?.[0]).toBe('lawland.door');
   });
   it('is turned by a blow to each land in its turn, and shows one they have not seen first', () => {
     const l = lantern(), first = l.next(), saw = LANDS.map(() => { const n = l.next(); l.swing({ x: LAW_POST.x, y: 11, z: LAW_POST.z + 1.5 }, { x: 0, y: 0, z: -1 }); return n; });

@@ -341,7 +341,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     hero.handsFull = style !== 'sword' || HANDS.test(doing) || travelPose.mode === 'glide' || fishPose.rod > 0;
     hero.guards = me.guard.up && !faces;
     stepLoose(hero, own_dt);
-    for (const r of [whole, arms]) lightHero(r.current!.material);
+    for (const r of [whole, arms]) lightHero(r.current!.material, true);
 
     holdsBack(fx, me, hero.fistR, now, bladeBurns(), !outside, size);
     // A blow on its way glints on the hand that will land it.

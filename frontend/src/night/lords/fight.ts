@@ -58,6 +58,8 @@ const STEAL = Object.freeze({ after: 4, everyMs: 2700, holdMs: 26000 });
 /** So long in all a lord may be held still by blows, ice and holes, and then so long by none of them: a hero of twenty powers stood one still for a whole fight, and it
  *  struck once. What its own trick does to it holds it all the same (reel). */
 export const HELD = Object.freeze({ mostMs: 1700, freeMs: 3400 });
+/** So long after a parry it is still what brings its guard down. */
+const TURNED_MS = 1100;
 const RISE = Object.freeze({ liesMs: 2500, share: 0.45, lightM: 11 });
 
 /** What the body's own browser remembers of it. */
@@ -241,7 +243,8 @@ const inTheLight = (e: Mob) => litLights(useGameStore.getState()).some((l) => l.
 /** Twenty times a second on the browser that runs it. */
 function step(e: Mob, o: Own, now: number, dt: number) {
   holds(e, o, now, dt);
-  const natures = naturesOf(e), has = (n: Nature) => natures.includes(n), reeling = (e.staggerUntil ?? 0) > now;
+  const natures = naturesOf(e), has = (n: Nature) => natures.includes(n);
+  let reeling = (e.staggerUntil ?? 0) > now;
   if (e.missionGone === 'down') {
     if (now < o.riseAt) return;
     e.missionGone = ''; e.missionSleeps = false;
@@ -257,8 +260,8 @@ function step(e: Mob, o: Own, now: number, dt: number) {
   o.angry = angry;
   if (angry && !e.act && (e.readyAt ?? 0) > now + ANGRY.breathMs) e.readyAt = now + ANGRY.breathMs;
   if (e.missionOpen && now > o.openUntil) { e.missionOpen = false; sound('rune', chest(e), 0.7); }
-  // Whatever makes it reel, a parry or its poise, brings its guard down with it.
-  if (reeling && now > o.readyFrom && !e.missionOpen && (has('mirrored') || has('stone')) && (e.staggerUntil ?? 0) - now > 600) opens(e, o, now);
+  // Whatever makes it reel brings its guard down with it, and a parry does also while nothing holds it: that is an answer, and not one more blow of a storm.
+  if (now > o.readyFrom && !e.missionOpen && (has('mirrored') || has('stone')) && ((e.staggerUntil ?? 0) - now > 600 || now - (e.parriedAt ?? -Infinity) < TURNED_MS)) { opens(e, o, now); reeling = true; }
   if (e.missionBrittle && now > o.brittleUntil) e.missionBrittle = false;
   o.chill = Math.max(0, o.chill - dt * 0.06);
   if (has('tethered')) {

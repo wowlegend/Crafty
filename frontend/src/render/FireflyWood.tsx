@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { Object3D } from 'three';
 import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { worldDelta } from '../game/worldClock.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { shown } from '../utils/turns.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
@@ -33,7 +34,7 @@ function makeWood(side: number, each: number, lights: boolean) {
     /** One frame of `delta` seconds. While the game stands still every square is looked at in one. */
     step(delta: number) {
       const st = useGameStore.getState(), p = st.playerPosition, sky = skyFrameRef.current, here = getClimateSeed();
-      const wet = Math.max(skyWeather.rain, skyWeather.snow, skyWeather.storm), there = p && !st.missionHere && !st.submerged ? sky.motes * (1 - sky.blood) * Math.max(0, 1 - wet * 2.5) * (1 - inTheDark()) : 0;
+      const wet = Math.max(skyWeather.rain, skyWeather.snow, skyWeather.storm), there = p && !GameMethods.mission?.apart() && !st.submerged ? sky.motes * (1 - sky.blood) * Math.max(0, 1 - wet * 2.5) * (1 - inTheDark()) : 0;
       look.bright.value = there * 1.5; look.mesh.visible = there > 0.01;
       glow.intensity = 0;
       if (!p || there <= 0.01) return;

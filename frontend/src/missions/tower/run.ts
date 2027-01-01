@@ -447,6 +447,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     turnedAt: () => turnedAt, sandMs, struck: () => struck,
     rematch,
     middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
+    apart: () => near(me(), REACH_M) && roomAt(mine().at) !== null,
     goal(): Line | null {
       const r = record(), m = near(me(), REACH_M) ? mine() : null, room = m && roomAt(m.at);
       if (m && chestNear(m)) return 'mission.open';

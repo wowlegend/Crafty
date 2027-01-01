@@ -6,7 +6,8 @@ import type { Rarity } from '../game/weapons.ts';
 import * as THREE from 'three';
 import type { CrateMade, DropStep, LootDrop } from '../ecs/entity.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
-import { ecs } from '../ecs/world.ts';
+import { feetUnderEye } from '../combat/blowPath.ts';
+import { cratesQuery, ecs } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { earthAt } from '../fight/earth.ts';
 import { CRATE } from '../game/crates.ts';
@@ -15,7 +16,8 @@ import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.js';
 import { nextSpawnId } from '../systems/_npcShared.js';
 import { spillPurse } from '../drops/spill.ts';
 import { hunted, layCrates, stepBroken, tellCrate } from './crateBreak.ts';
-import { EAGER, stepHops } from './crateHops.ts';
+import { EAGER, ROOM_M, STANDS_M, stepHops } from './crateHops.ts';
+import { players } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { thunders } from '../render/skyWeather.ts';
 import { isBiter, stepBites } from './crateBites.ts';
@@ -46,6 +48,12 @@ function outOfTheHouse(p: Point, floor: (x: number, z: number) => number | null,
   }
 }
 
+const near = (a: Point, x: number, z: number, y: number, within: number) => Math.abs(a.y - y) < 1.5 && Math.hypot(a.x - x, a.z - z) < within;
+/** Whether a chest other than `crate`, a friend's too, lies at (x, y, z) or is on its way there. */
+const chestAt = (crate: LootDrop, x: number, z: number, y: number) => cratesQuery.entities.some((c) => c !== crate && near(c.hop?.to ?? c.position, x, z, y, ROOM_M));
+const _feet = { x: 0, y: 0, z: 0 }, _stands = { x: 0, y: 0, z: 0 };
+const playerAt = (x: number, z: number, y: number) => players().some((p) => { _stands.x = p.x; _stands.y = feetUnderEye(p.y); _stands.z = p.z; return p.alive && near(_stands, x, z, y, STANDS_M); });
+
 /**
  * One step of a crate, its position its foot: out, down, landed once (`landed: true` in that step's answer, `landedAt` its
  * age then), then waiting. Left far behind or too long it is banked like any pickup, so none is ever lost.
@@ -72,7 +80,8 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
   const pp = ctx.playerPos;
   if (crate.bites) stepBites(crate, delta, pp, (x, z) => { const y = floor(x, z); return y !== null && Math.abs(y - p.y) < 0.7 && !walled(x, z); });
   else if (!crate.strike) {
-    const did = stepHops(crate, delta, pp, before(pp), { floor: (x, z, y) => { const g = ctx.groundYAt(x, z, y); return g !== null && Number.isFinite(g) ? g : null; }, walled: (x, z, y) => !!ctx.wallAt?.(x, z, y) }, () => Math.abs(pp.y - 1 - p.y) < EAGER.downM && !hunted());
+    _feet.x = pp.x; _feet.y = feetUnderEye(pp.y); _feet.z = pp.z;
+    const did = stepHops(crate, delta, _feet, before(pp), { chest: (x, z, y) => chestAt(crate, x, z, y), stood: playerAt, floor: (x, z, y) => { const g = ctx.groundYAt(x, z, y); return g !== null && Number.isFinite(g) ? g : null; }, walled: (x, z, y) => !!ctx.wallAt?.(x, z, y) }, () => Math.abs(pp.y - 1 - p.y) < EAGER.downM && !hunted());
     if (did === 'lands') useGameStore.getState().playSpatialSound?.('crateThud', [p.x, p.y, p.z], 1.7, 16);
     if (did) return { collected: false };
   }
@@ -125,11 +134,11 @@ export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0, made:
   });
   useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
 }
-/** The bag's own come down before the player, their locks to them, to be broken open: how many did (crateBreak.ts). */
+/** The bag's own come down before the player, their locks to them, to be broken open, and stay where they were laid: how many did (crateBreak.ts). */
 export const layOut = () => layCrates(({ x, y, z }, wait, away) => {
   ecs.add({
     id: nextSpawnId(), isLootDrop: true, crate: true, made: isBiter(Math.random()) ? 'bite' : 'oak', item: CRATE, xp: 0, step: stepCrate, landed, taken,
-    position: new THREE.Vector3(x, y + 1.5, z), velocity: new THREE.Vector3(0, -1, 0), spin: away + DROP_POP() * 0.5 - 0.25, age: -wait,
+    position: new THREE.Vector3(x, y + 1.5, z), velocity: new THREE.Vector3(0, -1, 0), spin: away + DROP_POP() * 0.5 - 0.25, age: -wait, hoppedAt: Infinity,
   });
   useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
 });
