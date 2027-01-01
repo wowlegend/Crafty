@@ -1,0 +1,43 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.148,
+   "real": 15.485300000000047,
+   "did": {
+    "steps": 156,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 15 s for crate-card on the screen | {\"at\":[-13.7,52.2,37.6],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":62,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 49.566,
+   "real": 68.08709999999986,
+   "did": {
+    "steps": 1502,
+    "swings": 29,
+    "casts": 15,
+    "dodges": 6,
+    "roars": 2,
+    "jumps": 2,
+    "metres": 217
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/first-fight-keys.jpg"
+  }
+ ],
+ "turned": []
+}

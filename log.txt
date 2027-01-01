@@ -1,0 +1,8 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":4,"storage":"2048 MB","worker":true,"sound":48000,"clock":0.3,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+ok   title (5 s played in 15 s) {} {"steps":156,"films":1}
+  ... first fight, 45 s: 876 steps, {"at":[-0.4,52.1,11.4],"health":"210/210","alive":true,"level":3,"coins":47,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["zombie 19.2 m"],"panel":[]}
+STOP first fight (50 s played in 68 s) {} {"steps":1502,"swings":29,"casts":15,"dodges":6,"roars":2,"jumps":2,"metres":217}
+::error title=The robot stopped at "first fight" (keys)::waited 15 s for crate-card on the screen | {"at":[-13.7,52.2,37.6],"health":"210/210","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 1): 1 of 5 legs, 1 min of play in 1.4 min; stopped at "first fight"
