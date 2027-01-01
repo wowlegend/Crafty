@@ -436,6 +436,6 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'credits.font_puhuiti': '阿里巴巴普惠体 / Alibaba PuHuiTi 3.0',
   'credits.license_free_commercial': '免费商用',
   'credits.sounds_heading': '音效',
-  'credits.sounds_note': '音效由 Leon Lin 的 earshot、公有领域录音和 Sony AI 的 Woosh 生成的声音混制；音乐由 ACE-Step 与 ElevenLabs 生成。',
+  'credits.sounds_note': '音效由 Leon Lin 的 earshot 与公有领域录音混制；音乐由 ACE-Step 与 ElevenLabs 生成。',
   'credits.built_with': '基于 React 与 Three.js 构建。',
 };

@@ -91,24 +91,26 @@ export const looks: Looks = {
     const side = normalize(cross(vec3(0, 1, 0), vec3(to.x, 0.0001, to.z)));
     const world = at.xyz.add(side.mul(q.x.mul(look.x))).add(vec3(0, q.y.add(0.5).mul(look.y), 0)).add(side.mul(look.w.mul(q.y.add(0.5))));
     const clip = cameraProjectionMatrix.mul(view(world));
-    const vLook = varying(look, 'vLook'), vTint = varying(tint, 'vTint'), vSeed = varying(at.w, 'vSeed');
+    // Between the eye and the hero one would be a wall: it thins out as the eye comes to it.
+    const vLook = varying(vec3(look.x, look.y, look.z.mul(smoothstep(0.9, 3, length(to)))), 'vLook'), vTint = varying(tint, 'vTint'), vSeed = varying(at.w, 'vSeed');
     const colour = Fn(() => {
       const p = uv(), t = uTime.add(vSeed.mul(37));
       const y = p.y, x = p.x.sub(0.5).mul(2);
-      const n = fbm(vec2(x.mul(1.7).add(vSeed.mul(17)), y.mul(1.9).sub(t.mul(1.9))));
-      const n2 = fbm(vec2(x.mul(3.6).sub(vSeed.mul(9)), y.mul(3.4).sub(t.mul(3.1))));
-      // A tongue: wide at the foot, licking from side to side the higher it goes, torn at its top.
-      const bend = n.sub(0.5).mul(y.mul(1.5).add(0.15));
-      const wide = pow(float(1).sub(y).max(0), 0.75).mul(0.86).mul(smoothstep(0, 0.16, y).mul(0.35).add(0.65));
-      const body = float(1).sub(abs(x.add(bend)).div(max(wide, 0.02)));
-      const torn = body.add(n2.sub(0.55).mul(0.9)).sub(y.mul(0.55));
-      const a = smoothstep(0, 0.34, torn).mul(smoothstep(0, 0.06, y)).mul(smoothstep(1, 0.72, y)).mul(vLook.z);
-      const heat = clamp(torn.mul(1.35).sub(y.mul(0.35)), 0, 1);
+      // A great one is not a small one seen near: it has more tongues in it, and they climb slower for its height.
+      const k = clamp(vLook.y, 0.5, 2.6).sqrt(), wide = vLook.x.div(vLook.y).mul(k);
+      const n = fbm(vec2(x.mul(0.9).mul(wide).add(vSeed.mul(17)), y.mul(1.5).mul(k).sub(t.mul(1.5))));
+      const bent = x.add(n.sub(0.5).mul(y.mul(2.1).add(0.12)));
+      const n2 = fbm(vec2(bent.mul(2.4).mul(wide).sub(vSeed.mul(9)), y.mul(2.3).mul(k).sub(t.mul(2.5))));
+      // A drop, round at its foot, torn into tongues the higher it goes.
+      const half = y.div(0.2).clamp(0, 1).sqrt().mul(pow(float(1).sub(y).max(0), 0.7)).mul(0.84);
+      const torn = float(1).sub(abs(bent).div(max(half, 0.02))).add(n2.sub(0.56).mul(y.mul(3.4).add(0.9))).sub(y.mul(0.2)).toVar();
+      const a = smoothstep(0, 0.42, torn).mul(smoothstep(0, 0.22, y)).mul(smoothstep(1, 0.74, y)).mul(vLook.z);
+      const heat = clamp(torn.mul(0.95).mul(float(1.1).sub(y.mul(0.9))).add(n2.sub(0.55).mul(1.1)), 0, 1);
       // Red where it is thin, its own colour through its body, hot only low down in the middle of it.
-      const rim = vTint.xyz.mul(vec3(0.85, 0.42, 0.5));
-      const body2 = mix(rim, vTint.xyz.mul(1.25), smoothstep(0.05, 0.4, heat));
-      const c = mix(body2, mix(vec3(1.5, 0.78, 0.16), vec3(0.8, 1.1, 1.6), vTint.w), smoothstep(0.42, 0.95, heat));
-      return vec4(c.mul(a).mul(heat.mul(0.55).add(0.72)), a.mul(0.82));
+      const rim = vTint.xyz.mul(vec3(0.8, 0.3, 0.35));
+      const body = mix(rim, vTint.xyz.mul(1.3), smoothstep(0.08, 0.42, heat));
+      const c = mix(body, mix(vec3(1.65, 0.86, 0.2), vec3(0.8, 1.1, 1.6), vTint.w), smoothstep(0.4, 0.95, heat));
+      return vec4(c.mul(a).mul(heat.mul(0.6).add(0.66)), a.mul(0.74));
     })();
     return made('flames', uTime as Any, clip, colour);
   },

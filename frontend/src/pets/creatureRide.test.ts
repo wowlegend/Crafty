@@ -21,6 +21,10 @@ const talk = makeMissions({ getState: useGameStore.getState, setState: useGameSt
 advance(1, 1, false, 1); // the clock stands still: on a slow machine they have stood by it long enough to pat it first
 const eye = { x: 0, y: 52 + 0.9 + EYE_HEIGHT_M, z: 0 }, camera = { position: eye, matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } };
 useGameStore.setState({ isAlive: true, playerPosition: eye, gameCamera: camera, fightSize: 0, coach: null, shipState: null, playSpatialSound: vi.fn(), addNotification: vi.fn(), treasureChestsList: [] } as never);
+/** The world's clock goes by hand here: who stands by a beast for half a second is offered a pat first, and a busy machine took that long between two lines. */
+let wall = 1e6;
+const waits = (ms: number) => { for (let i = 0; i < ms; i += 50) { wall += 50; advance(wall, wall, false, 1); } };
+waits(50);
 const beside = (type: string) => adoptCreature(useGameStore, { type }, { x: 0, y: 52.5, z: -1.8 })!;
 afterEach(() => { dismount(); for (const a of [...alliesQuery.entities]) ecs.remove(a); useGameStore.setState({ fightSize: 0 }); });
 
@@ -58,8 +62,7 @@ it('one that leaves the squad leaves nobody in the air', () => {
 });
 
 it('once they stand by it, it is patted first, and the same key then takes them up; after that it carries them at once', () => {
-  let wall = 1e6;
-  const waits = (ms: number) => { for (let i = 0; i < ms; i += 50) { wall += 50; advance(wall, wall, false, 1); } }, S = useGameStore.getState;
+  const S = useGameStore.getState;
   GameMethods.mission = talk as never;
   waits(50);
   eye.x = 3; // a step ago they stood elsewhere

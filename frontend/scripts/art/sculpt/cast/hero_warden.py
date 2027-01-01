@@ -147,7 +147,8 @@ def make():
 
     def scalp(p):
         y, z, x = p[:, 1] - mid[1], p[:, 2], np.abs(p[:, 0])
-        line = 0.068 + 0.012 * x / 0.06 - 2.8 * np.maximum(0, x - 0.045)
+        line = 0.065 + 0.006 * gauss(x - 0.032, 0.012) - 0.070 * (x / 0.066) ** 5 + 0.0030 * noise(p, 0.009, 77)
+        line = np.maximum(line, -0.016)
         front = (y > line) & (z > 0.0) & (x < 0.10)                         # not the shoulders
         side = (x > 0.050) & (z > -0.01) & (z < 0.034) & (y > -0.016)          # sideburns
         ear = (x > 0.052) & (y < 0.006) & (z > -0.014) & (z < 0.012)
@@ -162,7 +163,7 @@ def make():
         return over + 0.17 * mess
     sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, flow, (HAIR, HAIR2, HAIR3), tiles=LOOSE)]
     long = lambda p: 0.080 + 0.075 * smooth(mid[1] + 0.02, mid[1] + 0.09, p[:, 1])  # noqa: E731
-    sh.append(Hair('hair', m, scalp, 420, long, flow, (HAIR, HAIR2, HAIR3), width=0.025, steps=8, lift=0.32, stiff=0.80, weight=0.20, off=0.0050, layers=3, wave=0.0028, seed=2, **COMBED))
+    sh.append(Hair('hair', m, scalp, 680, long, flow, (HAIR, HAIR2, HAIR3), width=0.0155, steps=6, lift=0.28, stiff=0.80, weight=0.20, off=0.0040, layers=3, wave=0.0024, seed=2, **COMBED))
     return Character('hero-warden', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists, 'cloak': cp.extras})
 
 

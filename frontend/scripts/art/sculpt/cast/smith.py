@@ -2,7 +2,7 @@
 once. Arms bare to the shoulder, gauntlets to the elbow, a scorched leather apron, and a mane of copper curls that a teal rag barely holds. The
 hammer is in her hand because she never puts it down."""
 from _village import *  # noqa: F401,F403
-from _village import LOOK, Folk, lifted, matter
+from _village import LOOK, Folk, lifted, matter, worn_in
 from matter import ridge
 
 SKIN, BLUSH, LIP, SHADE = '#C98D6A', '#B95A42', '#A04E42', '#744030'
@@ -24,7 +24,7 @@ def make():
     f.sh[0].paint(shift(ell(k['eye'] + V(0.022, -0.034, 0.0), (0.019, 0.007, 0.03), rot(0, 0, 24)), lambda p: 0.005 * noise(p, 0.008, 3)), '#3A2A24', 0.006, 0.45)
     legs = trousers(m, hem=1.34, ease=0.018, key='smith')
     top = shirt(m, sleeve=0.17, ease=0.009, open_=0.12, cuff=0.0, wear=[legs], key='smith')
-    f.wear('trousers', legs, TROUSER, tris=1500, follow=6)
+    f.wear('trousers', legs, TROUSER, relief=worn_in(m, legs), tris=1900, follow=6)
     f.wear('shirt', top, SHIRT, tris=2200, folds=0.17, follow=10)
     low = A['shin_L'][1] + 0.02
     a = f.apron(APRON, low, bib=0.135, chest=0.15, half=0.21, stiff=1.5, form=f.bell(low, 0.33))

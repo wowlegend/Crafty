@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Bake the fight's sound bank: short grains of recorded sound that src/audio/fightSound.ts builds every swing, blow and fall of.
 
-  python3 -I scripts/audio/bake-fight.py <recordings> . [folder for WAV copies]      (from frontend/; numpy, scipy, soundfile, ffmpeg)
+  python3 scripts/audio/bake-fight.py <recordings> . [folder for WAV copies]      (from frontend/; numpy, scipy, soundfile, ffmpeg)
+  ONLY=husk: python3 scripts/audio/bake-fight.py <recordings> .                    (the grains whose names begin so; the rest stay as they lie in the bank)
 
 fight-takes.json is the bank: for each grain its level and its takes, and for each take its layers, cut out of the recordings
 listed under `sources` (CC0, from Freesound and OpenGameArt; earshot is MIT). `shard` is where a Freesound one sits in the open copy at
 huggingface.co/datasets/benjamin-paine/freesound-laion-640k: file, row group, row. <recordings> holds each source as <key>.<any
-audio extension>. To change a sound, change its layers there and bake again.
+audio extension>, but for what begins with `made_`, which lies in made/ (cut-voices.py). To change a sound, change its layers there and bake again.
 
 A grain is Opus, not MP3: an MP3 frame smears a hit backwards over the silence before it, and the first 5 ms are the hit.
 A level is the loudest 100 ms, K-weighted, in dB, as in bake-sfx.py.
@@ -24,7 +25,8 @@ import banks
 _files = {}
 def recording(folder, key):
     if key not in _files:
-        p = next(iter(glob.glob(os.path.join(glob.escape(folder), glob.escape(key) + '.*'))), None)
+        at = os.path.join(HERE, 'made', key[5:]) if key.startswith('made_') else os.path.join(folder, key)
+        p = next(iter(glob.glob(glob.escape(at) + '.*')), None)
         if not p: raise SystemExit(f'no recording {key} in {folder}')
         try: x, r = sf.read(p, always_2d=True, dtype='float32')
         except Exception:
@@ -77,9 +79,10 @@ def render(folder, take):
 
 def main(folder, app, wavs=None):
     spec = json.load(open(os.path.join(HERE, 'fight-takes.json')))
-    bank, voices = b'', {}
-    grains = spec['grains']
+    only, grains = os.environ.get('ONLY'), spec['grains']
+    bank, voices = banks.lies(app, 'fight') if only else (b'', {})
     for name, g in grains.items():
+        if only and not name.startswith(only): continue
         voices[name] = []
         for i, take in enumerate(g['takes']):
             y = render(folder, take)

@@ -2,7 +2,7 @@
 over her shoulder. Green shirt rolled past the elbow, a short leather apron full of pockets, sawdust to the knees, a pencil behind her ear, and a
 beechwood mallet she knocks everything true with."""
 from _village import *  # noqa: F401,F403
-from _village import LOOK, Folk, matter
+from _village import LOOK, Folk, matter, worn_in
 from sdf import bezier
 
 SKIN, BLUSH, LIP, SHADE = '#DFAE8A', '#D0705A', '#B4625A', '#A86A48'
@@ -21,7 +21,7 @@ def make():
     f.head(SKIN, BLUSH, LIP, SHADE, '#4F8A5A', BROW, 1.1, arms=0.74, freckles=1.0, years=0.35)
     legs = trousers(m, hem=1.36, ease=0.022, key='mother')
     top = shirt(m, sleeve=0.80, ease=0.018, open_=0.11, cuff=0.08, wear=[legs], key='mother', high=0.012)
-    f.wear('trousers', legs, TROUSER, tris=1700, follow=6)
+    f.wear('trousers', legs, TROUSER, relief=worn_in(m, legs, tucked=1.30), tris=1900, follow=6)
     f.wear('shirt', top, SHIRT, tris=2400, folds=0.80, follow=12)
     f.cuffs(SHIRT, at=0.77, thick=0.013)
     low = A['shin_L'][1] + 0.16
