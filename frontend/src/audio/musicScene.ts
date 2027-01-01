@@ -38,7 +38,7 @@ export function musicAhead({ playerPosition: p, shipState, gameTime = 0, hearthL
     if (own) out.add(own);
     if (id !== 'pup') out.add('boss');
   }
-  if (shipState) out.add('pirate');
+  if (shipState && shipState !== 'sky') out.add('pirate');
   if (p && Math.hypot(p.x - lair.x, p.z - lair.z) < LAIR_M) out.add('boss');
   return [...out];
 }

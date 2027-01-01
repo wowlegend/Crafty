@@ -9,7 +9,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { seaHere } from '../sea/seaHere.js';
 
 const open = seaHere() as { x: number; z: number };
-const at = { x: open.x, y: SEA_LEVEL, z: open.z, yaw: 0 };
+const at = { x: open.x, y: SEA_LEVEL, z: open.z, yaw: 0, sky: 0 };
 loadGun({ hull: () => at, onShip: (p, out) => out.set(at.x + p.x, at.y + p.y, at.z + p.z) });
 afterEach(() => { setTargets([]); vi.unstubAllGlobals(); });
 
@@ -29,6 +29,20 @@ describe('the bow gun', () => {
     off();
     expect(landed).toHaveLength(1);
     expect(landed[0]).toBeLessThan(2.3);
+  });
+
+  it('from the air it reaches what lies far down and ahead, where the sight is', () => {
+    Object.assign(at, { y: SEA_LEVEL + 120, sky: 1 });
+    try {
+      const mark = new THREE.Vector3(at.x, SEA_LEVEL, at.z - 130), camera = new THREE.PerspectiveCamera(), dir = mark.clone().sub(new THREE.Vector3(at.x, at.y + 8.2, at.z + 1.6)).normalize();
+      camera.position.set(at.x, at.y + 8.2, at.z + 1.6).addScaledVector(dir, -24); camera.lookAt(mark); camera.updateMatrixWorld();
+      const landed: number[] = [], off = onBlast((p) => landed.push(Math.hypot(p.x - mark.x, p.z - mark.z)));
+      for (let i = 0; i < 120; i++) stepGun(1 / 60, camera, true);
+      expect(fire()).toBe(true);
+      for (let i = 0; i < 400 && !landed.length; i++) stepGun(1 / 60, camera, true);
+      off();
+      expect(landed[0]).toBeLessThan(6);
+    } finally { Object.assign(at, { y: SEA_LEVEL, sky: 0 }); }
   });
 
   it('bursts on the giant\'s shell, and no bell or mirror hears of it', () => {

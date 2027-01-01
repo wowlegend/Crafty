@@ -446,7 +446,7 @@ export async function letIn(id: string) {
       const save = buildSaveData(st, { position: savePosition(st) });
       if (first && st._sessionWorldId) keepBeforeVisit(st._sessionWorldId, save);
       visited = true;
-      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: besideMe(), slot: st._sessionWorldId, level: st.level });
+      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: besideMe(), aboard: !!GameMethods.ship?.bears(footing()), slot: st._sessionWorldId, level: st.level });
     });
     if (k.who) { inside.set(f.id, k.who); expected.delete(k.who); }
   } catch (err) {
@@ -516,6 +516,8 @@ export interface Visit {
   world: WorldPart;
   /** Where to stand in it. */
   at: SavedSpot;
+  /** And that is on the ship. */
+  aboard: boolean;
   /** The host's own save of it, to know the host's other tab by. */
   slot: string | null;
   /** Whose it is: null for a world that is open to all. */
@@ -648,7 +650,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     window.addEventListener('pagehide', pageWent);
   };
   const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
-  return { world, at: { x: at[0], y: at[1], z: at[2], ...(firm === true && { stood: true as const }) }, slot: typeof w.slot === 'string' && w.slot.length <= SLOT_MOST ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+  return { world, at: { x: at[0], y: at[1], z: at[2], ...(firm === true && { stood: true as const }) }, aboard: w.aboard === true, slot: typeof w.slot === 'string' && w.slot.length <= SLOT_MOST ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
 }
 
 /** What somebody is told who comes in: which world it is when it is not the one they wanted, and the first time what the game is about. */

@@ -20,6 +20,7 @@ const NOT_FOR_TOUCH = {
   'set.invert.mouse': 'names the mouse whose switch it is, which only a device with one shows (ui/menu/SettingsPage.tsx)',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
   'ship.gun': 'the ship shows a finger its own line, ship.gun.touch',
+  'ship.sky': 'the ship shows a finger its own line, ship.sky.touch',
   'coop.came.keys': 'the word of who has come shows a finger its own line, coop.came.touch',
   'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.tsx)',
   'maps.chart.key': 'the map shows a finger its own line, maps.chart.tap',

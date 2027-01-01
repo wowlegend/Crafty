@@ -26,7 +26,7 @@ async function browser() {
   /** One frame as the game takes it: the session, the ship, the walk, the view. */
   b.frame = (now, dt) => {
     clockOf.tickWorldClock(now);
-    for (const k of ['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge']) inputs.setIntent(k, !!b.keys[k]);
+    for (const k of ['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge', 'kite']) inputs.setIntent(k, !!b.keys[k]);
     b.play?.tick(now);
     shipDoor.begin({ camera, dt, world: physics, body, ready: true });
     if (b.walk && shipDoor.footing()) b.off = shipDoor.move({ x: b.walk.x * dt, y: -0.01, z: b.walk.z * dt }, physics, body) ?? b.off;
@@ -501,6 +501,54 @@ describe('one ship, two browsers', () => {
       expect(Math.hypot(h.x - shore.x, h.z - shore.z), isle).toBeLessThan(45);
       expect(b.store.getState().shipState).not.toBe('call');
       run(5);
+      expect(apart()).toBeLessThan(0.3);
+    }
+  });
+
+  it('a friend who has the sail flies her with the leader aboard, she is saved up there, and comes down where she is let go', () => {
+    guest.store.setState({ travelGear: { skysail: true } });
+    beside(host); beside(guest); run(0.4);
+    host.ship.use(); run(0.4); host.ship.use(); run(0.4);
+    guest.ship.use(); run(0.4);
+    expect(host.ship.aboard() && guest.ship.steering(), 'SETUP').toBe(true);
+    guest.keys = { moveF: true, jump: true, kite: true };
+    let far = 0, off = 0;
+    run(5, () => { const a = host.ship.hull(), b = guest.ship.hull(); far = Math.max(far, Math.abs(a.y - b.y)); off = Math.max(off, Math.abs(host.at.y - a.y - 2)); });
+    const up = guest.ship.hull().y;
+    expect(up, 'she flies').toBeGreaterThan(55);
+    expect([host.ship.hull().sky, host.ship.aboard()]).toEqual([1, true]);
+    expect(far, 'both see her as high').toBeLessThan(6);
+    expect(off, 'and the leader stands on her deck').toBeLessThan(6);
+    guest.keys = {}; run(2);
+    expect(Math.abs(guest.ship.hull().y - up), 'she hangs where she is').toBeLessThan(6);
+    expect(Math.abs(host.ship.hull().y - guest.ship.hull().y)).toBeLessThan(0.3);
+    const kept = host.store.getState().ship;
+    expect(kept.up[1]).toBeCloseTo(host.ship.hull().y, 0);
+    expect(Math.hypot(kept.up[0] - kept.x, kept.up[2] - kept.z), 'her place on the water is kept too, for a page that knows of no other').toBeGreaterThan(20);
+    guest.keys = { moveB: true }; run(9);
+    expect([guest.ship.hull().sky, host.ship.hull().sky]).toEqual([0, 0]);
+    guest.keys = {}; guest.ship.use(); run(3);
+    expect(host.store.getState().ship.up).toBe(undefined);
+    expect(apart()).toBeLessThan(0.3);
+  });
+
+  it('with no sail of their own a friend only leaps her', () => {
+    beside(guest); run(0.3); guest.ship.use(); guest.keys = { moveF: true, jump: true, kite: true };
+    run(4);
+    expect([guest.ship.hull().sky, host.ship.hull().sky]).toEqual([0, 0]);
+  });
+
+  it('called from a hill far from any water she comes through the air to whoever has the sail', () => {
+    for (const b of [guest, host]) {
+      b.store.setState({ travelGear: { skysail: true } });
+      const x = b === guest ? 40 : -60, z = 30;
+      b.stand(x, 62, z);
+      run(4);
+      expect(b.store.getState().shipState).toBe('sky');
+      expect(b.ship.hail()).toBe(true);
+      run(8);
+      const h = b.ship.hull();
+      expect([h.sky, Math.hypot(h.x - x, h.z - z) < 24, Math.abs(h.y - 62) < 30]).toEqual([1, true, true]);
       expect(apart()).toBeLessThan(0.3);
     }
   });

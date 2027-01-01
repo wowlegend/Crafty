@@ -34,7 +34,7 @@ export function Escort() {
       crew.look = 15;
       crew.deep = [6, 22, 40].every((d) => { const g = surfaceBlockUnderfoot(h.x + x * d, h.z + z * d); return g.isWater && g.biome !== 'swamp' && g.groundY < SEA_LEVEL - DEEP_M; });
     }
-    crew.sailed = v > FROM_MPS && crew.deep ? crew.sailed + dt : 0;
+    crew.sailed = v > FROM_MPS && crew.deep && h.y < SEA_LEVEL + 14 ? crew.sailed + dt : 0;
     crew.come = Math.min(1, Math.max(0, crew.come + (crew.sailed > AFTER_S ? dt / 2.5 : -dt / 1.5)));
     for (const m of kit.meshes) m.visible = crew.come > 0;
     if (!crew.come) return;
