@@ -1,0 +1,20 @@
+ok   title (8 s played in 17 s) {} {"steps":252,"films":1}
+ok   first fight (28 s played in 27 s) {"weapon":"Emberbrand","dug":0} {"steps":846,"swings":18,"casts":12,"dodges":5,"roars":1,"metres":182}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (84 s played in 18 s) {"level":4,"coins":73,"at":"12","left":16} {"steps":713,"metres":105}
+       126s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":311,"metres":32}
+  ... powers, 45 s: 5445 steps, {"at":[3.9,52.9,0.6],"health":"265/265","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 90 s: 7673 steps, {"at":[-0.5,52.9,4.6],"health":"184/265","alive":true,"level":4,"coins":89,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 4.1 m","zombie 4.3 m","zombie 4.4 m"],"panel":[]}
+ok   powers (1357 s played in 93 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":4763,"casts":1,"metres":31}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 495 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2580, land 31957534471): 5 of 5 legs, 25 min of play in 2.7 min
