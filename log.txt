@@ -1,0 +1,26 @@
+ok   title (8 s played in 20 s) {} {"steps":237,"films":1}
+ok   first fight (30 s played in 35 s) {"weapon":"Gravecleaver","dug":1} {"steps":902,"swings":25,"casts":6,"dodges":2,"roars":1,"jumps":1,"metres":140}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 21 s) {"level":3,"coins":63,"at":"12","left":17} {"steps":680,"jumps":1,"metres":71}
+       126s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 10 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":302,"metres":31}
+ok   works (23 s played in 16 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":697,"jumps":1,"metres":34}
+ok   watchtower (13 s played in 10 s) {"metres":127,"seconds":5,"health":245} {"steps":379,"jumps":1,"metres":172}
+  ... powers, 45 s: 6888 steps, {"at":[0.6,52.9,4],"health":"245/245","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+STOP powers (1307 s played in 64 s) {} {"steps":3249,"casts":1,"jumps":1,"metres":169}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+::warning title=The robot stopped at "powers" the first time (touch)::no blow met a burning monster: {"casts":1,"lit":1,"blows":0,"grown":1,"greats":0,"burst":2,"felled":0} | {"at":[3.2,53,3.7],"health":"82/245","alive":true,"level":3,"coins":66,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 3.9 m","emberhusk 4.1 m","zombie 8 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 2966 steps, {"at":[1.9,52.9,2.5],"health":"211/245","alive":true,"level":3,"coins":66,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.7 m","zombie 1.2 m","zombie 3.1 m","zombie 17.8 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1311 s played in 54 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":1,"felled":1} {"steps":3356,"casts":1,"jumps":2,"metres":186}
+       1306s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.8 min, "powers" at the second try
