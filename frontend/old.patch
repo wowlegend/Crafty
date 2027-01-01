@@ -1,0 +1,17 @@
+diff --git a/frontend/src/render/seaOfMistNode.ts b/frontend/src/render/seaOfMistNode.ts
+index 57db450846..5a8545d2f8 100644
+--- a/frontend/src/render/seaOfMistNode.ts
++++ b/frontend/src/render/seaOfMistNode.ts
+@@ -75,7 +75,11 @@ function look() {
+     rgb.assign(mix(rgb, pale(sky.sunlit as unknown as Vec3, 0.4), edge.oneMinus().mul(0.4)));
+     rgb.addAssign((glow as unknown as Vec3).mul(pow(toward, 6).mul(edge.oneMinus().mul(0.9).add(0.12)).mul(lift)));
+     // It opens round whoever walks at its shore, so that what lives in a dell is seen.
+-    const into = max(deep, 0).toVar(), thick = float(1).sub(exp(into.mul(smoothstep(1, 40, d).mul(0.32).add(into.mul(0.022))).negate()));
++    const into = max(deep, 0).toVar(), down = into.mul(smoothstep(1, 40, d).mul(0.32).add(into.mul(0.022)));
++    // Seen from beneath there is clear air behind it, and what one looks through is the fog below: thick where it lies high overhead, and by the eye no thicker than that on the ground (render/air.ts).
++    // (As deep as what stands behind it, it was a white band across the trees before whoever stood a metre under its top.)
++    const over = max(p.y.sub(cameraPosition.y), 0), up = over.mul(over.mul(0.2).min(1)).mul(0.22).add(max(d.sub(12), 0).mul(0.014)).mul(into.mul(0.5).min(1));
++    const thick = float(1).sub(mix(exp(down.negate()), exp(up.negate()), smoothstep(under.mul(-0.03), under.oneMinus().mul(0.02).add(0.0005), dir.y)));
+     // From beneath it is a roof that the light comes through, brightest where it is thin.
+     rgb.assign(mix(rgb, pale(sky.shade.add(sky.sunlit.mul(0.45)) as unknown as Vec3, 0.35).mul(lift.oneMinus().mul(0.5).add(0.72)), under));
+     // It thins in holes and does not fade as one sheet.
