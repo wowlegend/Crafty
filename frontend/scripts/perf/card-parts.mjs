@@ -24,7 +24,8 @@ const POSES = {
   // From a glider's height, west over the water and east over the woods.
   'above-west': { position: [0, 95, 40], lookAt: [-200, 40, 200] }, 'above-east': { position: [0, 95, 40], lookAt: [250, 60, -150] },
   // Inside the missions, in a site's own frame: [x, z, height over its floor].
-  bell: { site: 'bell', at: [7, -24, 11.7], look: [-6, -17, 8] }, 'bell-floor': { site: 'bell', at: [-6, -14, 1.7], look: [5, -28, 7] }, mirror: { site: 'mirror', at: [0.5, 12.5, 1.7], look: [0.5, 2, 3] }, court: { site: 'mirror', at: [1.5, -12, 2], look: [0, -26, 4] }, shrine: { site: 'mirror', at: [-14, 27, 3], look: [1, 8, 6] },
+  'great-bell': { site: 'bell', at: [4.6, -16, 5.2], look: [0.3, -21, 8.4] }, 'pup-den': { site: 'pup', at: [6, 12, 48.5], look: [0, 0, 48.3] }, 'tower-foot': { site: 'tower', at: [9, 17, 2.2], look: [0, 0, 7] },
+  treasure: { site: 'bell', at: [0.5, -37, 2.6], look: [0.5, -45, 3.1] }, 'village-trees': { hour: 0.17, position: [23, 55.9, -4], lookAt: [-10, 57, 30] }, rim: { site: 'lanterns', at: [30.6, -42, 4.1], look: [28.6, -66, 5.6] }, bell: { site: 'bell', at: [7, -24, 11.7], look: [-6, -17, 8] }, 'bell-floor': { site: 'bell', at: [-6, -14, 1.7], look: [5, -28, 7] }, mirror: { site: 'mirror', at: [0.5, 12.5, 1.7], look: [0.5, 2, 3] }, court: { site: 'mirror', at: [1.5, -12, 2], look: [0, -26, 4] }, shrine: { site: 'mirror', at: [-14, 27, 3], look: [1, 8, 6] },
   // Where the Shadow Dragon waits, in that landmark's own frame, with it there.
   lair: { lair: true, at: [-12, 16, 2.4], look: [2, -30, 16], dragon: 'rest' }, 'lair-floor': { lair: true, at: [9, 15, 8], look: [-3, -8, 0.5], dragon: 'roar' }, 'lair-gate': { lair: true, at: [0, 48, 2.2], look: [0, -20, 17] },
   // In the nearest cave: before its mouth, on the way into its gallery, and in its hall, its giant asleep and awake.

@@ -12,28 +12,14 @@ import { LAYER, rng } from './leafLayers.ts';
 import { CAPS } from '../../world/caps.ts';
 import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
 
-const TAU = Math.PI * 2;
-/** A place, a direction or a colour in linear light. */
-export type V3 = readonly number[];
+import { palmTrunk, roots } from './trunks.ts';
+import { TAU, add, along, clamp01, cross, dot, hex, len, lerp, mix3, norm, ringed, smooth, sub, times, type V3 } from './treeMaths.ts';
+export { add, along, hex, lerp, mix3, norm, type V3 } from './treeMaths.ts';
+
 export type Leaf = { deep: V3; body: V3; tip: V3 };
 type Bark = { layer: number; moss: number; colour: V3; tile: number; stretch: number; open?: number; heart?: V3 };
 /** A round mass of leaves: its middle, its three radii, how thick it is, where its sway starts, and where its branches do. */
 type Mass = { c: V3; r: V3; density: number; phase: number; hub?: V3 };
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
-export const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
-export const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-
-/** An sRGB hex as linear light. */
-export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-
 /** How a level thins the crown: the share of the cards it keeps, how much each grows to cover for the rest, and how many
  *  leaf clusters a card then holds across, so a leaf is a leaf's size at every distance. */
 export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.46, grow: 1.32, across: 1 }, { keep: 0.32, grow: 1.62, across: 2 }]);
@@ -79,12 +65,6 @@ class Mesh {
   }
 }
 
-/** A point along a list of points, `t` 0 to 1, with a soft curve through them (Catmull-Rom). */
-export function along(pts: readonly V3[], t: number) {
-  const n = pts.length - 1, f = clamp01(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
-  const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
-  return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
-}
 
 export class Tree {
   m = new Mesh();
@@ -394,7 +374,7 @@ export const BARK = {
   jungle: { layer: LAYER.barkSmooth, moss: 1, colour: hex('#A79C8E'), tile: 1.5, stretch: 1.2 },
   acacia: { layer: LAYER.barkOak, moss: 0.1, colour: hex('#947E69'), tile: 0.7, stretch: 1.2 },
   willow: { layer: LAYER.barkOak, moss: 1, colour: hex('#7C726A'), tile: 0.95, stretch: 1 },
-  palm: { layer: LAYER.barkPalm, moss: 0.05, colour: hex('#AE9A80'), tile: 0.8, stretch: 1.4 },
+  palm: { layer: LAYER.barkOak, moss: 0.05, colour: hex('#A89A86'), tile: 0.5, stretch: 2.2 },
   snag: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#A69D90'), tile: 0.9, stretch: 1.5 },
 };
 
@@ -418,8 +398,6 @@ export const LEAF = {
   moss: { deep: hex('#47652A'), body: hex('#74903A'), tip: hex('#AEBD58') },
 };
 
-const ringed = <T>(r: () => number, n: number, off: number, f: (a: number, i: number) => T) => Array.from({ length: n }, (_, i) => f(off + (i + (r() - 0.5) * 0.45) / n * TAU, i));
-
 /** Limbs from the trunk's line to the under-heart of each mass, where its branches start. */
 function carry(t: Tree, line: readonly V3[], { r = 0.16, from = [0.45, 0.95], sides = 6, rise = 0.35 } = {}) {
   for (const b of t.masses) {
@@ -441,6 +419,7 @@ function maple(level: number, v: number, seed: number, H: number, leaf: Leaf | n
   const line = t.trunk({ height: H * 0.82, r0: 0.3, r1: 0.07, lean, wander: 0.5, roots: 4, flare: 1.0 });
   carry(t, line, { r: 0.12, from: [0.26, 0.96], rise: 0.25 });
   if (leaf) t.crown({ layers: [LAYER.maple, LAYER.maple2], ...leaf, per: 2.3, size: 0.98, flat: 0.9, hang: 0.35, bendTo: 0.3, through: 1.15 });
+  roots(t, line, 0.34);
   return t;
 }
 
@@ -458,6 +437,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     const line = t.trunk({ height: H * 0.72, r0: 0.46, r1: 0.17, lean, wander: 0.35, roots: 5, flare: 1.7, flareH: 0.055, sides: 15, rings: 12 });
     carry(t, line, { r: 0.2, from: [0.36, 0.95], sides: 8 });
     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 2 ? LEAF.oakWarm : LEAF.oak), per: 2.3, size: 1.05, wood: 0.026 });
+    roots(t, line, 0.5);
     return t;
   },
   // The birch: slim pale stems, a tall loose crown the sky shows through, its sprays hanging.
@@ -559,6 +539,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
       const y1 = Math.max(0.9, y0 - 2.4 - r() * 3.4);
       hang(t, [c[0] + Math.cos(a) * R, y0, c[2] + Math.sin(a) * R], a, y0 - y1, (level === 2 ? 2.4 : 1.35) * (0.85 + 0.3 * r()), LAYER.willow, LEAF.willow, 0.25);
     }
+    roots(t, line, 0.52);
     return t;
   },
   // The palm: a long bowed trunk and a fountain of fronds.
@@ -568,7 +549,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     t.H = H;
     const top = [Math.cos(a) * bow, H, Math.sin(a) * bow];
     const line = [[-Math.cos(a) * 0.1, -0.6, -Math.sin(a) * 0.1], [0, 0, 0], [Math.cos(a) * bow * 0.22, H * 0.34, Math.sin(a) * bow * 0.22], [Math.cos(a) * bow * 0.6, H * 0.7, Math.sin(a) * bow * 0.6], top];
-    t.tube(line, (u: number) => lerp(0.23, 0.13, u) + 0.16 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.4), { sides: 9, rings: 11 });
+    palmTrunk(t, line, BARK.palm.colour);
     const n = [24, 15, 9][level];
     for (let i = 0; i < n; i++) {
       const b = i * 2.39996 + r() * 0.3, k = i / n, up = lerp(2.3, -0.1, k), L = 3.5 * (0.85 + 0.3 * r());
@@ -629,9 +610,12 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     ringed(r, 7, off + 0.5, (a) => t.mass([Math.cos(a) * W * (0.85 + 0.2 * r()), H * 0.57 + (r() - 0.4) * 3.4, Math.sin(a) * W * (0.85 + 0.2 * r())], [3.3 + r() * 1.1, 2.2 + r() * 0.5, 3.3 + r() * 1.1]));
     ringed(r, 5, off + 1.4, (a) => t.mass([Math.cos(a) * W * 1.05, H * 0.4 + r() * 1.6, Math.sin(a) * W * 1.05], [2.1 + r() * 0.8, 1.4 + r() * 0.4, 2.1 + r() * 0.8]));
     const line = t.trunk({ height: H * 0.7, r0: 1.75, r1: 0.6, lean, wander: 1.1, roots: 6, flare: 0.75, flareH: 0.075, sides: 18, rings: 14 });
+    // A root comes out of the trunk high up as a low ridge, leaves it at a flat angle, and only then turns out over the ground.
+    const skin = (y: number) => lerp(1.75, 0.6, Math.pow(clamp01(y / (H * 0.7)), 0.8)), thick = (u: number) => (u < 0.35 ? lerp(0.22, 0.66, smooth(0, 1, u / 0.35)) : lerp(0.66, 0.2, (u - 0.35) / 0.65));
     ringed(r, 7, r() * TAU, (a, i) => {
       const R = 4.2 + r() * 2.6, h = 1.8 + r() * 1.6, s = (i % 2 ? 1 : -1) * 0.25;
-      t.tube([[Math.cos(a) * 1.0, h, Math.sin(a) * 1.0], [Math.cos(a) * 2.3, h * 0.42, Math.sin(a) * 2.3], [Math.cos(a + s) * R * 0.75, 0.3, Math.sin(a + s) * R * 0.75], [Math.cos(a + s * 1.7) * R, -0.7, Math.sin(a + s * 1.7) * R]], (u: number) => lerp(0.62, 0.2, u), { sides: 8, rings: 8 });
+      const on = (y: number, out: number, u: number, turn = 0): V3 => { const c = along(line, y / (H * 0.7)), d = skin(y) - thick(u) + out; return [c[0] + Math.cos(a + turn) * d, y, c[2] + Math.sin(a + turn) * d]; };
+      t.tube([on(h + 2.6, -0.12, 0, -s * 0.5), on(h + 1, 0.16, 0.2, -s * 0.2), on(h * 0.62, 0.62, 0.4), [Math.cos(a) * 2.9, h * 0.24, Math.sin(a) * 2.9], [Math.cos(a + s) * R * 0.82, 0.16, Math.sin(a + s) * R * 0.82], [Math.cos(a + s * 1.7) * R * 1.05, -0.7, Math.sin(a + s * 1.7) * R * 1.05]], thick, { sides: 8, rings: 11 });
     });
     carry(t, line, { r: 0.42, from: [0.36, 0.97], sides: 9, rise: 0.4 });
     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 3 ? LEAF.mapleGold : LEAF.great), per: 1.05, size: 1.7, inner: 0.5, wood: 0.035 });
@@ -738,6 +722,7 @@ function conifer(level: number, v: number, snow: boolean) {
       }
     }
   }
+  if (!snow) roots(t, line, 0.36); // under the snow its boughs hide them
   return t;
 }
 
@@ -753,6 +738,7 @@ function scots(level: number, v: number) {
   const line = t.trunk({ height: H * 0.93, r0: 0.34, r1: 0.09, lean, wander: 0.4, roots: 5, flare: 0.9, flareH: 0.045, sides: 11, rings: 11, colour: (p) => mix3(BARK.pine.colour, hex('#C07A48'), smooth(H * 0.3, H * 0.7, p[1])) });
   carry(t, line, { r: 0.09, from: [0.5, 0.98], rise: 0.15 });
   t.crown({ layers: [LAYER.clump], deep: hex('#123B2C'), body: hex('#34694A'), tip: hex('#83A857'), per: 2.3, size: 0.84, lift: 0.75, hang: 0, flat: 0.1, inner: 0.2, through: 0.35, swing: 0.7, wood: 0.018 });
+  roots(t, line, 0.4);
   return t;
 }
 

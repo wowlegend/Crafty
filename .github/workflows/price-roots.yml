@@ -1,0 +1,12 @@
+name: price of roots
+# Takes its own waiting turn on the Macs back: price-waits.yml measures it with the rest.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-roots.yml']
+permissions: { contents: read }
+concurrency: { group: "price-roots-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  none:
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo in price-waits" }]

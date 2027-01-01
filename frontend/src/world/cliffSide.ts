@@ -37,7 +37,7 @@ export function cliffSide({ wx, wz, nx, ny, nz, noise2D, shares, from, fall, put
   const hangs = smoothstep(0.02, 0.4, noise2D(wx / 17 + 31.7, wz / 17 - 12.3));
   if (roll(930) < 0.15 * steep * hangs * green) put(K.ivy, { ...spot(931), scale: mix(0.75, 1.35, roll(933)), yaw: down + (roll(934) - 0.5) * 0.3, lean: 1, sink: 0, tint: GREENS[Math.floor(roll(935) * 3)]! });
   // The cress of one stretch of rock is of one colour, with some of its neighbour's.
-  const spills = smoothstep(0.05, 0.42, noise2D(wx / 13 - 7.9, wz / 13 + 23.1)) * (green + white * 0.25);
+  const spills = smoothstep(0.05, 0.42, noise2D(wx / 13 - 7.9, wz / 13 + 23.1)) * green; // nothing flowers in the snow
   if (roll(940) < 0.17 * steep * spills) {
     const hue = (noise2D(wx / 41 + 3.3, wz / 41 + 8.8) * 0.5 + 0.5) * 5 + (roll(945) - 0.5) * 1.3;
     put(K.cushion, { ...spot(941), scale: mix(0.7, 1.5, roll(943)), yaw: down + (roll(944) - 0.5) * 0.5, lean: 1, sink: 0.02, tint: CRESS[Math.min(4, Math.max(0, Math.floor(hue)))]! });

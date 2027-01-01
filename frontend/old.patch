@@ -1,0 +1,948 @@
+diff --git a/frontend/src/missions/bell/mural.ts b/frontend/src/missions/bell/mural.ts
+new file mode 100644
+index 0000000000..d752bec84b
+--- /dev/null
++++ b/frontend/src/missions/bell/mural.ts
+@@ -0,0 +1,76 @@
++// mural.ts: the mosaic on the sanctum's wall: an island at sunrise, and the crab it is the back of, asleep under the sea. Little stones of glass and gold, each
++// of one colour, set a hair out of true so that they glint by turns, and here and there one has fallen out.
++import { Fn, If, abs, atan, clamp, dFdx, dFdy, float, floor, fract, length, max, min, mix, positionGeometry, select, sin, smoothstep, step, transformNormalToView, normalize, vec2, vec3, vec4 } from 'three/tsl';
++import { MeshStandardNodeMaterial } from 'three/webgpu';
++import { mirroredSky } from '../../render/surface.ts';
++
++// three's node types cannot follow a graph this size.
++// eslint-disable-next-line @typescript-eslint/no-explicit-any
++type N = any;
++/** A stone's width in metres, and where the sea's face lies on the wall. */
++const STONE = 0.082, SEA = 2.4;
++const hash = (p: N, k: number): N => fract(sin(p.x.mul(127.1).add(p.y.mul(311.7)).add(k * 17.3)).mul(43758.5453));
++const oval = (p: N, x: number, y: number, w: number, h: number): N => length(vec2(p.x.sub(x).div(w), p.y.sub(y).div(h))).sub(1).mul(Math.min(w, h));
++/** How far `p` is from a limb of `r` metres that goes from a to b. */
++const limb = (p: N, [ax, ay]: readonly [number, number], [bx, by]: readonly [number, number], r: number): N => {
++  const d = [bx - ax, by - ay] as const, t = clamp(p.x.sub(ax).mul(d[0]).add(p.y.sub(ay).mul(d[1])).div(d[0] * d[0] + d[1] * d[1]), 0, 1);
++  return length(vec2(p.x.sub(ax).sub(t.mul(d[0])), p.y.sub(ay).sub(t.mul(d[1])))).sub(r);
++};
++const LEGS = [[[1.1, 1.35], [1.75, 1.05], [1.6, 0.62]], [[1.7, 1.4], [2.45, 1.15], [2.35, 0.62]], [[0.5, 1.3], [1.0, 0.95], [0.85, 0.6]]] as const;
++
++/** The picture at `p`, in metres from the middle of its foot: a colour, and how much of it is gold. */
++const picture = Fn(([p, own]: N[]): N => {
++  const c = vec3(0).toVar(), gold = float(0).toVar(), ax: N = abs(p.x).toVar();
++  const lay = (d: N, colour: N, metal: number | N = 0) => { const on = step(d, 0); c.assign(mix(c, colour, on)); gold.assign(mix(gold, float(metal), on)); };
++  // The sky: a sun behind the island that sends out rays, gold into rose into the blue of the night that goes, with its last stars.
++  const from: N = p.sub(vec2(0, 3.15)), far: N = length(from).toVar(), ray: N = smoothstep(0.1, 0.35, sin(atan(from.y, from.x).mul(26)));
++  const sky: N = mix(mix(vec3(0.98, 0.62, 0.2), vec3(0.72, 0.24, 0.24), smoothstep(1.3, 2.6, far)), vec3(0.045, 0.13, 0.36), smoothstep(2.3, 3.9, far.add(own.sub(0.5).mul(0.5))));
++  c.assign(mix(sky, sky.mul(1.35).add(vec3(0.05, 0.03, 0)), ray.mul(smoothstep(4.2, 2, far))));
++  gold.assign(ray.mul(smoothstep(3.6, 1.9, far)).mul(0.8));
++  lay(select(own.greaterThan(0.985).and(far.greaterThan(2.9)), float(-1), float(1)), vec3(1, 0.82, 0.45), 1);
++  lay(far.sub(1.62), vec3(1, 0.78, 0.32), 1);
++  // The island: a shoulder on each side, cliffs below and green above, a white tower on its top.
++  const ragged: N = sin(p.x.mul(7.3)).mul(0.07).add(sin(p.x.mul(17.1)).mul(0.035)), isle: N = min(oval(p, 0, 2.2, 1.55, 1.95), min(oval(p, -1.5, 2.2, 1.15, 0.95), oval(p, 1.55, 2.2, 1.3, 0.75))).add(ragged).toVar();
++  lay(isle, mix(vec3(0.4, 0.25, 0.14), vec3(0.72, 0.52, 0.3), own));
++  lay(max(isle.add(0.05), float(2.95).sub(p.y).add(ragged.mul(3)).sub(ax.mul(0.18))), mix(vec3(0.05, 0.22, 0.09), vec3(0.2, 0.46, 0.13), own));
++  lay(max(ax.sub(0.13), max(p.y.sub(4.72), float(3.9).sub(p.y))), vec3(0.95, 0.88, 0.72)); lay(max(ax.add(p.y.sub(4.72)).sub(0.21), float(4.72).sub(p.y)), vec3(0.75, 0.13, 0.08));
++  // The sea, in bands that go down into the dark.
++  If(p.y.lessThan(sin(p.x.mul(5.2)).mul(0.055).add(SEA)), () => {
++    const deep: N = float(SEA).sub(p.y).toVar(), band: N = sin(p.y.mul(21).add(sin(p.x.mul(3.1)).mul(1.3)));
++    c.assign(mix(mix(vec3(0.1, 0.5, 0.52), vec3(0.03, 0.2, 0.38), smoothstep(0.1, 1, deep)), vec3(0.015, 0.06, 0.17), smoothstep(0.8, 2, deep)).mul(band.mul(0.16).add(1)));
++    gold.assign(0);
++    lay(deep.sub(sin(p.x.mul(5.2)).mul(-0.055)).sub(0.09), vec3(0.95, 0.92, 0.8), 0.3);
++    // And the one that carries it.
++    const q: N = vec2(ax, p.y), shell: N = min(oval(q, 0, 1.72, 2.75, 0.56), oval(q, 0, 2.05, 1.9, 0.55)).toVar(), skin: N = mix(vec3(0.5, 0.14, 0.07), vec3(0.8, 0.3, 0.12), own);
++    for (const [a, b, e] of LEGS) lay(min(limb(q, a, b, 0.11), limb(q, b, e, 0.075)), skin.mul(0.8));
++    lay(limb(q, [2.3, 1.55], [3.2, 1.5], 0.13), skin);
++    lay(max(oval(q, 3.5, 1.5, 0.52, 0.4), float(0.07).sub(abs(q.y.sub(1.62).sub(q.x.sub(3.3).mul(0.25)))).mul(step(3.45, q.x))), skin.mul(1.15));
++    lay(shell, mix(skin, vec3(0.28, 0.09, 0.07), smoothstep(-0.05, -0.5, shell).mul(0.7)));
++    lay(max(shell, abs(shell.add(0.16)).sub(0.045)), vec3(1, 0.7, 0.28), 1);
++    // One eye is shut; the other is the light that hangs before this wall (scene.tsx).
++    lay(oval(p, 1.5, 1.6, 0.52, 0.28), vec3(0.1, 0.03, 0.03)); lay(max(oval(p, -1.5, 1.66, 0.45, 0.2), abs(p.y.sub(1.6).sub(p.x.add(1.5).mul(p.x.add(1.5)).mul(0.35))).sub(0.05)), vec3(0.1, 0.03, 0.03));
++  });
++  return vec4(c, gold);
++});
++
++/** The size of the picture, and the height of its middle over its foot. */
++export const MURAL = { wide: 8.6, tall: 5.4, middle: 3.1 } as const;
++let made: MeshStandardNodeMaterial | null = null;
++/** For a plane of that size. */
++export function muralLook(): MeshStandardNodeMaterial {
++  if (made) return made;
++  const m = made = new MeshStandardNodeMaterial({ envMap: mirroredSky, envMapIntensity: 1.1 });
++  m.name = 'mosaic';
++  const at: N = positionGeometry.xy.add(vec2(0, MURAL.middle)), cell: N = at.div(STONE), id: N = floor(cell).toVar(), own: N = hash(id, 1).toVar(), other: N = hash(id, 2), off: N = fract(cell).sub(0.5).add(vec2(other.sub(0.5), own.sub(0.5)).mul(0.12)).toVar();
++  const seen: N = (picture as N)(id.add(0.5).mul(STONE), own).toVar(), wide: N = max(length(dFdx(cell)), length(dFdy(cell)));
++  // Far off the joints are too thin to see: what is left of them is a little less light.
++  const joint: N = smoothstep(0.4, 0.47, max(abs(off.x), abs(off.y)).add(own.mul(0.03))), lost: N = step(0.994, hash(id, 3)), bed: N = max(mix(joint, float(0.2), smoothstep(0.35, 0.9, wide)), lost).toVar();
++  const gold: N = seen.w.mul(bed.oneMinus()).toVar(), tone: N = seen.xyz.mul(seen.xyz.mul(0.55).add(0.4)).mul(own.mul(0.4).add(0.8)); // colour as deep as glass has it
++  m.colorNode = mix(tone, vec3(0.11, 0.1, 0.085), bed);
++  m.metalnessNode = gold.mul(0.85);
++  m.roughnessNode = mix(mix(float(0.3), 0.22, gold), 0.95, bed);
++  m.normalNode = transformNormalToView(normalize(vec3(hash(id, 4).sub(0.5).mul(0.3), hash(id, 5).sub(0.5).mul(0.3), 1)));
++  // The room is dark, and glass and gold keep what light there is.
++  m.emissiveNode = tone.mul(bed.oneMinus()).mul(mix(float(0.16), 0.3, gold));
++  return m;
++}
+diff --git a/frontend/src/missions/bell/reef.ts b/frontend/src/missions/bell/reef.ts
+new file mode 100644
+index 0000000000..65bff161a4
+--- /dev/null
++++ b/frontend/src/missions/bell/reef.ts
+@@ -0,0 +1,31 @@
++// reef.ts: the reef that has grown on the great bell while it lay in the sea: the corals of the sea's own bed (render/seaModels.ts), rooted in the bronze and
++// grown outward. The bell throws it off when it is rung (scene.tsx).
++import * as THREE from 'three';
++import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
++import { anemone, braincoral, spongetubes, staghorn, tablecoral } from '../../render/seaModels.ts';
++import { stocked } from '../stock.ts';
++
++const KINDS = { staghorn, braincoral, spongetubes, tablecoral, anemone } as const;
++/** [which, the turn round the bell, how high on it and how far from its middle in metres, size, the colour of its root and of its tips]. */
++const GROWN: readonly [kind: keyof typeof KINDS, turn: number, up: number, out: number, size: number, root: string, tip: string][] = [
++  ['staghorn', 0.3, 0.55, 2.3, 1.1, '#C2410F', '#FFB07A'], ['braincoral', 1.1, 0.75, 2.18, 0.8, '#7A2F8F', '#E58BE0'], ['spongetubes', 1.75, 1.3, 1.85, 0.95, '#B8860B', '#FFE07A'],
++  ['tablecoral', 2.5, 0.9, 2.02, 0.75, '#B0305A', '#FF9DB5'], ['staghorn', 3.2, 1.5, 1.8, 0.95, '#A8326E', '#FFA6C9'], ['anemone', 3.75, 0.45, 2.35, 1.5, '#1C7A68', '#9BFFD8'],
++  ['braincoral', 4.3, 1.2, 2.08, 0.9, '#B5521B', '#FFC27A'], ['staghorn', 5, 0.7, 2.1, 1.2, '#C9501A', '#FFC58F'], ['spongetubes', 5.6, 1.1, 1.9, 0.9, '#5B3FA0', '#C3A5FF'],
++  ['staghorn', 0.9, 2.3, 1.75, 0.8, '#C2410F', '#FFB07A'], ['anemone', 2.2, 2.2, 1.78, 1.3, '#2F7FA8', '#A9ECFF'], ['tablecoral', 4.7, 2.4, 1.8, 0.6, '#C46A12', '#FFD08A'], ['anemone', 0, 1.25, 1.88, 1.2, '#8A2FA0', '#F3B0FF'],
++];
++
++/** All of it in one shape, in the bell's own frame: `color`, and its light in the fourth part of it. */
++export const reef = stocked('bell reef', () => mergeGeometries(GROWN.map(([kind, turn, up, out, size, root, tip]) => {
++  const { near } = KINDS[kind](), g = new THREE.BufferGeometry(), a = new THREE.Color(root), b = new THREE.Color(tip), c = new THREE.Color();
++  g.setAttribute('position', new THREE.BufferAttribute(near.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(near.normal, 3));
++  const tone = new Float32Array((near.position.length / 3) * 4);
++  for (let i = 0; i < near.position.length / 3; i++) {
++    // The models are white, darker in their folds, and say where they give light.
++    const light = Math.min(1, near.color[i * 4]! * 1.15), glow = near.fx[i * 4 + 2]!;
++    c.lerpColors(a, b, Math.min(1, light * light * 0.75 + glow * 0.5)).multiplyScalar(0.35 + 0.65 * light);
++    tone.set([c.r, c.g, c.b, glow], i * 4);
++  }
++  g.setAttribute('color', new THREE.BufferAttribute(tone, 4)); g.setIndex(new THREE.BufferAttribute(near.index, 1));
++  const way = new THREE.Vector3(Math.sin(turn), 0.55, Math.cos(turn)).normalize();
++  return g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(Math.sin(turn) * out, up, Math.cos(turn) * out), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way), new THREE.Vector3(size, size, size)));
++})));
+diff --git a/frontend/src/missions/bell/scene.tsx b/frontend/src/missions/bell/scene.tsx
+index 6f1a48865f..4b78d09ef1 100644
+--- a/frontend/src/missions/bell/scene.tsx
++++ b/frontend/src/missions/bell/scene.tsx
+@@ -3,7 +3,8 @@
+ // it is drawn from the run (missions/bell/run.ts) and the plan's numbers; nothing here decides anything.
+ import React, { useEffect, useMemo, useRef } from 'react';
+ import * as THREE from 'three';
+-import { uniform } from 'three/tsl';
++import { attribute, uniform } from 'three/tsl';
++import { MeshStandardNodeMaterial } from 'three/webgpu';
+ import { useFrame } from '@react-three/fiber';
+ import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
+ import { ShutDoor } from '../ShutDoor.tsx';
+@@ -12,7 +13,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.ts';
+ import type { Mob } from '../../ecs/entity.ts';
+ import { mobsQuery } from '../../ecs/world.ts';
+ import { PooledLight } from '../../render/lightPool.jsx';
+-import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, glowing, type Look } from '../pieces.tsx';
++import { BRONZE, Bell, Block, GILT, Glow, IRON, OAK, Post, Ring, Rock, glowing, type Look } from '../pieces.tsx';
+ import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.ts';
+ import { RoomWater } from '../water.tsx';
+ import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
+@@ -25,6 +26,8 @@ import { BELL_SOLIDS } from './hall.ts';
+ import { CHAIN_AT, MOUTH_SOLIDS } from './mouth.ts';
+ import { Burst } from '../Burst.tsx';
+ import { bellPlan, ARCH, BOWL_H, BARS, BELLS, CHAIN_M, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
++import { MURAL, muralLook } from './mural.ts';
++import { reef } from './reef.ts';
+ import { RISE, type BellRun } from './run.ts';
+ import { WARDEN } from './warden.ts';
+ import { wallLook, wallShape, washLook, washShape } from './wave.ts';
+@@ -63,9 +66,15 @@ function TideBell({ run, name, back }: RunProps & { name: BellKey; back: number
+   );
+ }
+ 
+-/** Fixed knuckles of coral over a shape: [x, y, z, size], the same on every screen. */
+-const CLUMPS = [[1.9, 0.5, 0.6, 0.5], [-1.4, 0.9, 1.5, 0.62], [0.3, 0.3, -2.1, 0.55], [-2.0, 1.4, -0.4, 0.44], [1.3, 2.0, -1.2, 0.5], [0.8, 1.6, 1.6, 0.4], [-0.9, 2.6, -1.1, 0.46], [1.2, 3.1, 0.5, 0.36]];
+-
++let coral: MeshStandardNodeMaterial | null = null;
++/** The reef on the great bell: its tips hold a light of their own. */
++const reefLook = () => {
++  if (coral) return coral;
++  const own = attribute<'vec4'>('color', 'vec4');
++  coral = new MeshStandardNodeMaterial({ roughness: 0.72 });
++  coral.colorNode = own.rgb; coral.emissiveNode = own.rgb.mul(own.a.mul(0.9).add(0.12));
++  return coral;
++};
+ 
+ /** The Toll, as it comes out of its chest: a bell's tongue, ringed with light. */
+ const TONGUE = (
+@@ -98,7 +107,7 @@ function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
+         <group position={[0, height - top + 0.1, 0]}><HallView name="bellChain" water={SEA_LIGHT} /></group>
+         <group position={[0, -top, 0]}>
+           <HallView name="greatBell" water={SEA_LIGHT} />
+-          {!tolled && CLUMPS.map(([x, y, z, s], i) => <Coral key={i} seed={i % 4} position={[x * 0.86, y, z * 0.86]} scale={s} />)}
++          {!tolled && <mesh geometry={reef()} material={reefLook()} castShadow receiveShadow />}
+           <Post r={0.1} h={3} look={IRON} position={[0, 1.6, 0]} />
+           <Rock position={[0, 0.1, 0]} scale={0.5} look={IRON} />
+         </group>
+@@ -168,20 +177,15 @@ function TideMarks() {
+   ));
+ }
+ 
+-/** The island on the sanctum's wall, as steps of a hill, and its foot under the water. */
+-const HILL = [[3.7, 2.68], [3.0, 3.1], [2.3, 3.55], [1.5, 4.0], [0.8, 4.4]], FOOT = [[5.4, 2.1], [6.4, 1.6], [5.2, 1.1]];
+-const PANEL: Look = { kind: 'marble', color: '#3FB4C8', glow: '#1B7F98', glowing: 0.35 }, SAND: Look = { kind: 'marble', color: '#FFE2A0', glow: '#C98F3E', glowing: 0.3 }, DEEP: Look = { kind: 'marble', color: '#1F6F86' };
++const DEEP: Look = { kind: 'marble', color: '#1F6F86' };
+ 
+-/** The sanctum's wall: an island on the sea, over it a light for each piece of the great ring (mend/arcs.ts), and an eye under the water. */
++/** The sanctum's wall: an island on the sea (mural.ts), over it a light for each piece of the great ring (mend/arcs.ts), and an eye under the water. */
+ function Mural({ lit }: { lit: boolean }) {
+   return (
+     <group position={[0.5, 0, HALL_Z - 22.9]}>
+-      <Block position={[0, 3.1, -0.02]} size={[8.6, 5.4, 0.12]} look={PANEL} />
++      <mesh position={[0, MURAL.middle, 0.05]} material={muralLook()} receiveShadow><planeGeometry args={[MURAL.wide, MURAL.tall]} /></mesh>
+       {[0.42, 5.78].map((y) => <Block key={y} position={[0, y, 0.02]} size={[8.9, 0.2, 0.24]} look={GILT} />)}
+       {[-4.35, 4.35].map((x) => <Block key={x} position={[x, 3.1, 0.02]} size={[0.2, 5.5, 0.24]} look={GILT} />)}
+-      <Block position={[0, 2.4, 0.09]} size={[8.4, 0.1, 0.12]} look={{ ...GILT, glow: SEA_GLOW, glowing: 0.8 }} />
+-      {HILL.map(([w, y]) => <Block key={y} position={[0, y, 0.09]} size={[w, 0.5, 0.2]} look={SAND} round={0.09} />)}
+-      {FOOT.map(([w, y]) => <Block key={y} position={[0, y, 0.07]} size={[w, 0.54, 0.16]} look={DEEP} round={0.07} />)}
+       <group position={[1.5, 1.6, 0.17]} scale={[1, 0.42, 0.3]}><Glow size={0.62} color="#FFB347" intensity={lit ? 2.6 : 1.2} /></group>
+       {[-3, -1.8, -0.6, 0.6, 1.8, 3].map((x, i) => (
+         <group key={x} position={[x, 5.15 + 0.22 * Math.cos(x * 0.6), 0.08]} scale={[1, 1, 0.4]}>
+diff --git a/frontend/src/missions/halls/hallNode.ts b/frontend/src/missions/halls/hallNode.ts
+index eb929c47a1..2923c6162f 100644
+--- a/frontend/src/missions/halls/hallNode.ts
++++ b/frontend/src/missions/halls/hallNode.ts
+@@ -33,7 +33,8 @@ export function hallNode({ map, relief, tile, bump, rough, metal, thin = false }
+     shine = shine.mul(mix(float(1), 0.6, wet.mul(n.y.greaterThan(-0.5).select(1, 0))));
+     // Bright under the face and just over it, on whatever looks down or sideways at the water, and gone some metres up.
+     const lay = select(way.y.greaterThan(0.6), at.xz, vec2(at.x.add(at.z), at.y.mul(0.7)));
+-    const near = select(over.greaterThan(0), exp(over.div(-4.2)).mul(clamp(float(0.75).sub(n.y.mul(0.75)), 0, 1)), float(0.85)).mul(uniform(0).onRenderUpdate(() => (water.dry ? 0.25 : 1)));
++    // Under it the web lies on the floor, and walls, which the light only grazes, have a breath of it: as bright there, it hid their stone like white lightning.
++    const near = select(over.greaterThan(0), exp(over.div(-4.2)).mul(clamp(float(0.75).sub(n.y.mul(0.75)), 0, 1)), mix(float(0.18), float(0.46), smoothstep(0.1, 0.8, n.y))).mul(uniform(0).onRenderUpdate(() => (water.dry ? 0.25 : 1)));
+     glow = glow.add(photo.mul(own).mul(vec3(0.35, 1, 0.86)).mul(caustic(lay, time)).mul(near).mul(water.strength));
+   }
+   m.colorNode = colour;
+diff --git a/frontend/src/missions/lanterns/look.ts b/frontend/src/missions/lanterns/look.ts
+index f720824802..d896727a77 100644
+--- a/frontend/src/missions/lanterns/look.ts
++++ b/frontend/src/missions/lanterns/look.ts
+@@ -25,7 +25,7 @@ interface Dress {
+   readonly shards: string | null;
+ }
+ export const DRESS: Readonly<Record<Land, Dress>> = {
+-  meadow: { bare: '#8A7A4C', green: '#4F8F2E', brim: '#6FA63A', rock: '#C9BEAC', grass: 1, tips: ['#9CCB3E', '#C8D96A'], trees: ['oak-0', 'birch-1', 'oak-2', 'birch-3'], tall: [6, 9], shards: null },
++  meadow: { bare: '#8A7A4C', green: '#4F8F2E', brim: '#6FA63A', rock: '#CDC6D2', grass: 1, tips: ['#9CCB3E', '#C8D96A'], trees: ['oak-0', 'birch-1', 'oak-2', 'birch-3'], tall: [6, 9], shards: null },
+   snow: { bare: '#C9D6E2', green: '#EEF5FB', brim: '#FFFFFF', rock: '#B4BECC', grass: 0.16, tips: ['#B9CBB8', '#DDE8E4'], trees: ['snowpine-0', 'snowpine-2', 'snowpine-1', 'pine-1'], tall: [7, 11], shards: '#9FE3FF' },
+   ember: { bare: '#8A6A5A', green: '#5E4A44', brim: '#A0674A', rock: '#8A7468', grass: 0.12, tips: ['#C98A3A', '#8A5A34'], trees: ['snag-0', 'snag-1', 'snag-2'], tall: [5, 8], shards: '#FF7A2A' },
+   autumn: { bare: '#8C6A3A', green: '#A8882E', brim: '#C79B36', rock: '#C2A88C', grass: 0.85, tips: ['#E3B23C', '#D9772E'], trees: ['maple-0', 'maple-2', 'maple-1', 'birch-2'], tall: [6, 9], shards: null },
+@@ -72,6 +72,26 @@ export function rockOf(isle: Isle) {
+   g.computeVertexNormals();
+   return g;
+ }
++/** What hangs over its edge: long grass in clumps, and roots. Without it an island was a green lid on a bowl. */
++export function hemOf(isle: Isle) {
++  const look = DRESS[isle.land], rnd = seeded(isle.seed * 7 + 5), at: number[] = [], normal: number[] = [], color: number[] = [], index: number[] = [], p = isle.seed % 53;
++  const top = new THREE.Color(look.brim), tips = look.tips.map((h) => new THREE.Color(h)), earth = new THREE.Color('#5A4230'), BLADES = 3200;
++  for (let i = 0; i < BLADES; i++) {
++    // By steps all round it, so that the first few hundred of them are the whole edge, thinner.
++    const a = ((((i * 1117) % BLADES) + rnd()) / BLADES) * Math.PI * 2, R = edgeOf(isle, a), root = i % 14 === 7, clump = smoothstep(0.1, 0.9, 0.5 + 0.35 * Math.sin(a * 23 + p) + 0.3 * Math.sin(a * 61 + p * 2));
++    const wide = root ? 0.02 + 0.035 * rnd() : 0.022 + 0.045 * rnd(), long = root ? 1 + 2.4 * rnd() ** 2 : (0.25 + 1.5 * clump) * (0.45 + 0.75 * rnd()), over = root ? 0.5 : 0.35 + 0.7 * rnd(), sway = (rnd() - 0.5) * 0.7;
++    const y = (groundAt(isle, Math.sin(a) * (R - 0.3), Math.cos(a) * (R - 0.3)) ?? -0.5) + (root ? -0.4 : 0.1), tone = 0.7 + 0.5 * rnd(), first = at.length / 3;
++    _d.copy(tips[0]!).lerp(tips[1]!, rnd() ** 2);
++    // Out over the brim in a bow, and down.
++    for (let k = 0; k <= 3; k++) {
++      const q = k / 3, out = -0.3 + (over + 0.3) * Math.sin(Math.min(1, q * 1.35) * 1.57), w = (wide * (1 - q ** 2 * 0.92)) / R, h = y + (root ? 0 : 0.16 * Math.sin(Math.min(1, q * 2) * 3.14)) - long * q * q;
++      _c.copy(root ? earth : top).lerp(root ? earth : _d, q * 0.8).multiplyScalar(tone * (0.62 + 0.38 * q));
++      for (const s of [-1, 1]) { const t = a + s * w + (sway * q * q) / R; at.push(Math.sin(t) * (R + out), h, Math.cos(t) * (R + out)); normal.push(Math.sin(t) * 0.6, 0.8, Math.cos(t) * 0.6); color.push(_c.r, _c.g, _c.b); }
++      if (k) { const o = first + k * 2; index.push(o - 2, o, o - 1, o - 1, o, o + 1); }
++    }
++  }
++  return shapeOf({ position: at, normal, color }, index); // its blades look to the sky, whichever way they hang
++}
+ /** What is solid of an island: its ground, and its rock so far that nobody runs in under it. */
+ export function solidOf(isle: Isle): [Float32Array, Uint32Array] {
+   const ground = groundOf(isle), p = ground.getAttribute('position'), ix = ground.index!, n = p.count, at = new Float32Array((n + 1) * 3), rim = RINGS * TURNS;
+diff --git a/frontend/src/missions/lanterns/scene.tsx b/frontend/src/missions/lanterns/scene.tsx
+index 9edf98733c..69c2abdd8b 100644
+--- a/frontend/src/missions/lanterns/scene.tsx
++++ b/frontend/src/missions/lanterns/scene.tsx
+@@ -20,13 +20,15 @@ import { fetchGear } from '../../night/lords/carved.ts';
+ import { King, StormBells } from './TrialViews.tsx';
+ import { drawn, kit, light, once, pulse } from './glow.ts';
+ import { bellAt, BELLS } from './bells.ts';
+-import { DRESS, grassOf, groundOf, lampStrings, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
++import { DRESS, grassOf, groundOf, hemOf, lampStrings, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
+ import type { RoadRun, Way } from './run.ts';
+ import { USED_M, type Singer } from './trials.ts';
+ import { legsOf, ONCE, SONG, type Isle } from './rules.ts';
+ import { groundAt, LAMP_AT, singerAt } from './shape.ts';
+ 
+ interface RunProps { run: RoadRun }
++/** The grass over an island's edge. */
++const HEM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, forceSinglePass: true });
+ const GLOW = '#FFB84A', SINGS = ['#FF7A5A', '#FFD25A', '#7FE08A', '#7FB8FF'] as const;
+ 
+ /** A paper lantern `size` metres tall; `burns` says how brightly, 0 to 1. */
+@@ -64,8 +66,8 @@ const offOf = (way: 'comes' | 'goes', ms: number) => (way === 'goes' ? SKY_M * M
+ export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'comes' | 'goes' | undefined }) {
+   const { isle, mid } = told, look = DRESS[isle.land], [near, setNear] = useState(false), beats = useRef(0), root = useRef<THREE.Group>(null), burn = useRef(told.lit ? 1 : 0), lamp = useRef<{ intensity: number } | null>(null), since = useRef(worldNow()), was = useRef(way);
+   if (was.current !== way) { was.current = way; since.current = worldNow(); }
+-  const [ground, rock, shards, shine] = useMemo(() => [groundOf(isle), rockOf(isle), look.shards ? shardsOf(isle) : null, look.shards ? new THREE.MeshStandardMaterial({ vertexColors: true, color: look.shards, emissive: look.shards, emissiveIntensity: 0.55, roughness: 0.25 }) : null] as const, [isle, look]);
+-  useEffect(() => () => { ground.dispose(); rock.dispose(); shards?.dispose(); shine?.dispose(); }, [ground, rock, shards, shine]);
++  const [ground, rock, hem, shards, shine] = useMemo(() => [groundOf(isle), rockOf(isle), hemOf(isle), look.shards ? shardsOf(isle) : null, look.shards ? new THREE.MeshStandardMaterial({ vertexColors: true, color: look.shards, emissive: look.shards, emissiveIntensity: 0.55, roughness: 0.25 }) : null] as const, [isle, look]);
++  useEffect(() => () => { ground.dispose(); rock.dispose(); hem.dispose(); shards?.dispose(); shine?.dispose(); }, [ground, rock, hem, shards, shine]);
+   const grass = useMemo(() => (near ? grassOf(isle, useGameStore.getState().qualityTier === 'low' ? 0.45 : useGameStore.getState().qualityTier === 'med' ? 0.75 : 1) : null), [near, isle]);
+   useEffect(() => () => { grass?.dispose(); }, [grass]);
+   useFrame((_, delta) => {
+@@ -74,6 +76,7 @@ export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'co
+       const p = me(), d = root.current.getWorldPosition(_v).distanceTo(p as unknown as THREE.Vector3);
+       root.current.visible = d < SEEN_M;
+       if (near ? d > GRASS_GONE_M : d < GRASS_M) setNear(!near);
++      hem.setDrawRange(0, 18 * Math.round((hem.index!.count / 18) * (d < GRASS_GONE_M ? 1 : d < 260 ? 0.4 : 0.12) * (useGameStore.getState().qualityTier === 'low' ? 0.5 : 1)));
+     }
+     const lit = way === 'goes' ? told.lit : run.isles().find((o) => o.key === told.key)?.lit ?? false;
+     burn.current += ((lit ? 1 : 0.02) - burn.current) * Math.min(1, worldDelta(delta) * 1.6);
+@@ -83,7 +86,8 @@ export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'co
+   return (
+     <group ref={root} position={[mid.x, mid.h, mid.z]}>
+       <mesh geometry={ground} material={surface('worn', { color: '#FFFFFF', tile: 3.2, shaded: true, rough: 0.95 })} receiveShadow />
+-      <mesh geometry={rock} material={surface('rock', { color: look.rock, tile: 6, shaded: true, rough: 0.88 })} castShadow receiveShadow />
++      <mesh geometry={rock} material={surface('rock', { color: look.rock, tile: 6, shaded: true, rough: 0.88, weathered: true })} castShadow receiveShadow />
++      <mesh geometry={hem} material={HEM} receiveShadow />
+       {shards && shine && <mesh geometry={shards} material={shine} castShadow />}
+       {grass && <primitive object={grass} />}
+       <group position={[LAMP_AT.x, top, LAMP_AT.z]}>
+diff --git a/frontend/src/missions/pieces.tsx b/frontend/src/missions/pieces.tsx
+index 62e3a5087f..14a9a50a2e 100644
+--- a/frontend/src/missions/pieces.tsx
++++ b/frontend/src/missions/pieces.tsx
+@@ -3,7 +3,7 @@
+ import { useMemo, type ReactNode } from 'react';
+ import * as THREE from 'three';
+ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+-import { coralShape, rockShape } from './rocks.ts';
++import { rockShape } from './rocks.ts';
+ import { surface, type SurfaceKind, type SurfaceLook } from '../render/surface.ts';
+ 
+ type Vec3 = readonly [number, number, number];
+@@ -38,10 +38,6 @@ export function Block({ size, look, round, ...rest }: Placed & { size: Vec3; loo
+ 
+ export const Rock = ({ seed = 0, look, ...rest }: Placed & { seed?: number; look: Look }) => <Worn geometry={rockShape(seed)} look={look} {...rest} />;
+ 
+-const CORAL: Look = { kind: 'rock', color: '#FFFFFF', tile: 1, shaded: true };
+-/** A knuckle of coral, `scale` metres round, its fingers paler than its root: one mesh. */
+-export const Coral = ({ seed = 0, ...rest }: Placed & { seed?: number }) => <Worn geometry={coralShape(seed)} look={CORAL} {...rest} />;
+-
+ /** A bell's outline from lip to crown, for one a metre tall and one wide at the lip: a thick lip, two cast bands. */
+ const PROFILE = ([[0.44, 0.01], [0.5, 0], [0.505, 0.03], [0.47, 0.07], [0.455, 0.09], [0.462, 0.105], [0.455, 0.12], [0.41, 0.2], [0.37, 0.32], [0.345, 0.45], [0.335, 0.58], [0.342, 0.595], [0.342, 0.615], [0.33, 0.63], [0.315, 0.72], [0.27, 0.82], [0.2, 0.9], [0.11, 0.945], [0.06, 0.96], [0.055, 1], [0, 1.005]] as const)
+   .map(([x, y]) => new THREE.Vector2(x, y));
+diff --git a/frontend/src/missions/pup/drivenSnow.ts b/frontend/src/missions/pup/drivenSnow.ts
+index d1f926bd4d..a888207084 100644
+--- a/frontend/src/missions/pup/drivenSnow.ts
++++ b/frontend/src/missions/pup/drivenSnow.ts
+@@ -44,12 +44,12 @@ export class DrivenSnow {
+   private grain() {
+     const s = floor(seed.w.mul(PACES)).add(7).div(10);
+     const at = inside(seed.xyz.mul(BOX).add(this.gone.mul(s)).sub(cameraPosition) as Vec3, BOX).toVar(), far = length(at).toVar();
+-    const wide = max(seed2.x.mul(seed2.x).mul(0.05).add(0.016), pixels(1.3, far)).toVar(), long = this.pace.mul(0.02).add(0.05).mul(seed2.y.mul(0.8).add(0.6));
++    const wide = max(seed2.x.mul(seed2.x).mul(0.05).add(0.016), pixels(1.3, far)).toVar(), long = this.pace.mul(0.012).add(0.03).mul(seed2.y.mul(0.8).add(0.6));
+     const up = normalize(cross(this.way, at)), there = smoothstep(0.5, 2, far).mul(smoothstep(BOX / 2, BOX * 0.36, far)).mul(this.much);
+     const m = see();
+     m.vertexNode = project(at.add(cameraPosition).add(this.way.mul(positionGeometry.x).mul(max(long, wide.mul(1.4)))).add(up.mul(positionGeometry.y).mul(wide)) as Vec3);
+     // One that comes close is large, and out of focus.
+-    const a = varying(there.mul(mix(0.4, 0.9, smoothstep(1.5, 6, far)))), q = uv().sub(0.5).mul(2), ends = q.x.mul(q.x).oneMinus().max(0);
++    const a = varying(there.mul(mix(0.22, 0.62, smoothstep(1.5, 7, far)))), q = uv().sub(0.5).mul(2), ends = q.x.mul(q.x).oneMinus().max(0);
+     m.colorNode = vec4(this.tint, ends.mul(ends).mul(q.y.mul(q.y).oneMinus().max(0)).mul(a));
+     return m;
+   }
+diff --git a/frontend/src/missions/pup/scene.tsx b/frontend/src/missions/pup/scene.tsx
+index 36e422e141..704f0edf4b 100644
+--- a/frontend/src/missions/pup/scene.tsx
++++ b/frontend/src/missions/pup/scene.tsx
+@@ -12,6 +12,8 @@ import { whiteout } from '../../render/air.ts';
+ import { lightningFlashRef } from '../../render/mood.js';
+ import { brought } from '../../render/weatherFront.ts';
+ import { DrivenSnow } from './drivenSnow.ts';
++import { snowStone } from '../../render/snowStone.ts';
++import { rockShape } from '../rocks.ts';
+ import { TIMBER } from '../../world/structureColliders.ts';
+ import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
+ import { riding } from '../../pets/ride.ts';
+@@ -116,15 +118,14 @@ function Prints({ run, list, discs }: RunProps & { list: Print[]; discs: Disc[]
+   );
+ }
+ 
+-const STONE: Look = { kind: 'rock', color: '#8FA3BC' }, SNOW: Look = { kind: 'marble', color: '#F6FAFF', rough: 0.85, tile: 4 };
++const SNOW: Look = { kind: 'marble', color: '#F6FAFF', rough: 0.85, tile: 4 };
+ const BARK_LOOK: Look = { kind: 'bark', color: '#8A5B3C', hollow: true }, CUT: Look = { kind: 'wood', color: '#E8B57A', tile: 1.6 };
+ 
+ /** A boulder: a rough ball, squashed, half sunk. */
+ function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?: number; turn?: number }) {
+   return (
+     <group position={at} rotation={[0, turn, 0]}>
+-      <Rock seed={Math.round(r * 7) % 4} scale={[r * 1.08, r * squash * 1.08, r]} look={STONE} />
+-      <Rock seed={(Math.round(r * 7) + 1) % 4} position={[0, r * squash * 0.55, 0]} scale={[r * 0.9, r * squash * 0.5, r * 0.82]} look={SNOW} />
++      <mesh geometry={rockShape(Math.round(r * 7) % 4, 0.3)} material={snowStone()} scale={[r * 1.08, r * squash * 1.08, r]} castShadow receiveShadow />
+       <RigidBody type="fixed" colliders={false}><BallCollider args={[r * 0.86]} position={[0, r * (squash - 0.86) * 0.5, 0]} /></RigidBody>
+     </group>
+   );
+@@ -134,8 +135,7 @@ function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?
+ function StandingStone({ at, yaw }: { at: At; yaw: number }) {
+   return (
+     <group position={at} rotation={[0, yaw, 0]}>
+-      <Rock seed={3} position={[0, 1.1, 0]} rotation={[0.05, 0, 0.04]} scale={[1.12, 2.35, 0.95]} look={STONE} />
+-      <Rock seed={1} position={[-0.05, 3.0, 0.05]} rotation={[0.05, 0, 0.04]} scale={[0.66, 0.3, 0.6]} look={SNOW} />
++      <mesh geometry={rockShape(3, 0.3)} material={snowStone()} position={[0, 1.1, 0]} rotation={[0.05, 0, 0.04]} scale={[1.12, 2.35, 0.95]} castShadow receiveShadow />
+       <RigidBody type="fixed" colliders={false}><CylinderCollider args={[1.8, 0.95]} position={[0, 1.3, 0]} /></RigidBody>
+     </group>
+   );
+diff --git a/frontend/src/missions/rocks.ts b/frontend/src/missions/rocks.ts
+index 34d4154ea4..fbc3ebb08e 100644
+--- a/frontend/src/missions/rocks.ts
++++ b/frontend/src/missions/rocks.ts
+@@ -1,6 +1,5 @@
+-// rocks.ts: the rough stones and the knuckles of coral that the missions' places are furnished with (pieces.tsx).
++// rocks.ts: the rough stones that the missions' places are furnished with (pieces.tsx).
+ import * as THREE from 'three';
+-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+ import { weld } from '../render/weld.ts';
+ import { stocked } from './stock.ts';
+ 
+@@ -34,19 +33,3 @@ export const rock = (seed: number, rough = 0.16) => stocked(`rock ${seed} ${roug
+   for (let i = 0; i < p.count; i++) { const s = sum.get(key(i)) as THREE.Vector3; a.copy(s).normalize(); n.setXYZ(i, a.x, a.y, a.z); }
+   return weld(g);
+ });
+-
+-const FINGERS = [[0.3, 0.85, 0.2, 0.62], [-0.45, 0.72, 0.3, 0.5], [0.1, 0.7, -0.55, 0.46], [0.75, 0.35, -0.2, 0.42], [-0.7, 0.2, -0.3, 0.44]];
+-export const coralShape = (seed: number) => coral(seed)();
+-export const coral = (seed: number) => stocked(`coral ${seed}`, () => {
+-  const root = new THREE.Color('#F2625F'), tip = new THREE.Color('#FFC08F');
+-  const part = (g: THREE.BufferGeometry, at: THREE.Matrix4, from: THREE.Color, to: THREE.Color) => {
+-    const c = g.clone().applyMatrix4(at), y = g.getAttribute('position'), out = new Float32Array(y.count * 3), mixed = new THREE.Color();
+-    for (let i = 0; i < y.count; i++) mixed.lerpColors(from, to, THREE.MathUtils.smoothstep(y.getY(i), -0.4, 0.8)).toArray(out, i * 3);
+-    return c.setAttribute('color', new THREE.BufferAttribute(out, 3));
+-  };
+-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+-  return mergeGeometries([
+-    part(rockShape(seed % 4), m.makeScale(1.05, 1.05, 1.05), root, root),
+-    ...FINGERS.map(([x, y, z, s], i) => part(rockShape((seed + i) % 4), m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(z, seed, -x)), new THREE.Vector3(s * 0.5, s, s * 0.5)), root, tip)),
+-  ]);
+-});
+diff --git a/frontend/src/missions/shapes.ts b/frontend/src/missions/shapes.ts
+index c0eb51d598..4dd8a1d32d 100644
+--- a/frontend/src/missions/shapes.ts
++++ b/frontend/src/missions/shapes.ts
+@@ -1,5 +1,6 @@
+ // shapes.ts: which shapes the missions' places are furnished with are made in a worker as the game loads (stock.ts), in two loads: what stands at home first.
+-import { coral, rock } from './rocks.ts';
++import { reef } from './bell/reef.ts';
++import { rock } from './rocks.ts';
+ import { face, solid } from './maps/skull.ts';
+ import { arcs, signs, steps, court, ways } from './mend/ringShapes.ts';
+ import { close, far, slabbed } from './mend/sealShapes.ts';
+@@ -8,5 +9,5 @@ import { packAll } from './stock.ts';
+ const SEEDS = [0, 1, 2, 3];
+ export const LOADS = {
+   homeShapes: () => packAll([...Object.values(signs), ...Object.values(arcs), steps, court, ways, ...SEEDS.map((s) => rock(s))]),
+-  farShapes: () => packAll([far, slabbed, close, ...SEEDS.map(coral), face, solid]),
++  farShapes: () => packAll([far, slabbed, close, reef, face, solid]),
+ };
+diff --git a/frontend/src/missions/tower/inside.ts b/frontend/src/missions/tower/inside.ts
+index 52dcbe1d09..520c266312 100644
+--- a/frontend/src/missions/tower/inside.ts
++++ b/frontend/src/missions/tower/inside.ts
+@@ -318,7 +318,7 @@ function dress(name: Stuff): THREE.Material {
+     case 'glow': return plain('tower-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
+     case 'pane': return plain('tower-pane', looks.paneMaterial);
+     case 'heaven': return plain('tower-heaven', looks.heavenly);
+-    case 'wall': return plain('tower-courses', () => looks.coursed(picture('trim', 'color'), picture('trim', 'normal')));
++    case 'wall': return plain('tower-courses', () => looks.coursed(picture('trim', 'color'), picture('rock', 'normal')));
+     default: return surface(name, { vertexColors: true });
+   }
+ }
+diff --git a/frontend/src/missions/tower/laidStone.ts b/frontend/src/missions/tower/laidStone.ts
+index f6950c4514..36697a24e3 100644
+--- a/frontend/src/missions/tower/laidStone.ts
++++ b/frontend/src/missions/tower/laidStone.ts
+@@ -18,18 +18,20 @@ interface Laid {
+   course?: number; rough?: number; worn?: number;
+   /** How unlike each other the blocks are. */
+   mixed?: number;
++  /** How deep the relief is cut, and how far it eats into the blocks' edges, in metres. */
++  cut?: number; chipped?: number;
+ }
+-export function laidStone({ map, relief, at: own, faces: n, toEye, course: H = 0.5, rough = 0.05, worn: W = 0.035, mixed = 0.22 }: Laid): { colour: N; normal: N; rough: N } {
++export function laidStone({ map, relief, at: own, faces: n, toEye, course: H = 0.5, rough = 0.05, worn: W = 0.035, mixed = 0.22, cut = 0.8, chipped = 0 }: Laid): { colour: N; normal: N; rough: N; block: N; bump: N } {
+   const hash = (v: N): N => fract(sin(v).mul(43758.5453)), side: N = normalize(cross(vec3(0, 1, 0), n).add(vec3(1e-5, 0, 0)));
+   const s: N = dot(own, side), row: N = floor(own.y.div(H).add(0.002)), long: N = mix(float(H * 1.6), float(H * 2.7), hash(row.mul(12.9898).add(3.1))), x: N = s.div(long).add(row.mul(0.5)).add(hash(row.mul(78.233)));
+   const block: N = hash(row.mul(17.13).add(floor(x).mul(131.7))), other: N = hash(block.mul(917.3)), fx: N = fract(x).mul(long), fy: N = fract(own.y.div(H).add(0.002)).mul(H);
+-  const edge: N = min(min(fx, long.sub(fx)), min(fy, float(H).sub(fy))), joint = smoothstep(W * 0.34, W * 0.11, edge);
+   const lean = (v: N, all: N): N => select(v.lessThan(all.mul(0.5)), smoothstep(W, W * 0.11, v).negate(), smoothstep(W, W * 0.11, all.sub(v)));
+   const base: N = vec2(s, own.y).div(2.1), at = base.add(vec2(block, other).mul(7)), dx = dFdx(base), dy = dFdy(base);
+   const photo: N = (texture(map, at) as N).grad(dx, dy).rgb, bump: N = (texture(relief, at) as N).grad(dx, dy).xyz.mul(2).sub(1);
+-  const tilt = side.mul(lean(fx, long).mul(0.7).add(bump.x.mul(0.8)).add(block.sub(0.5).mul(rough))).add(vec3(0, 1, 0).mul(lean(fy, float(H)).mul(0.7).add(bump.y.mul(0.8)).add(other.sub(0.5).mul(rough))));
++  const edge: N = min(min(fx, long.sub(fx)), min(fy, float(H).sub(fy))).sub(bump.y.abs().mul(chipped)), joint = smoothstep(W * 0.34, W * 0.11, edge);
++  const tilt = side.mul(lean(fx, long).mul(0.7).add(bump.x.mul(cut)).add(block.sub(0.5).mul(rough))).add(vec3(0, 1, 0).mul(lean(fy, float(H)).mul(0.7).add(bump.y.mul(cut)).add(other.sub(0.5).mul(rough))));
+   return {
+     colour: mix(photo, vec3(...PALE), 0.58).mul(mix(vec3(1.05, 0.99, 0.9), vec3(0.97, 0.98, 1), other)).mul(block.sub(0.5).mul(mixed).add(0.97)).mul(joint.mul(0.62).oneMinus()),
+-    normal: normalize(toEye(normalize(n.add(tilt)))), rough: block.mul(0.2).add(0.62),
++    normal: normalize(toEye(normalize(n.add(tilt)))), rough: block.mul(0.2).add(0.62), block, bump,
+   };
+ }
+diff --git a/frontend/src/missions/tower/outside.ts b/frontend/src/missions/tower/outside.ts
+index 66eb35cb61..5fb249fad7 100644
+--- a/frontend/src/missions/tower/outside.ts
++++ b/frontend/src/missions/tower/outside.ts
+@@ -471,7 +471,9 @@ function dress(name: Stuff): THREE.Material {
+   switch (name) {
+     case 'glow': return plain('outside-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
+     case 'leaf': return plain('outside-leaf', looks.leaves);
+-    case 'wall': return plain('outside-wall', () => looks.oldWalls(picture('trim', 'color'), picture('trim', 'normal')));
++    case 'wall': return plain('outside-wall', () => looks.oldWalls(picture('trim', 'color'), picture('rock', 'normal')));
++    case 'trim': return plain('outside-trim', () => looks.oldTrims(picture('rock', 'normal')));
++    case 'slate': return plain('outside-slate', () => looks.slates(picture('rock', 'normal')));
+     case 'grass': return plain('outside-turf', () => looks.turf(picture('grass', 'color'), picture('grass', 'normal')));
+     case 'spill': return plain('outside-spill', () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+     default: return surface(name, { vertexColors: true });
+diff --git a/frontend/src/missions/tower/outsideLook.ts b/frontend/src/missions/tower/outsideLook.ts
+index db8e66d42f..276f8fdb9a 100644
+--- a/frontend/src/missions/tower/outsideLook.ts
++++ b/frontend/src/missions/tower/outsideLook.ts
+@@ -1,7 +1,7 @@
+ // outsideLook.ts: how the outside of the tower is drawn: its honey stone in courses, the turf that hangs over it, and leaves that the sun comes through and the wind moves.
+ import {
+   Fn, abs, attribute, clamp, dot, float, length, mix, mx_noise_float, normalGeometry, normalView, normalize, positionGeometry, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, transformNormalToView, uniform,
+-  cameraViewMatrix, uv, vec3, vec4, max,
++  cameraViewMatrix, normalMap, uv, vec2, vec3, vec4, max,
+ } from 'three/tsl';
+ import * as THREE from 'three';
+ import { MeshStandardNodeMaterial } from 'three/webgpu';
+@@ -19,13 +19,38 @@ const key = () => ({
+   light: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as N,
+ });
+ 
++const CRUST = vec3(0.25, 0.235, 0.215);
++/** How much of the grey crust a hundred years of rain have left at a place: in stains that run the way water ran before the turn, and after it, and in drips as thin as a hand. */
++const crusted = (p: N, bump: N): N => {
++  const stain: N = mx_noise_float(vec3(p.x.mul(0.55), p.y.mul(0.09), p.z.mul(0.55))).mul(0.5).add(mx_noise_float(p.mul(0.33)).mul(0.5)), drip: N = mx_noise_float(vec3(p.x.mul(2.3), p.y.mul(0.13), p.z.mul(2.3)));
++  return smoothstep(-0.05, 0.5, stain.negate().add(drip.mul(0.5)).add(bump.y.mul(0.25)));
++};
++/** Cut stone with no courses in it: columns, cornices, the frames of windows. */
++export function oldTrims(relief: THREE.Texture): Look {
++  const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), cut: N = texture(relief, uv().div(1.7)), bump: N = cut.xyz.mul(2).sub(1).toVar();
++  m.colorNode = mix(vec3(0.72, 0.65, 0.53), CRUST, crusted(positionGeometry, bump).mul(0.7)).mul(bump.xy.length().mul(-0.5).add(1.08));
++  m.normalNode = normalMap(cut, vec2(0.55)) as N; m.roughnessNode = float(0.84);
++  m.userData.pictures = [relief];
++  return m as Look;
++}
++/** Split slate: every plate of it stands by itself (outside.ts), and is blue, violet or a little green, with lichen on the oldest. */
++export function slates(relief: THREE.Texture): Look {
++  const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), cut: N = texture(relief, uv().div(1.3)), p: N = positionGeometry, bump: N = cut.xyz.mul(2).sub(1).toVar();
++  const kind: N = mx_noise_float(p.mul(1.1)), moss: N = smoothstep(0.25, 0.5, mx_noise_float(p.mul(2.9).add(7)).add(bump.y.mul(0.3)));
++  const stone: N = mix(mix(vec3(0.021, 0.036, 0.062), vec3(0.034, 0.033, 0.055), smoothstep(-0.1, 0.35, kind)), vec3(0.027, 0.042, 0.048), smoothstep(0.1, 0.45, kind.negate()));
++  m.colorNode = mix(stone, vec3(0.062, 0.068, 0.042), moss.mul(0.6)).mul(bump.xy.length().mul(-0.45).add(1.1));
++  m.normalNode = normalMap(cut, vec2(0.6)) as N; m.roughnessNode = bump.x.mul(0.2).add(0.5).add(moss.mul(0.3));
++  m.userData.pictures = [relief];
++  return m as Look;
++}
++
+ /** Its walls. The colour laid on them (outside.ts honey) was made for a dark photograph. */
+ export function oldWalls(map: THREE.Texture, relief: THREE.Texture): Look {
+   const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), p: N = positionGeometry;
+-  const { colour, normal, rough } = laidStone({ map, relief, at: p, faces: normalize(normalGeometry), toEye: transformNormalToView as (n: N) => N, course: 0.95, rough: 0.22, worn: 0.085, mixed: 0.6 });
+-  // A hundred years of rain: darker stains that run the way water ran before the turn, and after it.
+-  const stain: N = mx_noise_float(vec3(p.x.mul(0.55), p.y.mul(0.09), p.z.mul(0.55))).mul(0.5).add(mx_noise_float(p.mul(0.33)).mul(0.5));
+-  m.colorNode = colour.mul(vec3(0.52, 0.365, 0.2)).mul(mix(vec3(0.74, 0.74, 0.78), vec3(1.05, 1.02, 0.98), smoothstep(-0.5, 0.2, stain)));
++  const { colour, normal, rough, block, bump } = laidStone({ map, relief, at: p, faces: normalize(normalGeometry), toEye: transformNormalToView as (n: N) => N, course: 0.95, rough: 0.22, worn: 0.085, mixed: 0.6, cut: 1.1, chipped: 0.06 });
++  // No two blocks came from one bed: honey, cream, some with iron in them.
++  const bed: N = mix(mix(vec3(0.5, 0.37, 0.22), vec3(0.56, 0.47, 0.34), smoothstep(0.35, 0.7, block)), vec3(0.5, 0.29, 0.15), smoothstep(0.86, 0.9, block));
++  m.colorNode = colour.mul(mix(bed, CRUST, crusted(p, bump).mul(0.75))).mul(bump.xy.length().mul(-0.45).add(1.08));
+   m.normalNode = normal; m.roughnessNode = rough.add(0.18);
+   m.userData.pictures = [map, relief];
+   return m as Look;
+diff --git a/frontend/src/missions/tower/roomLight.ts b/frontend/src/missions/tower/roomLight.ts
+index b3a51240d3..11fe34692a 100644
+--- a/frontend/src/missions/tower/roomLight.ts
++++ b/frontend/src/missions/tower/roomLight.ts
+@@ -106,7 +106,7 @@ function inRoomLight(gloss = 0): N {
+ const sign1 = (v: N): N => pick(v.greaterThan(0), 1, -1);
+ 
+ /** The rooms' walls: cut stone in courses (laidStone.ts). */
+-const courses = (map: THREE.Texture, relief: THREE.Texture) => laidStone({ map, relief, at: own, faces: normalize(turned(normalWorldGeometry)), toEye: (n) => cameraViewMatrix.mul(vec4(vec4(n, 0).mul(toOwn).xyz, 0)).xyz });
++const courses = (map: THREE.Texture, relief: THREE.Texture) => laidStone({ map, relief, at: own, faces: normalize(turned(normalWorldGeometry)), toEye: (n) => cameraViewMatrix.mul(vec4(vec4(n, 0).mul(toOwn).xyz, 0)).xyz, cut: 0.5, chipped: 0.02 });
+ 
+ /** A sky of blue stone, in the tower's own frame: drifts of paler and of violet stone, the pale way across it, two gold rings with their marks, and stars that glint one after another. */
+ function heaven(): { colour: N; shining: N } {
+diff --git a/frontend/src/render/airLight.ts b/frontend/src/render/airLight.ts
+index 3ce1097bc2..a6bb59eb74 100644
+--- a/frontend/src/render/airLight.ts
++++ b/frontend/src/render/airLight.ts
+@@ -92,19 +92,42 @@ export class AirLightNode extends Node {
+       const air: N = mix(seen.mul(max(over.mul(DENSE).add(1), DARKEST).min(1)).mul((this._foot as N).mul(here.b.mul(SPOT).mul(roof)).add(1)), light, covers);
+       return mix(air, max(air, this._colour as N), min(exp(here.a.mul(roof).negate()).oneMinus(), SHAFT_COVERS));
+     };
+-    if (!this._still) return laid(this._seen.toConst(), this._seen.sample(vec2(0.5)).level(12).toConst());
++    const one: N = this._one, dual: N = one.mul(vec2(1, -1));
++    // A point of this small picture is some points of the finished one wide, and over the open sky it has a fifth of the air (SKY). Where the two meet the finished picture's own depth says
++    // which of them a point is: a dark spire before the night sky ended in a staircase.
++    const fitted = (own: N, four: readonly N[], at: N): N => {
++      const gs = four.map((v) => v.g), least: N = gs.reduce((a, b) => min(a, b)).toConst(), most: N = gs.reduce((a, b) => max(a, b)).toConst(), edge: N = least.lessThan(most.mul(0.45));
++      // How much air, and no more: the light in it and the beams stay as smooth as they were. And only where one of the four is open sky, or the leaves of a wood are strewn with bright tiles.
++      const much: N = float(1).toVar();
++      If(edge, () => {
++        const here: N = this._bare(at).toConst(), sky: N = [one, one.negate(), dual, dual.negate()].map((d) => this._bare(at.add(d))).reduce((a, b) => a.or(b));
++        much.assign(select(here, least, select(sky, most, own.g)).div(max(own.g, 0.0001)));
++      });
++      return vec4(own.rg.mul(much), own.ba);
++    };
++    const four = (at: N): N[] => [one, one.negate(), dual, dual.negate()].map((d) => from(at.add(d)).toConst());
++    if (!this._still) return Fn(() => {
++      const at: N = uv();
++      return laid(fitted(this._seen.sample(at).toConst(), four(at), at).toConst(), this._seen.sample(vec2(0.5)).level(12).toConst());
++    })();
+     // The whole picture in one point is two dozen places in it, looked at once a corner of the screen and not once a point.
+     const whole: N = vertexStage(Array.from({ length: 24 }, (_, i) => from(vec2((i % 6 + 0.5) / 6, (Math.floor(i / 6) + 0.5) / 4))).reduce((sum, one) => sum.add(one)).div(24) as N);
+     return Fn(() => {
+       const out: N = vec3(seen).toVar();
+       If(this.shows.greaterThan(0), () => {
+-        const at: N = uv(), d: N = this._one, e: N = d.mul(vec2(1, -1)).toConst();
+-        out.assign(laid(from(at.add(d)).add(from(at.sub(d))).add(from(at.add(e))).add(from(at.sub(e))).div(4).toConst(), whole));
++        const at: N = uv(), near4 = four(at);
++        out.assign(laid(fitted(near4[0].add(near4[1]).add(near4[2]).add(near4[3]).div(4).toConst(), near4, at).toConst(), whole));
+       });
+       return out;
+     })();
+   }
+ 
++  /** Whether nothing stands at a place of the picture but the sky. */
++  private _bare = (at: N): N => Fn(([p]: N[], builder: NodeBuilder) => {
++    const d: N = this._depth.sample(p).level(0).r;
++    return (builder.renderer as N).reversedDepthBuffer === true ? d.lessThanEqual(1e-7) : d.greaterThanEqual(0.9999999);
++  })(at);
++
+   /** `to` is the way to the light, `light` what it gives the air, `moon` whether it is the moon's, `shafts` 0 to 1 how much of a wood's roof is over the eye. R3F's default camera can change after the chain is made. */
+   follow(camera: PerspectiveCamera, to: readonly number[], light: Color, moon: boolean, shafts = 0, seconds = 1) {
+     this._to.value.fromArray(to as number[]);
+diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
+index 42b8031300..c159ac60a3 100644
+--- a/frontend/src/render/coverModels.ts
++++ b/frontend/src/render/coverModels.ts
+@@ -531,7 +531,8 @@ const PINK = lin('#FF6FA8'), CORAL = lin('#FF7F5A');
+ /** An arm of a saguaro off a trunk `trunk` thick at `y`: out toward `a`, round an elbow and up to `top`, thinner at its joint. */
+ function arm(m: Mesh, near: boolean, trunk: number, a: number, y: number, out: number, top: number, r: number, lean = 0, ribs = 9) {
+   const d = [Math.cos(a), 0, Math.sin(a)], side = [-d[2]!, 0, d[0]!], at = (o: number, h: number, w = 0): V3 => [d[0]! * o + side[0]! * w, h, d[2]! * o + side[2]! * w];
+-  const path = [at(trunk * 0.55, y), at(trunk + 0.06, y - 0.02), at(trunk + out * 0.5, y), at(trunk + out * 0.84, y + out * 0.22), at(trunk + out, y + out * 0.66, lean * 0.1), at(trunk + out * 1.02, mix(y + out, top, 0.5), lean * 0.6), at(trunk + out * 0.98, top, lean)].filter((_, k) => near || k === 0 || k % 2 === 0);
++  const turn = out * 0.86, elbow = (near ? [0.06, 0.28, 0.5, 0.72, 0.96] : [0.3, 0.85]).map((q) => at(trunk + out - turn + turn * Math.sin(q * Math.PI / 2), y + turn * (1 - Math.cos(q * Math.PI / 2))));
++  const path = [at(trunk * 0.55, y), ...elbow, ...(near ? [at(trunk + out * 1.02, mix(y + out, top, 0.5), lean * 0.6)] : []), at(trunk + out * 0.98, top, lean)];
+   const end = ribbed(m, near, path, r, near ? ribs : 6, { bare: y > 1.5, girth: (t) => (t < 0.2 ? 0.66 + t * 1.2 : 0.9 + 0.12 * Math.sin(Math.PI * Math.min(1, t * 1.05))) });
+   if (r > 0.1) blossom(m, near, end, UP, 0.085, PETAL_WHITE);
+ }
+@@ -547,7 +548,7 @@ const saguaro = () => both((m, near) => {
+ });
+ const saguaroOld = () => both((m, near) => {
+   const top = trunkOf(m, near, 4.7, 0.31, 15, 2.6);
+-  arm(m, near, 0.29, 0.2, 1.75, 0.5, 3.9, 0.17, 0.12, 8); arm(m, near, 0.29, 2.5, 2.05, 0.42, 3.55, 0.155, -0.1, 7); arm(m, near, 0.29, 4.1, 1.55, 0.6, 3.2, 0.165, 0.16, 7); arm(m, near, 0.29, 5.3, 2.7, 0.3, 3.5, 0.095, 0, 6);
++  arm(m, near, 0.29, 0.2, 1.75, 0.5, 3.9, 0.17, 0.12, 8); arm(m, near, 0.29, 2.5, 2.05, 0.42, 3.55, 0.155, -0.1, 6); arm(m, near, 0.29, 4.1, 1.55, 0.6, 3.2, 0.165, 0.16, 7); arm(m, near, 0.29, 5.3, 2.7, 0.3, 3.5, 0.095, 0, 6);
+   for (let k = 0; k < 3; k++) blossom(m, near, add(top, [Math.cos(k * 1.7) * 0.13, -0.08, Math.sin(k * 1.7) * 0.13]), unit([Math.cos(k * 1.7), 1, Math.sin(k * 1.7)]), 0.09, PETAL_WHITE);
+ });
+ const saguaroYoung = () => both((m, near) => {
+diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
+index 7c98213ef7..e5e732ec9f 100644
+--- a/frontend/src/render/nodePostFx.tsx
++++ b/frontend/src/render/nodePostFx.tsx
+@@ -425,6 +425,8 @@ const AIR_SCALE = 0.6;
+ const AIR_ALONE = 0.5;
+ /** How bright air with the light on it is, a share of that light. */
+ const AIR_LIT = 0.3;
++/** And by moonlight so much of that: as thick as by day it lay on a dark rock thirty metres off like milk. */
++const MOONLIT = 0.45;
+ /** The light on the air (airLight.ts), its gate and its colour. */
+ function airOf(world: WorldAndHandsPassNode, camera: THREE.PerspectiveCamera, still: boolean) {
+   const on = uniform(0).setName('airOn'), colour = uniform(new THREE.Color());
+@@ -436,6 +438,7 @@ export function driveAir({ on, colour, pass }: ReturnType<typeof airOf>, thick:
+   on.value = thick > 0.02 ? thick : 0;
+   colour.value.copy(keyColor).multiplyScalar(keyIntensity * AIR_LIT);
+   pass.follow(camera as THREE.PerspectiveCamera, keyDir, colour.value, keyIsMoon, shafts, seconds);
++  if (keyIsMoon) colour.value.multiplyScalar(MOONLIT); // (its beams keep theirs)
+ }
+ 
+ /** The chain's live values. */
+diff --git a/frontend/src/render/snowStone.ts b/frontend/src/render/snowStone.ts
+new file mode 100644
+index 0000000000..8bdf33f02f
+--- /dev/null
++++ b/frontend/src/render/snowStone.ts
+@@ -0,0 +1,32 @@
++// snowStone.ts: a grey stone that stands in a snowstorm (missions/pup/scene.tsx): broken faces with cracks in them, rime in the cracks and on the side the
++// wind comes from, and snow as thick as a hand on all that is level enough to hold it.
++import { abs, clamp, dot, float, materialColor, mix, modelScale, mx_noise_float, normalLocal, normalWorldGeometry, normalize, positionGeometry, positionWorld, pow, smoothstep, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
++import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
++import { photograph } from './surface.ts';
++
++/** Metres to a repeat of the rock's photograph. */
++const TILE = 3.1;
++let made: MeshStandardNodeMaterial | null = null;
++/** The one material of them all. */
++export function snowStone(): MeshStandardNodeMaterial {
++  if (made) return made;
++  const m = made = new MeshStandardNodeMaterial({ color: '#8A97A8', metalness: 0 });
++  m.name = 'snow stone';
++  const at = varying(positionGeometry.mul(modelScale), 'vStone') as unknown as Node<'vec3'>, n = normalize(varying(normalLocal, 'vStoneWay')).toVar(), p = at.div(TILE);
++  const sharp = pow(abs(n), vec3(6)), w = sharp.div(dot(sharp, vec3(1))).toVar(), uv = [p.zy, p.xz.add(0.37), p.xy.add(0.71)];
++  const photo = uv.map((u, k) => texture(photograph('rock.color', true), u).rgb.mul([w.x, w.y, w.z][k]!)).reduce((a, b) => a.add(b) as never).mul(2).toVar();
++  // The same relief once more, three times as large, for the breaks of its faces.
++  const s = uv.map((u) => texture(photograph('rock.normal', false), u).xy.mul(2).sub(1).mul(1.2).add(texture(photograph('rock.normal', false), u.mul(0.31).add(0.2)).xy.mul(2).sub(1).mul(1.5)));
++  const bent = vec3(n.x, s[0]!.y.add(n.y), s[0]!.x.add(n.z)).mul(w.x).add(vec3(s[1]!.x.add(n.x), n.y, s[1]!.y.add(n.z)).mul(w.y)).add(vec3(s[2]!.x.add(n.x), s[2]!.y.add(n.y), n.z).mul(w.z)).toVar();
++  const broad = mx_noise_float(at.mul(0.9)), crack = smoothstep(0.045, 0.008, abs(mx_noise_float(at.mul(vec3(0.5, 0.33, 0.5)).add(broad.mul(0.16)).add(3)))).mul(smoothstep(-0.3, 0.1, broad));
++  // It lies where the stone holds it, thick or not at all, and a ledge of the photograph holds it too.
++  const up = varying(normalWorldGeometry.y, 'vStoneUp'), lies = smoothstep(0.5, 0.62, up.add(bent.y.sub(n.y).mul(0.28)).add(broad.mul(0.16))).toVar();
++  const rime = clamp(crack.mul(0.55).add(smoothstep(0.15, 0.6, broad.add(up.mul(0.5))).mul(0.3)), 0, 1).mul(lies.oneMinus());
++  const stone = (materialColor as unknown as Node<'vec3'>).mul(photo.mul(photo).mul(0.75).add(photo.mul(0.4))).mul(crack.mul(-0.6).add(1)).mul(smoothstep(1.1, 0, bent.sub(n).length()).mul(0.75).add(0.4)); // a storm's light has no side, and only what lies deep is darker
++  m.colorNode = mix(mix(stone, vec3(0.62, 0.7, 0.8), rime), vec3(0.86, 0.9, 0.96), lies);
++  m.normalNode = transformNormalToView(normalize(mix(bent, n.add(vec3(mx_noise_float(positionWorld.mul(2.1)), 0, mx_noise_float(positionWorld.zxy.mul(2.1))).mul(0.16)), lies)));
++  m.roughnessNode = mix(float(0.82), 0.66, lies);
++  // And it is as thick as a hand: the stone swells under it.
++  m.positionNode = positionGeometry.add(vec3(0, smoothstep(0.42, 0.8, normalWorldGeometry.y).mul(0.13), 0).div(modelScale));
++  return m;
++}
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index f77771a1bc..580e4f78b0 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -12,28 +12,14 @@ import { LAYER, rng } from './leafLayers.ts';
+ import { CAPS } from '../../world/caps.ts';
+ import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
+ 
+-const TAU = Math.PI * 2;
+-/** A place, a direction or a colour in linear light. */
+-export type V3 = readonly number[];
++import { palmTrunk, roots } from './trunks.ts';
++import { TAU, add, along, clamp01, cross, dot, hex, len, lerp, mix3, norm, ringed, smooth, sub, times, type V3 } from './treeMaths.ts';
++export { add, along, hex, lerp, mix3, norm, type V3 } from './treeMaths.ts';
++
+ export type Leaf = { deep: V3; body: V3; tip: V3 };
+ type Bark = { layer: number; moss: number; colour: V3; tile: number; stretch: number; open?: number; heart?: V3 };
+ /** A round mass of leaves: its middle, its three radii, how thick it is, where its sway starts, and where its branches do. */
+ type Mass = { c: V3; r: V3; density: number; phase: number; hub?: V3 };
+-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+-const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+-export const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+-const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+-const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+-const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+-export const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+-const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
+-export const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+-
+-/** An sRGB hex as linear light. */
+-export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+-
+ /** How a level thins the crown: the share of the cards it keeps, how much each grows to cover for the rest, and how many
+  *  leaf clusters a card then holds across, so a leaf is a leaf's size at every distance. */
+ export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.46, grow: 1.32, across: 1 }, { keep: 0.32, grow: 1.62, across: 2 }]);
+@@ -79,12 +65,6 @@ class Mesh {
+   }
+ }
+ 
+-/** A point along a list of points, `t` 0 to 1, with a soft curve through them (Catmull-Rom). */
+-export function along(pts: readonly V3[], t: number) {
+-  const n = pts.length - 1, f = clamp01(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
+-  const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
+-  return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
+-}
+ 
+ export class Tree {
+   m = new Mesh();
+@@ -394,7 +374,7 @@ export const BARK = {
+   jungle: { layer: LAYER.barkSmooth, moss: 1, colour: hex('#A79C8E'), tile: 1.5, stretch: 1.2 },
+   acacia: { layer: LAYER.barkOak, moss: 0.1, colour: hex('#947E69'), tile: 0.7, stretch: 1.2 },
+   willow: { layer: LAYER.barkOak, moss: 1, colour: hex('#7C726A'), tile: 0.95, stretch: 1 },
+-  palm: { layer: LAYER.barkPalm, moss: 0.05, colour: hex('#AE9A80'), tile: 0.8, stretch: 1.4 },
++  palm: { layer: LAYER.barkOak, moss: 0.05, colour: hex('#A89A86'), tile: 0.5, stretch: 2.2 },
+   snag: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#A69D90'), tile: 0.9, stretch: 1.5 },
+ };
+ 
+@@ -418,8 +398,6 @@ export const LEAF = {
+   moss: { deep: hex('#47652A'), body: hex('#74903A'), tip: hex('#AEBD58') },
+ };
+ 
+-const ringed = <T>(r: () => number, n: number, off: number, f: (a: number, i: number) => T) => Array.from({ length: n }, (_, i) => f(off + (i + (r() - 0.5) * 0.45) / n * TAU, i));
+-
+ /** Limbs from the trunk's line to the under-heart of each mass, where its branches start. */
+ function carry(t: Tree, line: readonly V3[], { r = 0.16, from = [0.45, 0.95], sides = 6, rise = 0.35 } = {}) {
+   for (const b of t.masses) {
+@@ -441,6 +419,7 @@ function maple(level: number, v: number, seed: number, H: number, leaf: Leaf | n
+   const line = t.trunk({ height: H * 0.82, r0: 0.3, r1: 0.07, lean, wander: 0.5, roots: 4, flare: 1.0 });
+   carry(t, line, { r: 0.12, from: [0.26, 0.96], rise: 0.25 });
+   if (leaf) t.crown({ layers: [LAYER.maple, LAYER.maple2], ...leaf, per: 2.3, size: 0.98, flat: 0.9, hang: 0.35, bendTo: 0.3, through: 1.15 });
++  roots(t, line, 0.34);
+   return t;
+ }
+ 
+@@ -458,6 +437,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+     const line = t.trunk({ height: H * 0.72, r0: 0.46, r1: 0.17, lean, wander: 0.35, roots: 5, flare: 1.7, flareH: 0.055, sides: 15, rings: 12 });
+     carry(t, line, { r: 0.2, from: [0.36, 0.95], sides: 8 });
+     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 2 ? LEAF.oakWarm : LEAF.oak), per: 2.3, size: 1.05, wood: 0.026 });
++    roots(t, line, 0.5);
+     return t;
+   },
+   // The birch: slim pale stems, a tall loose crown the sky shows through, its sprays hanging.
+@@ -559,6 +539,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+       const y1 = Math.max(0.9, y0 - 2.4 - r() * 3.4);
+       hang(t, [c[0] + Math.cos(a) * R, y0, c[2] + Math.sin(a) * R], a, y0 - y1, (level === 2 ? 2.4 : 1.35) * (0.85 + 0.3 * r()), LAYER.willow, LEAF.willow, 0.25);
+     }
++    roots(t, line, 0.52);
+     return t;
+   },
+   // The palm: a long bowed trunk and a fountain of fronds.
+@@ -568,7 +549,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+     t.H = H;
+     const top = [Math.cos(a) * bow, H, Math.sin(a) * bow];
+     const line = [[-Math.cos(a) * 0.1, -0.6, -Math.sin(a) * 0.1], [0, 0, 0], [Math.cos(a) * bow * 0.22, H * 0.34, Math.sin(a) * bow * 0.22], [Math.cos(a) * bow * 0.6, H * 0.7, Math.sin(a) * bow * 0.6], top];
+-    t.tube(line, (u: number) => lerp(0.23, 0.13, u) + 0.16 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.4), { sides: 9, rings: 11 });
++    palmTrunk(t, line, BARK.palm.colour);
+     const n = [24, 15, 9][level];
+     for (let i = 0; i < n; i++) {
+       const b = i * 2.39996 + r() * 0.3, k = i / n, up = lerp(2.3, -0.1, k), L = 3.5 * (0.85 + 0.3 * r());
+@@ -629,9 +610,12 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+     ringed(r, 7, off + 0.5, (a) => t.mass([Math.cos(a) * W * (0.85 + 0.2 * r()), H * 0.57 + (r() - 0.4) * 3.4, Math.sin(a) * W * (0.85 + 0.2 * r())], [3.3 + r() * 1.1, 2.2 + r() * 0.5, 3.3 + r() * 1.1]));
+     ringed(r, 5, off + 1.4, (a) => t.mass([Math.cos(a) * W * 1.05, H * 0.4 + r() * 1.6, Math.sin(a) * W * 1.05], [2.1 + r() * 0.8, 1.4 + r() * 0.4, 2.1 + r() * 0.8]));
+     const line = t.trunk({ height: H * 0.7, r0: 1.75, r1: 0.6, lean, wander: 1.1, roots: 6, flare: 0.75, flareH: 0.075, sides: 18, rings: 14 });
++    // A root comes out of the trunk high up as a low ridge, leaves it at a flat angle, and only then turns out over the ground.
++    const skin = (y: number) => lerp(1.75, 0.6, Math.pow(clamp01(y / (H * 0.7)), 0.8)), thick = (u: number) => (u < 0.35 ? lerp(0.22, 0.66, smooth(0, 1, u / 0.35)) : lerp(0.66, 0.2, (u - 0.35) / 0.65));
+     ringed(r, 7, r() * TAU, (a, i) => {
+       const R = 4.2 + r() * 2.6, h = 1.8 + r() * 1.6, s = (i % 2 ? 1 : -1) * 0.25;
+-      t.tube([[Math.cos(a) * 1.0, h, Math.sin(a) * 1.0], [Math.cos(a) * 2.3, h * 0.42, Math.sin(a) * 2.3], [Math.cos(a + s) * R * 0.75, 0.3, Math.sin(a + s) * R * 0.75], [Math.cos(a + s * 1.7) * R, -0.7, Math.sin(a + s * 1.7) * R]], (u: number) => lerp(0.62, 0.2, u), { sides: 8, rings: 8 });
++      const on = (y: number, out: number, u: number, turn = 0): V3 => { const c = along(line, y / (H * 0.7)), d = skin(y) - thick(u) + out; return [c[0] + Math.cos(a + turn) * d, y, c[2] + Math.sin(a + turn) * d]; };
++      t.tube([on(h + 2.6, -0.12, 0, -s * 0.5), on(h + 1, 0.16, 0.2, -s * 0.2), on(h * 0.62, 0.62, 0.4), [Math.cos(a) * 2.9, h * 0.24, Math.sin(a) * 2.9], [Math.cos(a + s) * R * 0.82, 0.16, Math.sin(a + s) * R * 0.82], [Math.cos(a + s * 1.7) * R * 1.05, -0.7, Math.sin(a + s * 1.7) * R * 1.05]], thick, { sides: 8, rings: 11 });
+     });
+     carry(t, line, { r: 0.42, from: [0.36, 0.97], sides: 9, rise: 0.4 });
+     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 3 ? LEAF.mapleGold : LEAF.great), per: 1.05, size: 1.7, inner: 0.5, wood: 0.035 });
+@@ -738,6 +722,7 @@ function conifer(level: number, v: number, snow: boolean) {
+       }
+     }
+   }
++  if (!snow) roots(t, line, 0.36); // under the snow its boughs hide them
+   return t;
+ }
+ 
+@@ -753,6 +738,7 @@ function scots(level: number, v: number) {
+   const line = t.trunk({ height: H * 0.93, r0: 0.34, r1: 0.09, lean, wander: 0.4, roots: 5, flare: 0.9, flareH: 0.045, sides: 11, rings: 11, colour: (p) => mix3(BARK.pine.colour, hex('#C07A48'), smooth(H * 0.3, H * 0.7, p[1])) });
+   carry(t, line, { r: 0.09, from: [0.5, 0.98], rise: 0.15 });
+   t.crown({ layers: [LAYER.clump], deep: hex('#123B2C'), body: hex('#34694A'), tip: hex('#83A857'), per: 2.3, size: 0.84, lift: 0.75, hang: 0, flat: 0.1, inner: 0.2, through: 0.35, swing: 0.7, wood: 0.018 });
++  roots(t, line, 0.4);
+   return t;
+ }
+ 
+diff --git a/frontend/src/render/trees/treeMaths.ts b/frontend/src/render/trees/treeMaths.ts
+new file mode 100644
+index 0000000000..1cff4b756a
+--- /dev/null
++++ b/frontend/src/render/trees/treeMaths.ts
+@@ -0,0 +1,27 @@
++// What trees are grown with (growTree.ts): places, directions and colours as threes, a curve through points, and things set round in a ring.
++export const TAU = Math.PI * 2;
++/** A place, a direction or a colour in linear light. */
++export type V3 = readonly number[];
++export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
++export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
++export const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
++export const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
++export const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
++export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
++export const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
++export const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
++export const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
++export const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
++export const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
++
++/** An sRGB hex as linear light. */
++export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
++
++/** A point along a list of points, `t` 0 to 1, with a soft curve through them (Catmull-Rom). */
++export function along(pts: readonly V3[], t: number) {
++  const n = pts.length - 1, f = clamp01(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
++  const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
++  return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
++}
++
++export const ringed = <T>(r: () => number, n: number, off: number, f: (a: number, i: number) => T) => Array.from({ length: n }, (_, i) => f(off + (i + (r() - 0.5) * 0.45) / n * TAU, i));
+diff --git a/frontend/src/render/trees/trunks.ts b/frontend/src/render/trees/trunks.ts
+new file mode 100644
+index 0000000000..52b1048fa5
+--- /dev/null
++++ b/frontend/src/render/trees/trunks.ts
+@@ -0,0 +1,24 @@
++// The feet of trees and a palm's ringed trunk, both seen from close by (growTree.ts).
++import type { Tree } from './growTree.ts';
++import { TAU, along, lerp, mix3, ringed, times, type V3 } from './treeMaths.ts';
++
++/** The roots at the foot of a middling tree, seen only from close by: each comes out of the trunk as a low ridge and runs into the ground. `thick` is the trunk's radius down there. */
++export function roots(t: Tree, line: readonly V3[], thick: number, n = 5) {
++  const { r } = t;
++  if (t.level === 0) ringed(r, n, r() * TAU, (a, i) => {
++    const R = thick * (2.2 + r() * 1.1), h = thick * (1.7 + r() * 1.3), s = (i % 2 ? 1 : -1) * 0.3, w = thick * (0.4 + r() * 0.16), on = (d: number, y: number, turn = 0): V3 => { // the trunk may lean
++      const k = Math.max(1, line.findIndex((p) => p[1]! > y)), c = mix3(line[k - 1]!, line[k]!, (y - line[k - 1]![1]!) / (line[k]![1]! - line[k - 1]![1]!)); return [c[0]! + Math.cos(a + turn) * d, y, c[2]! + Math.sin(a + turn) * d]; };
++    t.tube([on(thick * 0.42, h * 1.6), on(thick * 0.76, h * 0.9), on(thick * 1.28, h * 0.32), on(R * 0.74, 0, s * 0.5), on(R, -0.26, s), on(R * 1.3, -0.95, s * 1.3)], (u) => w * (u < 0.3 ? lerp(0.35, 1, u / 0.3) : lerp(1, 0.3, (u - 0.3) / 0.7)), { sides: 6, rings: 8 });
++  });
++}
++
++/** A palm's trunk along `line`. */
++export function palmTrunk(t: Tree, line: readonly V3[], colour: V3) {
++  const { level } = t;
++  const girth = (u: number) => lerp(0.23, 0.13, u) + 0.16 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.4);
++  // Close by it is ringed where its old leaves were: each ring a lip, no two as high, dark in the nick over it.
++  const scars = level ? 0 : 38, at = (i: number) => 0.22 + 0.78 * ((i >> 1) + (i & 1 ? 0.82 : 0) + (i && i < scars * 2 - 1 ? 0.22 * Math.sin((i >> 1) * 12.99) : 0)) / (scars - 0.18), last = scars * 2 - 1;
++  if (level) t.tube(line, girth, { sides: 9, rings: 11 });
++  else t.tube(Array.from({ length: last + 1 }, (_, i) => along(line, at(i))), (u) => { const i = Math.round(u * last); return girth(at(i)) * (i & 1 ? 0.97 : 1.1 + 0.05 * Math.sin((i >> 1) * 7.3)); },
++      { sides: 10, rings: last, colour: (_p, u) => times(colour, (Math.round(u * last) & 1 ? 0.5 : 1.12) + 0.1 * Math.sin((Math.round(u * last) >> 1) * 5.1)) });
++}
+diff --git a/frontend/src/world/cliffSide.ts b/frontend/src/world/cliffSide.ts
+index 22a2e112b6..fc432d6aa2 100644
+--- a/frontend/src/world/cliffSide.ts
++++ b/frontend/src/world/cliffSide.ts
+@@ -37,7 +37,7 @@ export function cliffSide({ wx, wz, nx, ny, nz, noise2D, shares, from, fall, put
+   const hangs = smoothstep(0.02, 0.4, noise2D(wx / 17 + 31.7, wz / 17 - 12.3));
+   if (roll(930) < 0.15 * steep * hangs * green) put(K.ivy, { ...spot(931), scale: mix(0.75, 1.35, roll(933)), yaw: down + (roll(934) - 0.5) * 0.3, lean: 1, sink: 0, tint: GREENS[Math.floor(roll(935) * 3)]! });
+   // The cress of one stretch of rock is of one colour, with some of its neighbour's.
+-  const spills = smoothstep(0.05, 0.42, noise2D(wx / 13 - 7.9, wz / 13 + 23.1)) * (green + white * 0.25);
++  const spills = smoothstep(0.05, 0.42, noise2D(wx / 13 - 7.9, wz / 13 + 23.1)) * green; // nothing flowers in the snow
+   if (roll(940) < 0.17 * steep * spills) {
+     const hue = (noise2D(wx / 41 + 3.3, wz / 41 + 8.8) * 0.5 + 0.5) * 5 + (roll(945) - 0.5) * 1.3;
+     put(K.cushion, { ...spot(941), scale: mix(0.7, 1.5, roll(943)), yaw: down + (roll(944) - 0.5) * 0.5, lean: 1, sink: 0.02, tint: CRESS[Math.min(4, Math.max(0, Math.floor(hue)))]! });
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index 1204fb4a7e..fdc48513da 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -136,6 +136,8 @@ export const SURFACE = {
+ export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
+ 
+ const MACRO = 1 / 14, GRAND = 1 / 61, CRAG = 1 / LAYER_ROWS[LAYER.crag]!.tile;
++/** And of a cave's roof, whose stones are hollows. */
++const HOLLOW = 1 / 9;
+ /** How far a cliff's picture has grown from its size close by to the size of a mountainside: its tile is never seen side by side with itself. */
+ export const grandAt = (far: N) => smoothstep(40, 105, far);
+ /** Where the mountainside's picture is read: its rows bend with the slow noise (`drift`, the cloth at a place over 31 m), or they would lie like tiles on a roof. */
+@@ -291,7 +293,12 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+       If(on.greaterThan(0), () => {
+         const uv: N = seen(p), ux: N = seen(dx), uy: N = seen(dy);
+         const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
+-        If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
++        // A roof is the underside of one bed: hollows that water has licked out, as wide as a shield. The beds of a wall, read from below, were combed hair.
++        const roof = alongY.and(n.y.lessThan(0)).toVar();
++        If(roof, () => {
++          const f = (q: N) => vec2(q.x, q.y.negate()).mul(HOLLOW), m = read(f(uv).add(warp.mul(0.12)), f(ux), f(uy), float(LAYER.gravel));
++          mrel.assign(mix(vec3(1), m.c.rgb.mul(4), 0.6)); mlean.assign(m.d.xy.mul(2).sub(1).mul(1.3)); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
++        }).ElseIf(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
+           const m = cliffMacro(uv, ux, uy, broad, grand);
+           mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
+         }).Else(() => {
+@@ -301,11 +308,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+         });
+         If(close.greaterThan(0.01), () => {
+           const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
+-          const s = read(f(uv).add(warp), f(ux), f(uy), grit);
++          const kind: N = select(roof, float(LAYER.dirt), grit).toVar(), s = read(f(uv).add(select(roof, warp.mul(0.3), warp)), f(ux), f(uy), kind);
+           mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
+           mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
+           If(grain.greaterThan(0.02), () => {
+-            const t = (q: N) => turn(q).mul(GRAIN), g = read(t(f(uv)), t(f(ux)), t(f(uy)), grit);
++            const t = (q: N) => turn(q).mul(GRAIN), g = read(t(f(uv)), t(f(ux)), t(f(uy)), kind);
+             mrel.mulAssign(mix(vec3(1), g.c.rgb.mul(4), grain.mul(0.75)));
+             mlean.addAssign(g.d.xy.mul(2).sub(1).mul(grain.mul(0.8)));
+           });

@@ -12,6 +12,8 @@ import { whiteout } from '../../render/air.ts';
 import { lightningFlashRef } from '../../render/mood.js';
 import { brought } from '../../render/weatherFront.ts';
 import { DrivenSnow } from './drivenSnow.ts';
+import { snowStone } from '../../render/snowStone.ts';
+import { rockShape } from '../rocks.ts';
 import { TIMBER } from '../../world/structureColliders.ts';
 import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
 import { riding } from '../../pets/ride.ts';
@@ -116,15 +118,14 @@ function Prints({ run, list, discs }: RunProps & { list: Print[]; discs: Disc[] 
   );
 }
 
-const STONE: Look = { kind: 'rock', color: '#8FA3BC' }, SNOW: Look = { kind: 'marble', color: '#F6FAFF', rough: 0.85, tile: 4 };
+const SNOW: Look = { kind: 'marble', color: '#F6FAFF', rough: 0.85, tile: 4 };
 const BARK_LOOK: Look = { kind: 'bark', color: '#8A5B3C', hollow: true }, CUT: Look = { kind: 'wood', color: '#E8B57A', tile: 1.6 };
 
 /** A boulder: a rough ball, squashed, half sunk. */
 function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?: number; turn?: number }) {
   return (
     <group position={at} rotation={[0, turn, 0]}>
-      <Rock seed={Math.round(r * 7) % 4} scale={[r * 1.08, r * squash * 1.08, r]} look={STONE} />
-      <Rock seed={(Math.round(r * 7) + 1) % 4} position={[0, r * squash * 0.55, 0]} scale={[r * 0.9, r * squash * 0.5, r * 0.82]} look={SNOW} />
+      <mesh geometry={rockShape(Math.round(r * 7) % 4, 0.3)} material={snowStone()} scale={[r * 1.08, r * squash * 1.08, r]} castShadow receiveShadow />
       <RigidBody type="fixed" colliders={false}><BallCollider args={[r * 0.86]} position={[0, r * (squash - 0.86) * 0.5, 0]} /></RigidBody>
     </group>
   );
@@ -134,8 +135,7 @@ function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?
 function StandingStone({ at, yaw }: { at: At; yaw: number }) {
   return (
     <group position={at} rotation={[0, yaw, 0]}>
-      <Rock seed={3} position={[0, 1.1, 0]} rotation={[0.05, 0, 0.04]} scale={[1.12, 2.35, 0.95]} look={STONE} />
-      <Rock seed={1} position={[-0.05, 3.0, 0.05]} rotation={[0.05, 0, 0.04]} scale={[0.66, 0.3, 0.6]} look={SNOW} />
+      <mesh geometry={rockShape(3, 0.3)} material={snowStone()} position={[0, 1.1, 0]} rotation={[0.05, 0, 0.04]} scale={[1.12, 2.35, 0.95]} castShadow receiveShadow />
       <RigidBody type="fixed" colliders={false}><CylinderCollider args={[1.8, 0.95]} position={[0, 1.3, 0]} /></RigidBody>
     </group>
   );
