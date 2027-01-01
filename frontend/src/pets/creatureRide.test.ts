@@ -1,5 +1,8 @@
 // The last shape of a creature under its player, in the running store: offered beside it and by no other, carried along, and set down.
 import { afterEach, expect, it, vi } from 'vitest';
+import { advance } from '../game/clock.ts';
+import { actNear, talkToNearest } from '../input/talk.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { alliesQuery, ecs } from '../ecs/world.ts';
 import { CREATURES, registerCreatureTypes } from '../game/creatures.ts';
@@ -51,4 +54,35 @@ it('one that leaves the squad leaves nobody in the air', () => {
   climbOn();
   ecs.remove(deer);
   expect(riding()).toBe(null);
+});
+
+it('once they stand by it, it is patted first, and the same key then takes them up; after that it carries them at once', () => {
+  let wall = 1e6;
+  const waits = (ms: number) => { for (let i = 0; i < ms; i += 50) { wall += 50; advance(wall, wall, false, 1); } }, S = useGameStore.getState;
+  GameMethods.mission = talk as never;
+  waits(50);
+  eye.x = 3; // a step ago they stood elsewhere
+  const newt = adoptCreature(useGameStore, { type: 'calderox' }, { x: 3, y: 52.5, z: -2.2 })!;
+  newt.givenName = 'Smudge';
+  expect(actNear(S())?.act, 'whoever has only just come to it means to ride').toBe('climb');
+  waits(600);
+  expect(actNear(S())).toMatchObject({ act: 'mate', line: 'act.mate', called: 'Smudge' });
+  expect([talkToNearest(S()), riding(), (newt.happyUntil ?? 0) > wall - 1e6]).toEqual(['mission', null, true]);
+  expect(actNear(S())?.act).toBe('climb');
+  expect([talkToNearest(S()), riding()]).toEqual(['mission', 'calderox']);
+  dismount();
+  newt.position.set(3, 52.5, -2.2);
+  waits(120_000);
+  expect(actNear(S())?.act).toBe('climb');
+  eye.x = 0;
+  GameMethods.mission = undefined as never;
+});
+
+it('a neighbour they look at is who they mean, whatever stands nearer to one side', () => {
+  const mara = ecs.add({ id: 9001, type: 'villager', isMob: true, health: 10, role: 'smith', position: { x: 0, y: 52.5, z: -3 } } as never), newt = beside('calderox');
+  for (const far of [1.2, 1.7, 2.2]) for (const deg of [5, 15, 30, 43]) {
+    newt.position.set(Math.sin(deg * Math.PI / 180) * far, 52.5, -Math.cos(deg * Math.PI / 180) * far);
+    expect(climbOffer(), `${far} m off, ${deg} degrees`).toBe(null);
+  }
+  ecs.remove(mara);
 });
