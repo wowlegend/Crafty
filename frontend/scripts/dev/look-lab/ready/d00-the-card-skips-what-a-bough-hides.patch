@@ -69,10 +69,10 @@ index 8534c4121e..6ce2a366c0 100644
          painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
        } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 55d5dfd67c..564ccaa658 100644
+index b97955885b..8be224bd6f 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
-@@ -846,6 +846,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
+@@ -835,6 +835,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
    sitting = sits;
    try { return grown(() => grow(level, variant), apart); } finally { sitting = false; }
  }
@@ -93,7 +93,7 @@ index 55d5dfd67c..564ccaa658 100644
  /** What `grow` grows, as growTree gives it. */
  export function grown(grow: () => Tree, apart = false) {
    wantsTwigs = apart;
-@@ -853,5 +867,5 @@ export function grown(grow: () => Tree, apart = false) {
+@@ -842,5 +856,5 @@ export function grown(grow: () => Tree, apart = false) {
    wantsTwigs = false;
    let height = 0, reach = 0;
    for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }

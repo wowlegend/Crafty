@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
 new file mode 100644
-index 0000000000..7b23b0d219
+index 0000000000..1432f7f799
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,23 @@
 +# Bamboo woods
 +
 +Every wood in the game was a wood of broad crowns or of firs. Here and there in the green lands there is now one of nothing but bamboo: canes as tall as an oak and no thicker than an arm, jade
@@ -23,6 +23,10 @@ index 0000000000..7b23b0d219
 +over the water, where the lake shows them twice. They come with the bamboo and under its word in the seed (GROVED), since both plant woods where
 +none stood. Their leaves are flowers of five petals; the grass under them holds petals (`blooms.ts`), the wind has some, and they lie in drifts on
 +the water (`waterMaterial.ts`).
++
++**One in five of them weeps** (`cherry.ts` `weeping`): from a low dome its twigs come down all round to the grass, and under them is a room. A cloud
++of flowers drawn out downward was no string, so it hangs the willow's curtains (`limbs.ts` `hang`) with a flower of its own on them (`twigs.ts` STRUNG:
++a third as many to a twig, close about it).
 diff --git a/frontend/src/audio/drips.ts b/frontend/src/audio/drips.ts
 index 885c3fb18f..9c7f1ab2d0 100644
 --- a/frontend/src/audio/drips.ts
@@ -320,12 +324,12 @@ index c51345fb98..429e7506d1 100644
  /** How many times its own colour a petal at a world (x, z) gives this moment: for flowers seen from so far off that they are the ground's colour. */
  export const petalsGive = (xz: Vec2): Float => upAt(xz).mul(petalNight).mul(PETAL_LIGHT) as unknown as Float;
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
-index c5af0a1b7d..87c2805c0d 100644
+index c5af0a1b7d..182c583fbb 100644
 --- a/frontend/src/render/sward/leafShaders.ts
 +++ b/frontend/src/render/sward/leafShaders.ts
 @@ -1,4 +1,4 @@
 -import { LADEN, TWIG_WORDS } from './twigs.ts';
-+import { BLOSSOM, LADEN, TWIG_WORDS } from './twigs.ts';
++import { BLOSSOM, LADEN, STRUNG, TWIG_WORDS } from './twigs.ts';
  import { BLOSSOM_WGSL } from '../lawLook.ts';
  import { FRAME, HASH, WENT, WIND, type Kind } from './swardShaders.ts';
  import { SMALL } from '../small.ts';
@@ -350,15 +354,17 @@ index c5af0a1b7d..87c2805c0d 100644
 -  [0.92, 0.07, 26, 0.5, LONG], // and a palm's
 +  [0.92, 0.07, 26, 0.5, LONG], // a palm's
 +  [0.155, 0.17, 46, 0.3, LONG], // bamboo's
-+  [0.078, 1, 112, 0.25, ROUND], // and a cherry's flowers
++  [0.078, 1, 112, 0.25, ROUND], [0.15, 1, 34, 0.25, ROUND], // and a cherry's flowers, in a cloud and on a string
  ];
  const SORT_TABLE = `const SORT = array<vec4f, ${SORTS.length}>(${SORTS.map((q) => `vec4f(${q.slice(0, 4).join(', ')})`).join(', ')});`;
  const outlineAt = (o: readonly number[], t: number) => { const f = t * 6, i = Math.min(5, Math.floor(f)); return o[i] + (o[i + 1] - o[i]) * (f - i); };
-@@ -33,6 +35,7 @@ fn octed(v: vec2f) -> vec3f { let n = vec3f(v, 1. - abs(v.x) - abs(v.y)); let t
+@@ -32,7 +34,8 @@ struct Twig { at: vec3f, size: f32, stem: u32, face: u32, crown: u32, paint: u32
+ fn octed(v: vec2f) -> vec3f { let n = vec3f(v, 1. - abs(v.x) - abs(v.y)); let t = max(-n.z, 0.); return normalize(vec3f(n.xy - select(vec2f(-t), vec2f(t), n.xy >= vec2f(0.)), n.z)); }
  fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
  fn palm(sort: u32) -> bool { return sort == ${LADEN + 3}u; }
- fn stands(sort: u32) -> f32 { return select(select(1., .3, sort == ${LADEN + 2}u), .03, palm(sort)); } // how far off its stalk a leaf stands: a willow's hang close along theirs, or its curtain is a cloud
-+fn puffs(sort: u32) -> f32 { return select(1., 2.3, sort == ${BLOSSOM}u); } // a twig's leaves lie in one plane, but flowers stand all round it
+-fn stands(sort: u32) -> f32 { return select(select(1., .3, sort == ${LADEN + 2}u), .03, palm(sort)); } // how far off its stalk a leaf stands: a willow's hang close along theirs, or its curtain is a cloud
++fn stands(sort: u32) -> f32 { return select(select(1., .3, sort == ${LADEN + 2}u || sort == ${STRUNG}u), .03, palm(sort)); } // how far off its stalk a leaf stands: a willow's hang close along theirs, or its curtain is a cloud
++fn puffs(sort: u32) -> f32 { return select(1., 2.3, sort >= ${BLOSSOM}u); } // a twig's leaves lie in one plane, but flowers stand all round it
  fn fir(sort: u32) -> bool { return sort == 7u || sort == ${LADEN}u; }
  ${SORT_TABLE}
  `;
@@ -376,14 +382,14 @@ index c5af0a1b7d..87c2805c0d 100644
  
  /** How much longer a cut leaf is, by its sort, so that it covers what the uncut one a level further off does: a crown stays as full as you walk up to it. */
 -const WHOLE = [1.13, 1.03, 1.01, 1.24, 1.24, 1, 0.96, 1.2, 1, 1.2, 1.01, 1, 1];
-+const WHOLE = [1.13, 1.03, 1.01, 1.24, 1.24, 1, 0.96, 1.2, 1, 1.2, 1.01, 1, 1, 1, 1.08];
++const WHOLE = [1.13, 1.03, 1.01, 1.24, 1.24, 1, 0.96, 1.2, 1, 1.2, 1.01, 1, 1, 1, 1.08, 1.08];
  /** A leaf near enough to be seen as one (the first two levels): the strip it is drawn on is cut to its own outline, and it has ribs and veins.
   *  `at` is across and along it, in its lengths. Answers how light its green is there, and nought where it ends. */
  const SHAPED = /* wgsl */ `
  var<private> inner: f32; // of a fir's spray, how far in from its edge
  fn arm(p: vec2f, turn: f32, long: f32, wide: f32) -> vec2f { let d = vec2f(sin(turn), cos(turn)); let y = dot(p, d); return vec2f(wide * pow(max(1. - y / long, 0.), .8) * smoothstep(-.02, .16, y) - abs(p.x * d.y - p.y * d.x), abs(p.x * d.y - p.y * d.x)); }
  fn shaped(which: u32, at: vec2f, point: f32) -> f32 {
-+  if (which == ${BLOSSOM}u) { // five petals, each with a nick in its end, deeper in the middle
++  if (which >= ${BLOSSOM}u) { // five petals, each with a nick in its end, deeper in the middle
 +    let p = vec2f(at.x, at.y - .5); let r = length(p); let a = abs(fract(atan2(p.x, p.y) / 6.2832 * 5. + .5) - .5) * 2.; // nought down the middle of a petal, one between two
 +    let edge = .48 * (1. - .46 * pow(a, 3.)) - .05 * (1. - smoothstep(0., .22, a)) - r; if (edge < 0.) { return 0.; }
 +    return 1.06 - .36 * (1. - smoothstep(.03, .2, r)) - .12 * smoothstep(.55, 1., a) * (1. - smoothstep(.02, .07, point));
@@ -405,7 +411,7 @@ index c5af0a1b7d..87c2805c0d 100644
    let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver(F.how.z, vec2f(h.x, h2.w)) * loose; let before = P - me.at + me.was + (shiver(F.was.x, vec2f(h.x, h2.w)) - shiver(F.how.z, vec2f(h.x, h2.w))) * loose;
    N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
 -  let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * 1.3) * mix(.74, 1.26, h2.x) * me.value; c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
-+  let flower = sort == ${BLOSSOM}u; /* of one tree they are all alike */ let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * select(1.3, .2, flower)) * mix(.74, 1.26, select(h2.x, h2.x * .5 + .3, flower)) * me.value; if (flower) { c *= mix(vec3f(1.3, .74, .84), vec3f(.9, .72, .79), paint.w); } /* what light there is deep in the crown has been through others */ c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
++  let flower = sort >= ${BLOSSOM}u; /* of one tree they are all alike */ let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * select(1.3, .2, flower)) * mix(.74, 1.26, select(h2.x, h2.x * .5 + .3, flower)) * me.value; if (flower) { c *= mix(vec3f(1.3, .74, .84), vec3f(.9, .72, .79), paint.w); } /* what light there is deep in the crown has been through others */ c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
    // rime on a spray as a whole, the more the opener it is above, and seen from over it: the snow itself lies on the bough (growTree.ts pillow), and what sticks out from under that is dark
    let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66) * .22, sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
    let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
@@ -437,10 +443,10 @@ index 3c0cfc6451..c569ff552d 100644
      this.receivedShadowPositionNode = world.add(sun.mul(select(leaf, float(0.75), float(0)))); // a crown's front never speckles itself
      this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shaded(shadow).mul(sunny)) as never;
 diff --git a/frontend/src/render/sward/twigs.ts b/frontend/src/render/sward/twigs.ts
-index 87c839a3de..af5a428a0e 100644
+index 87c839a3de..1d9250814a 100644
 --- a/frontend/src/render/sward/twigs.ts
 +++ b/frontend/src/render/sward/twigs.ts
-@@ -8,6 +8,10 @@ export const LEAFY: readonly number[] = [LAYER.broad, LAYER.broad2, LAYER.birch,
+@@ -8,6 +8,12 @@ export const LEAFY: readonly number[] = [LAYER.broad, LAYER.broad2, LAYER.birch,
  export const LADEN = LEAFY.length;
  /** And what hangs in strands: a vine's leaves, and a willow's; and a length of a palm's frond, a comb of long leaves. */
  export const STRANDS: Readonly<Record<number, number>> = { [LAYER.vine]: LADEN + 1, [LAYER.willow]: LADEN + 2, [LAYER.frond]: LADEN + 3 };
@@ -448,10 +454,12 @@ index 87c839a3de..af5a428a0e 100644
 +export const BAMBOO = LADEN + 4;
 +/** And a cherry's, which are flowers. */
 +export const BLOSSOM = LADEN + 5;
++/** The same on a string that hangs: fewer, close about it. */
++export const STRUNG = LADEN + 6;
  export const TWIG_WORDS = 9;
  
  type V3 = readonly number[];
-@@ -20,6 +24,8 @@ export interface Twig {
+@@ -20,6 +26,8 @@ export interface Twig {
    sway: V3; through: number;
    /** Whether snow lies on it. */
    laden?: boolean;
@@ -460,7 +468,7 @@ index 87c839a3de..af5a428a0e 100644
  }
  
  const float = new Float32Array(1), bits = new Uint32Array(float.buffer);
-@@ -33,8 +39,8 @@ const byte = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
+@@ -33,8 +41,8 @@ const byte = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
  const four = (a: number, b: number, c: number, d: number) => (byte(a) | (byte(b) << 8) | (byte(c) << 16) | (byte(d) << 24)) >>> 0;
  const root = (v: number) => Math.sqrt(Math.max(v, 0));
  
@@ -554,27 +562,51 @@ index 0000000000..e7e5e03cec
 +}
 diff --git a/frontend/src/render/trees/cherry.ts b/frontend/src/render/trees/cherry.ts
 new file mode 100644
-index 0000000000..3c84fc3a0f
+index 0000000000..c32329d398
 --- /dev/null
 +++ b/frontend/src/render/trees/cherry.ts
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,51 @@
 +// A cherry tree in flower: a short dark trunk that forks at a child's height, limbs that reach wide and low, and on them clouds of blossom, layer over
 +// layer, with hardly a leaf between. PURE and seeded, grown by growTree.ts.
-+import { BLOSSOM } from '../sward/twigs.ts';
++import { BLOSSOM, STRUNG } from '../sward/twigs.ts';
 +import { LAYER } from './leafLayers.ts';
-+import { carry, ringed } from './limbs.ts';
++import { carry, ringed, hang } from './limbs.ts';
 +import { TAU, hex } from './vectors.ts';
 +import type { Leaf, Tree } from './growTree.ts';
 +
 +/** From nearly white to a full pink: what each of them is in the shade of its crown, all over, and where the sun is on it. */
 +const PALE: Leaf = { deep: hex('#D584A6'), body: hex('#F6B7CD'), tip: hex('#FFE2EB') }, PINK: Leaf = { deep: hex('#C9648F'), body: hex('#F395B9'), tip: hex('#FFCBDC') }, ROSE: Leaf = { deep: hex('#B5447A'), body: hex('#E970A2'), tip: hex('#FFAAC8') };
 +/** Of each: how tall, how far its limbs reach, and its flowers. */
-+const CHERRIES: readonly (readonly [tall: number, wide: number, flowers: Leaf])[] = [[6.9, 4.3, PALE], [7.8, 4, PINK], [6.2, 4.8, PALE], [7.2, 4.2, ROSE]];
++const CHERRIES: readonly (readonly [tall: number, wide: number, flowers: Leaf])[] = [[6.9, 4.3, PALE], [7.8, 4, PINK], [6.2, 4.8, PALE], [7.2, 4.2, ROSE], [8.6, 4.1, PINK]];
++/** The last of them weeps: out of a low dome its twigs come down all round in strings of flowers, to the grass, and under them is a room. */
++const WEEPS = CHERRIES.length - 1;
 +export const CHERRY_KINDS = CHERRIES.length;
 +
++const CROWN = { layers: [LAYER.birch, LAYER.acacia], leaf: BLOSSOM, per: 3, inner: 0.4, through: 1.3, vary: 0.35, wood: 0.022 };
++
++function weeping(t: Tree, H: number, W: number, flowers: Leaf) {
++  const { r, level } = t, lean = [(r() - 0.5) * 1.6, (r() - 0.5) * 1.6] as const, off = r() * TAU;
++  const dome = (a: number, out: number, up: number, wide: number) => t.mass([lean[0] * up + Math.cos(a) * out, H * up, lean[1] * up + Math.sin(a) * out], [wide, wide * 0.5, wide], 0.8);
++  dome(off, 0.2, 0.92, 1.3);
++  ringed(r, 4, off, (a) => dome(a, W * 0.42, 0.84 + 0.05 * r(), 1.25 + 0.2 * r()));
++  ringed(r, 6, off + 0.5, (a) => dome(a, W * (0.76 + 0.1 * r()), 0.7 + 0.08 * r(), 1.05 + 0.2 * r()));
++  const line = t.trunk({ height: H * 0.6, r0: 0.38, r1: 0.17, lean, wander: 0.8, roots: 5, flare: 1.25 });
++  carry(t, line, { r: 0.14, from: [0.4, 0.98], rise: 0.55, sides: 6 });
++  t.crown({ ...CROWN, ...flowers, size: 0.75, lift: -0.1, hang: 0.7, flat: 0.5 });
++  const n = [58, 34, 18][level]!;
++  for (let i = 0; i < n; i++) {
++    // The outer ones reach the grass, those farther in end where a head goes.
++    const rim = i % 3 !== 0, a = (i * 2.39996 + r() * 0.5) % TAU, out = W * (rim ? 0.9 + 0.2 * r() : 0.5 + 0.25 * r()), top = H * (rim ? 0.76 - 0.1 * r() : 0.84), low = rim ? 0.3 + 2.4 * r() * r() : 2.3 + r();
++    hang(t, [lean[0] * 0.75 + Math.cos(a) * out, top, lean[1] * 0.75 + Math.sin(a) * out], a, top - low, (level === 2 ? 1.9 : 1.1) * (0.8 + 0.4 * r()), LAYER.willow, { ...flowers, strung: STRUNG }, 0.45);
++  }
++  return t;
++}
++
 +export function cherry(t: Tree, v: number) {
-+  const { r } = t, [H, W, flowers] = CHERRIES[v]!, lean = [(r() - 0.5) * 1.5, (r() - 0.5) * 1.5] as const, off = r() * TAU;
++  const { r } = t, [H, W, flowers] = CHERRIES[v]!;
 +  t.H = H;
++  if (v === WEEPS) return weeping(t, H, W, flowers);
++  const lean = [(r() - 0.5) * 1.5, (r() - 0.5) * 1.5] as const, off = r() * TAU;
 +  const cloud = (a: number, out: number, up: number, wide: number) => t.mass([lean[0] * up + Math.cos(a) * out, H * up, lean[1] * up + Math.sin(a) * out], [wide, wide * (0.52 + 0.1 * r()), wide], 0.9);
 +  cloud(off, 0.3, 0.84, 1.75);
 +  ringed(r, 4, off, (a) => cloud(a, W * (0.44 + 0.1 * r()), 0.74 + 0.06 * r(), 1.5 + 0.3 * r()));
@@ -582,7 +614,7 @@ index 0000000000..3c84fc3a0f
 +  ringed(r, 3, off + 1.3, (a) => cloud(a, W * (1.02 + 0.1 * r()), 0.38 + 0.05 * r(), 0.95 + 0.25 * r()));
 +  const line = t.trunk({ height: H * 0.56, r0: 0.34, r1: 0.16, lean, wander: 0.7, roots: 5, flare: 1.2 });
 +  carry(t, line, { r: 0.15, from: [0.3, 0.98], rise: 0.3, sides: 7 });
-+  t.crown({ layers: [LAYER.birch, LAYER.acacia], leaf: BLOSSOM, ...flowers, per: 3, size: 0.8, lift: 0.1, hang: 0.35, flat: 0.5, inner: 0.4, through: 1.3, vary: 0.35, wood: 0.022 });
++  t.crown({ ...CROWN, ...flowers, size: 0.8, lift: 0.1, hang: 0.35, flat: 0.5 });
 +  return t;
 +}
 diff --git a/frontend/src/render/trees/cutTree.ts b/frontend/src/render/trees/cutTree.ts
@@ -599,7 +631,7 @@ index 3c0c7d1481..a896d549ea 100644
  };
  const hash = (n: number) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 diff --git a/frontend/src/render/trees/forest.ts b/frontend/src/render/trees/forest.ts
-index 998c333af6..ff37753b5d 100644
+index 998c333af6..dcf3c0efd1 100644
 --- a/frontend/src/render/trees/forest.ts
 +++ b/frontend/src/render/trees/forest.ts
 @@ -15,10 +15,10 @@ import { CARRIED, type CarriedTree } from './carriedTrees.ts';
@@ -611,7 +643,7 @@ index 998c333af6..ff37753b5d 100644
  };
  /** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
 -const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], bigcap: [10.8, 4.2], stool: [1.6, 1.8], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
-+const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], bigcap: [10.8, 4.2], stool: [1.6, 1.8], bamboo: [14.8, 4.8], cherry: [7.9, 6.6], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
++const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], bigcap: [10.8, 4.2], stool: [1.6, 1.8], bamboo: [14.8, 4.8], cherry: [8.9, 6.6], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
  
  /** One tree as the forest keeps it. */
  export interface Tree extends Point {
@@ -636,7 +668,7 @@ index 998c333af6..ff37753b5d 100644
            sig = (sig * 33 + i * 2 + level) % 2147483647;
          }
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index f77771a1bc..b31f8fced8 100644
+index f77771a1bc..b67030d69a 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -8,32 +8,18 @@
@@ -645,7 +677,7 @@ index f77771a1bc..b31f8fced8 100644
  // PURE and seeded: a (kind, variant, level) is the same arrays every time. render/trees/treeModels.job.ts runs it.
 +import { bamboo, STOOL_KINDS } from './bamboo.ts';
 +import { cherry, CHERRY_KINDS } from './cherry.ts';
-+import { carry, ringed } from './limbs.ts';
++import { carry, ringed, hang } from './limbs.ts';
  import { LAYER, rng } from './leafLayers.ts';
  import { CAPS } from '../../world/caps.ts';
  import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
@@ -654,7 +686,8 @@ index f77771a1bc..b31f8fced8 100644
 -const TAU = Math.PI * 2;
 -/** A place, a direction or a colour in linear light. */
 -export type V3 = readonly number[];
- export type Leaf = { deep: V3; body: V3; tip: V3 };
+-export type Leaf = { deep: V3; body: V3; tip: V3 };
++export type Leaf = { deep: V3; body: V3; tip: V3; strung?: number };
  type Bark = { layer: number; moss: number; colour: V3; tile: number; stretch: number; open?: number; heart?: V3 };
  /** A round mass of leaves: its middle, its three radii, how thick it is, where its sway starts, and where its branches do. */
  type Mass = { c: V3; r: V3; density: number; phase: number; hub?: V3 };
@@ -739,6 +772,39 @@ index f77771a1bc..b31f8fced8 100644
        }
        for (let i = 0; i + 1 < rows.length; i++) { const o = first + i * 2; this.m.i.push(o, o + 1, o + 3, o, o + 3, o + 2); }
      }
+@@ -258,9 +238,9 @@ export class Tree {
+    * A long leaf along `pts` (a conifer's bough, a palm's frond, a curtain of willow, a vine): a strip `width(t)` metres
+    * wide with its ribs along `pts`, folded down its middle by `fold`. `wide` is its cross direction.
+    */
+-  strip(pts: readonly V3[], wide: V3, width: (t: number) => number, { layer, rows = 3, fold = 0, colour, ao, normal, swing = 1, phase = 0, flutter = 1, through = 0.8, v0 = 0, v1 = 1, flat = false, laden = false }: {
++  strip(pts: readonly V3[], wide: V3, width: (t: number) => number, { layer, rows = 3, fold = 0, colour, ao, normal, swing = 1, phase = 0, flutter = 1, through = 0.8, v0 = 0, v1 = 1, flat = false, laden = false, leaf }: {
+     layer: number; laden?: boolean; rows?: number; fold?: number; colour: (t: number, s: number) => V3; ao: (p: V3, t: number, s: number) => number;
+-    normal: (p: V3, t: number, s: number, face: V3) => V3; swing?: number; phase?: number; flutter?: number; through?: number; v0?: number; v1?: number; flat?: boolean;
++    normal: (p: V3, t: number, s: number, face: V3) => V3; swing?: number; phase?: number; flutter?: number; through?: number; v0?: number; v1?: number; flat?: boolean; leaf?: number | undefined;
+   }) {
+     if ((this.twigs || this.sits) && layer === LAYER.snow) { this.pillow(pts, wide, width, swing, phase); return; }
+     if (this.twigs && layer === LAYER.frond) {
+@@ -275,17 +255,17 @@ export class Tree {
+     }
+     if (this.twigs && STRANDS[layer]) {
+       // A curtain of strands, each a stalk with its leaves down both sides of it.
+-      const vine = layer === LAYER.vine, n = Math.max(1, Math.round(width(0.5) * (vine ? 1.9 : 3.6))), long = pts[0][1] - pts[pts.length - 1][1], step = vine ? 0.36 : 0.4;
++      const vine = layer === LAYER.vine, n = Math.max(1, Math.round(width(0.5) * (vine ? 1.9 : 3.6))), long = pts[0][1] - pts[pts.length - 1][1], step = vine ? 0.36 : leaf ? 0.28 : 0.4;
+       for (let q = 0; q < n; q++) {
+         const off = (n === 1 ? 0 : q / (n - 1) - 0.5) * width(0.5) * 0.9 + (this.r() - 0.5) * 0.15, much = 0.62 + 0.38 * this.r(), own = phase + q * 0.37, sunk = 0.75 * this.r();
+         const away = normal(pts[0], 0, 0, [0, 1, 0]);
+         // It rises out of the crown and bows over, each from a height of its own: a straight end stood over the leaves like a stick, and ends in a row like a rail.
+         const line = ([[0, -1, -0.6], [0, -0.45, -0.16], [0.03, 0, 0], [0.17, 0, 0], [0.4, 0, 0], [0.7, 0, 0], [1, 0, 0]] as const).map(([u, back, down]) =>
+           add(add(add(along(pts, u * much), wide, off * (1 + 0.12 * Math.sin(u * 5 + q * 2))), [away[0], 0, away[2]], back), [0, down - sunk * (1 - u), 0])), steps = Math.max(2, Math.round((long * much) / step));
+-        this.tube(line, (u: number) => (vine ? 0.014 : 0.006) * Math.min(1, 0.4 + u * 4) * (1 - 0.6 * u), { sides: 3, rings: 6, swing: swing * 0.6, phase: own, colour: () => (vine ? hex('#5A5A38') : hex('#8A9A4A')) });
++        this.tube(line, (u: number) => (vine ? 0.014 : 0.006) * Math.min(1, 0.4 + u * 4) * (1 - 0.6 * u), { sides: 3, rings: 6, swing: swing * 0.6, phase: own, colour: () => (vine ? hex('#5A5A38') : leaf ? hex('#6E4A44') : hex('#8A9A4A')) });
+         for (let j = 0; j < steps; j++) {
+           const u = 0.2 + (0.8 * (j + 0.4)) / steps, at = along(line, u), a = j * 2.4 + q, o = [Math.cos(a), 0, Math.sin(a)], stem = norm([o[0] * (vine ? 0.7 : 0.4), -1, o[2] * (vine ? 0.7 : 0.4)]), f = norm(add(o, [0, vine ? 0.7 : 0.4, 0]));
+-          twigWords(this.twigs, { at, stem, face: norm(sub(f, [stem[0] * dot(f, stem), stem[1] * dot(f, stem), stem[2] * dot(f, stem)])), size: 0.6 * (1.05 - 0.35 * u), bow: 0, col: colour(u, 0), ao: ao(at, u, 0), crown: normal(at, u, 0, f), hue: this.r() - 0.5, layer, sway: [this.bend(at[1]), swing * (0.2 + 0.8 * u), 0, own], through });
++          twigWords(this.twigs, { leaf, at, stem, face: norm(sub(f, [stem[0] * dot(f, stem), stem[1] * dot(f, stem), stem[2] * dot(f, stem)])), size: 0.6 * (1.05 - 0.35 * u), bow: 0, col: colour(u, 0), ao: ao(at, u, 0), crown: normal(at, u, 0, f), hue: this.r() - 0.5, layer, sway: [this.bend(at[1]), swing * (0.2 + 0.8 * u), 0, own], through });
+         }
+       }
+       return;
 @@ -390,6 +370,7 @@ export const BARK = {
    oak: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#8C8075'), tile: 1.05, stretch: 1 },
    birch: { layer: LAYER.barkBirch, moss: 0.12, open: 0.5, colour: hex('#F5F2EA'), tile: 0.8, stretch: 1.1 },
@@ -777,7 +843,25 @@ index f77771a1bc..b31f8fced8 100644
    bigcap: (level: number, v: number) => mushroom('bigcap', level, v),
    stool: (level: number, v: number) => mushroom('stool', level, v),
    // The great tree: one in a valley, seen across it, old as the hills. The fourth is gold, and stands on the Isleback alone (world/islebackWood.ts).
-@@ -858,7 +827,7 @@ function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, c
+@@ -640,17 +609,6 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+   },
+ };
+ 
+-/** A curtain of leaves hanging `drop` metres from `at`, facing out along `a`. */
+-export function hang(t: Tree, at: V3, a: number, drop: number, width: number, layer: number, leaf: Leaf, inward = 0.1) {
+-  const { r } = t, o = [Math.cos(a), 0, Math.sin(a)], w = [-o[2] + (r() - 0.5) * 0.7, 0, o[0] + (r() - 0.5) * 0.7];
+-  const pts = [at, add(at, [o[0] * inward, -drop * 0.3, o[2] * inward]), add(at, [o[0] * inward, -drop * 0.65, o[2] * inward]), add(at, [o[0] * inward * 0.4, -drop, o[2] * inward * 0.4])];
+-  const dim = 0.72 + 0.28 * r();
+-  t.strip(pts, w, () => width, {
+-    layer, rows: 3, v0: 1, v1: 0, phase: r(), swing: 1.5, flutter: 1,
+-    colour: (u) => mix3(mix3(leaf.deep, leaf.body, 0.45 + 0.55 * u), leaf.tip, 0.55 * u * u), ao: (_p, u) => lerp(0.5, 1, u) * dim, normal: () => norm([o[0], 0.35, o[2]]), through: 1,
+-  });
+-}
+-
+ /** A woody climber along `pts`: close by two stems wound round each other, a little moss on them; farther off, one. */
+ function liana(t: Tree, pts: readonly V3[], thick: number) {
+   const { r, level } = t, phase = r(), turns = 3 + r() * 3, bark = hex('#7A6A4C'), moss = hex('#5B6B34'), green = r();
+@@ -858,7 +816,7 @@ function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, c
  }
  
  /** Every kind that can be grown, and how many trees of each there are. */
@@ -788,13 +872,13 @@ index f77771a1bc..b31f8fced8 100644
  /** While true a tree grows its leafy twigs apart from its mesh. */
 diff --git a/frontend/src/render/trees/limbs.ts b/frontend/src/render/trees/limbs.ts
 new file mode 100644
-index 0000000000..bec4bf577d
+index 0000000000..b1329d5bfa
 --- /dev/null
 +++ b/frontend/src/render/trees/limbs.ts
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,29 @@
 +// What holds a crown up, for the kinds of trees to share (growTree.ts, cherry.ts). PURE.
-+import { TAU, along, clamp01, lerp, type V3 } from './vectors.ts';
-+import type { Tree } from './growTree.ts';
++import { TAU, add, along, clamp01, lerp, mix3, norm, type V3 } from './vectors.ts';
++import type { Leaf, Tree } from './growTree.ts';
 +
 +/** `n` things round a trunk, each a little out of its place. */
 +export const ringed = <T>(r: () => number, n: number, off: number, f: (a: number, i: number) => T) => Array.from({ length: n }, (_, i) => f(off + (i + (r() - 0.5) * 0.45) / n * TAU, i));
@@ -810,16 +894,28 @@ index 0000000000..bec4bf577d
 +    t.limb(at, b.hub, rr, rr * 0.3, { sides, rings: 7, rise, phase: b.phase });
 +  }
 +}
++
++/** A curtain of leaves hanging `drop` metres from `at`, facing out along `a`. */
++export function hang(t: Tree, at: V3, a: number, drop: number, width: number, layer: number, leaf: Leaf, inward = 0.1) {
++  const { r } = t, o = [Math.cos(a), 0, Math.sin(a)], w = [-o[2] + (r() - 0.5) * 0.7, 0, o[0] + (r() - 0.5) * 0.7];
++  const pts = [at, add(at, [o[0] * inward, -drop * 0.3, o[2] * inward]), add(at, [o[0] * inward, -drop * 0.65, o[2] * inward]), add(at, [o[0] * inward * 0.4, -drop, o[2] * inward * 0.4])];
++  const dim = 0.72 + 0.28 * r();
++  t.strip(pts, w, () => width, {
++    layer, rows: 3, v0: 1, v1: 0, phase: r(), swing: 1.5, flutter: 1,
++    colour: (u) => mix3(mix3(leaf.deep, leaf.body, 0.45 + 0.55 * u), leaf.tip, 0.55 * u * u), ao: (_p, u) => lerp(0.5, 1, u) * dim, normal: () => norm([o[0], 0.35, o[2]]), through: 1, leaf: leaf.strung,
++  });
++}
 diff --git a/frontend/src/render/trees/ruins.ts b/frontend/src/render/trees/ruins.ts
-index 832f897d23..00b90c9a73 100644
+index 832f897d23..7a7ff70717 100644
 --- a/frontend/src/render/trees/ruins.ts
 +++ b/frontend/src/render/trees/ruins.ts
-@@ -2,7 +2,8 @@
+@@ -2,7 +2,9 @@
  // crown the stone tree still wears, what found the bridge's deck, and ivy. Each is grown in its landmark's own frame and
  // dressed for the land it stands in, by the same arithmetic and in the same leaves as the forest's trees (growTree.ts).
  // The numbers are the stones' own, from scripts/art/build-landmark.py. PURE and seeded.
 -import { BARK, LEAF, Tree, add, along, grown, hang, hex, lerp, type Leaf, type V3 } from './growTree.ts';
-+import { BARK, LEAF, Tree, grown, hang, type Leaf } from './growTree.ts';
++import { BARK, LEAF, Tree, grown, type Leaf } from './growTree.ts';
++import { hang } from './limbs.ts';
 +import { add, along, hex, lerp, type V3 } from './vectors.ts';
  import { LAYER } from './leafLayers.ts';
  import { DRESSES, type Dress, type RuinKind } from './ruinsHere.ts';
@@ -876,14 +972,15 @@ index 0000000000..339bd41072
 +  return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
 +}
 diff --git a/frontend/src/render/wanderer/garden.ts b/frontend/src/render/wanderer/garden.ts
-index 10f8352948..86d8f80feb 100644
+index 10f8352948..ef501d1230 100644
 --- a/frontend/src/render/wanderer/garden.ts
 +++ b/frontend/src/render/wanderer/garden.ts
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  // garden.ts: what grows on the Wanderer (world/wanderer.ts): on its back a red tree and a small wood, on its brow a tuft and from its chin a beard, and what hangs over the edges of
  // the land it carries. Grown as the forest's trees are (render/trees/growTree.ts), and stood on the turf of its own body (sculpt.ts). PURE and seeded: a helper runs it.
 -import { BARK, LEAF, Tree, grown, growTree, hang, hex, type Leaf, type TreeKind } from '../trees/growTree.ts';
-+import { BARK, LEAF, Tree, grown, growTree, hang, type Leaf, type TreeKind } from '../trees/growTree.ts';
++import { BARK, LEAF, Tree, grown, growTree, type Leaf, type TreeKind } from '../trees/growTree.ts';
++import { hang } from '../trees/limbs.ts';
 +import { hex } from '../trees/vectors.ts';
  import { LAYER } from '../trees/leafLayers.ts';
  import type { Grown } from '../trees/treeGeometry.ts';

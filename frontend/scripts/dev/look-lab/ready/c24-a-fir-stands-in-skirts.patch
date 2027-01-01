@@ -47,7 +47,7 @@ index ce8e01fe36..8534c4121e 100644
        if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
        if (painter) {
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
-index 87c2805c0d..808f2ef460 100644
+index 182c583fbb..355162ee5c 100644
 --- a/frontend/src/render/sward/leafShaders.ts
 +++ b/frontend/src/render/sward/leafShaders.ts
 @@ -129,15 +129,17 @@ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '
@@ -64,7 +64,7 @@ index 87c2805c0d..808f2ef460 100644
    let w = select(max(L * kind.y * ${wide} * ${lod > 1 ? '' : 'select('}OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)]${lod > 1 ? '' : ', select(1., SPRAY, fir(sort)), sort != NEEDLES)'}, step(1e-3, L) * distance(bunch, F.eye.xyz) / F.eye.w), 0., tip); /* a needle is a point wide at least */ let curl = (.2 + .35 * h2.z) * select(1., .5, fir(sort)); let wind = windAt(me.at.xz); let loose = (wind.z * .05 + .006) * t * L * 2.;
    let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver(F.how.z, vec2f(h.x, h2.w)) * loose; let before = P - me.at + me.was + (shiver(F.was.x, vec2f(h.x, h2.w)) - shiver(F.how.z, vec2f(h.x, h2.w))) * loose;
    N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
-   let flower = sort == ${BLOSSOM}u; /* of one tree they are all alike */ let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * select(1.3, .2, flower)) * mix(.74, 1.26, select(h2.x, h2.x * .5 + .3, flower)) * me.value; if (flower) { c *= mix(vec3f(1.3, .74, .84), vec3f(.9, .72, .79), paint.w); } /* what light there is deep in the crown has been through others */ c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
+   let flower = sort >= ${BLOSSOM}u; /* of one tree they are all alike */ let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * select(1.3, .2, flower)) * mix(.74, 1.26, select(h2.x, h2.x * .5 + .3, flower)) * me.value; if (flower) { c *= mix(vec3f(1.3, .74, .84), vec3f(.9, .72, .79), paint.w); } /* what light there is deep in the crown has been through others */ c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
 +  // Under the skirts of a fir, and in by its mast, it is dark in any light: that is what parts them from twenty steps.
 +  if (fir(sort)) { c *= mix(.3, 1.14, smoothstep(.12, .78, paint.w)); }
    // rime on a spray as a whole, the more the opener it is above, and seen from over it: the snow itself lies on the bough (growTree.ts pillow), and what sticks out from under that is dark
@@ -84,7 +84,7 @@ index e7e5e03cec..3996403a3a 100644
    return t;
  }
 diff --git a/frontend/src/render/trees/forest.ts b/frontend/src/render/trees/forest.ts
-index ff37753b5d..bea787be64 100644
+index dcf3c0efd1..411caf09cb 100644
 --- a/frontend/src/render/trees/forest.ts
 +++ b/frontend/src/render/trees/forest.ts
 @@ -227,7 +227,7 @@ export function createForest() {
@@ -106,7 +106,7 @@ index ff37753b5d..bea787be64 100644
            if (share[2] >= 0) put(t, share[2], share[3], false);
          }
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index b31f8fced8..55d5dfd67c 100644
+index b67030d69a..b97955885b 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -275,7 +275,7 @@ export class Tree {
@@ -127,7 +127,7 @@ index b31f8fced8..55d5dfd67c 100644
      const first = m.count;
      for (let i = 0; i <= R; i++) {
        const t = i / R, c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.03)), along(pts, Math.max(0, t - 0.03))));
-@@ -664,49 +664,55 @@ function conifer(level: number, v: number, snow: boolean) {
+@@ -653,49 +653,55 @@ function conifer(level: number, v: number, snow: boolean) {
    const [H, W, skirt] = [[12.5, 2.7, 1.5], [15.5, 2.9, 2.6], [10.2, 2.9, 1.0], [8.4, 2.2, 0.9]][v];
    t.H = H;
    const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#DDE7F3'), SB = hex('#8FA8C9');
