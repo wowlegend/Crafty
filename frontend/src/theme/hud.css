@@ -249,6 +249,15 @@
 /* where the vitals stand over the belt (above), over those */
 @media (max-width: 1264px) { .hud[data-hud='keys'] .way:has(.boss) > .fight { --over: 172px; } .hud[data-hud='keys']:has(.boss) .says { margin-bottom: 180px; } .hud[data-hud='keys']:has(.boss) .act { bottom: calc(var(--b) + 300px); } }
 
+/* A low window has no room between the one who is fought and the belt: there its name and its line are small, and stand just over the belt, between the vitals and the map. */
+@media (max-height: 680px) {
+  .hud[data-hud='keys'] .way:has(.boss) > .fight { --over: 78px; width: min(400px, calc(100vw - 2 * 300px)); }
+  .hud[data-hud='keys'] .boss-name { font-size: 20px; white-space: nowrap; } .hud[data-hud='keys'] .boss-line { height: 8px; margin-top: 4px; }
+  .hud[data-hud='keys']:has(.boss) .act { bottom: calc(var(--b) + 150px); } .hud[data-hud='keys']:has(.boss) .says { margin-bottom: 96px; }
+}
+/* Whoever is great says so with its own name: what the road asks is not written over its head as well. */
+.hud:has(.boss) .road-hud[data-phase='trial']:is([data-trial='duel'], [data-trial='lord']) { display: none; }
+
 /* ── News: one stack, at the left edge, away from the sight and the thumbs ── */
 .news { position: absolute; left: 0; top: var(--t); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(340px, calc(50vw - 240px)); min-width: 220px; }
 .news .notice { width: fit-content; max-width: 100%; padding: 8px 40px 8px max(16px, env(safe-area-inset-left)); font-size: 17px; line-height: 1.25; font-weight: 500; }

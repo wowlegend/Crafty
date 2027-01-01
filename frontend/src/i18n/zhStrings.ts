@@ -255,7 +255,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'a11y.jump': '跳跃',
   'a11y.dodge': '闪避翻滚', 'a11y.guard': '格挡',
   'combat.perfectDodge': '完美闪避！',
-  'combat.counter': '反击！', 'combat.cracked': '碎了一块！', 'combat.down': '倒下了！',
+  'combat.counter': '反击！', 'combat.cracked': '碎了一块！', 'combat.down': '倒下了！', 'combat.soon': '太早了！', 'combat.late': '太晚了！',
   
   'a11y.pause': '暂停',
   'chest.backpackEmpty': '你的背包是空的。',

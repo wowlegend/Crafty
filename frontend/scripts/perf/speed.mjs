@@ -41,7 +41,7 @@ const [width, height] = arg('--size', '1280x800').split('x').map(Number);
 /** What the address of the new one's page asks for beside the lookbook. */
 const NOW_ASKS = has('--hold') ? '&hold' : '';
 /** The day whose Lantern Road the `road` scene walks. */
-const ROAD = '&road=20816';
+const ROAD = '&road=21042';
 const UNDRAWN = has('--undrawn'), SOFTWARE = UNDRAWN || has('--allow-software'), CARD = !UNDRAWN && !has('--no-card');
 /** Each page plays this long by itself, twice, before anything is timed: models and shaders go on arriving after the land has. */
 const LEAD_S = 3;

@@ -68,9 +68,11 @@ const EMPTY_MS = 2500, COMING_MS = 9000;
 /** How long after the last blow of a trial the powers rise, and after they are chosen the lanterns come. */
 const BREATH_MS = 1400;
 /** Till so long after they come to the first island the laws are written out in full: after that there is somebody to look at. */
-const LAWS_READ_MS = 2600;
-/** Whoever walks into a power's stone has it once they have stood there so long: two of three took one they had only run through. */
-const RISEN_MS = 700, TAKE_S = 0.45, STONE_M = 1.15, STONE_REACH_M = 3.4;
+const LAWS_READ_MS = 900;
+/** So soon after a lantern has set them down a fall is not theirs: no ground was under them yet. */
+const SET_DOWN_MS = 2500;
+/** How long a power's stone rises before it can be taken, and from how far: with a hand, a tap or a blow. Whoever walked up to one to read it used to have it. */
+const RISEN_MS = 700, STONE_REACH_M = 3.4;
 /** Whoever falls this far under an island is brought back to it, and this is what it costs of their health. */
 const CATCH_M = 11, CATCH_COSTS = 0.12;
 
@@ -142,6 +144,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     if (!record().best && (alliesQuery.entities.length || getState().pup)) getState().addNotification?.('mission.lanterns.said.wait', 'info');
     powers.reset();
     setPowers();
+    if (getState().missionCard?.id.startsWith('mission.lanterns.card')) setState({ missionCard: null }); // how the last one went lay over the first island of this one
   }
   function changedTo(before: RoadStory, after: RoadStory) {
     const a = after.run, b = before.run;
@@ -308,7 +311,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   function world(run: Run) {
     const mid = hereOf(run), isle = isleOf(run), at = run.at, ruled = foesUnder(lawsOf(run.day)), deep = depthOf(getState().dark);
     return {
-      isle, at, many: ruled.many, day: run.day, now, getState,
+      isle, at, legs: legsOf(run.day), many: ruled.many, day: run.day, now, getState,
       players: aloftNow,
       spot: (p: { x: number; z: number }, h = 0) => onIsle(mid, isle, p, h),
       local: (p: Point) => localOf(p)!,
@@ -318,7 +321,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       sky(p: Point) { lightning({ x: p.x, y: p.y + 26, z: p.z }, p, 2, 340); sound('zap', p, 0.8, 70); },
       /** One of the island's, out of its ground, away from everyone. */
       send(type: string, more: Partial<Mob> = {}, k = 1) {
-        const kind = MOB_TYPES[type] ?? MOB_TYPES.zombie!, s = strengthOf(farOf(run), might().hit, might().hold), all = inside().map((p) => localOf(p)!);
+        const kind = MOB_TYPES[type] ?? MOB_TYPES.zombie!, s = strengthOf(farOf(run), might().hit, might().hold, legsOf(run.day)), all = inside().map((p) => localOf(p)!);
         let spot = { x: 0, z: 0 }, best = -1;
         for (let i = 0; i < 10; i++) {
           const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 8, q = { x: Math.sin(a) * d, z: Math.cos(a) * d }, off = Math.min(12, ...all.map((p) => Math.hypot(p.x - q.x, p.z - q.z)));
@@ -332,7 +335,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       },
       /** One that fell gets up again where it lay. */
       raise(type: string, p: Point, health: number) {
-        const l = kit.local(p.x, p.y, p.z), kind = MOB_TYPES[type] ?? MOB_TYPES.zombie!, s = strengthOf(farOf(run), might().hit, might().hold);
+        const l = kit.local(p.x, p.y, p.z), kind = MOB_TYPES[type] ?? MOB_TYPES.zombie!, s = strengthOf(farOf(run), might().hit, might().hold, legsOf(run.day));
         return kit.place(type, l, { health, maxHealth: health, damage: Math.round(kind.damage * s.damage * ruled.damage * deep.fierce), speed: kind.speed * ruled.speed, passive: false, isAggro: true, missionFloor: p.y, missionSize: sizeOf(ruled.size * 0.85, kind.bodySize?.[1] ?? 1.8), staggerUntil: now() + 700 } as Partial<Mob>);
       },
       /** The great one of a duel. */
@@ -342,7 +345,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       },
       /** The lord at the road's end: one of the nights' own (night/lords). */
       lord() {
-        const { lord } = roadOf(run.day), b = BODIES[lord.type], s = lordStrength(lord, might()), on = strengthOf(3.2 * legsOf(run.day), 1, 1), full = Math.round(s.health * 0.85 * deep.lordTough * on.health);
+        const { lord } = roadOf(run.day), b = BODIES[lord.type], s = lordStrength(lord, might()), on = strengthOf(3.2 * legsOf(run.day), 1, 1, legsOf(run.day)), full = Math.round(s.health * 0.85 * deep.lordTough * on.health);
         return this.send(b.type, {
           missionLord: lord.natures.join(','), missionBoss: true, missionSize: b.size * Math.sqrt(ruled.size), missionStandoff: b.stands, missionReach: b.stands + 0.5, nameKey: 'mission.lord', missionPart: 1, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0,
           missionGone: '', missionHidden: false, missionSleeps: false, missionLamps: 0, missionDrinks: false, missionThirst: false, missionUp: false, missionSips: 0, missionTossed: 0, missionHalves: 0, missionBumped: false, missionLost: false,
@@ -412,6 +415,13 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     for (const o of list) { const dx = o.x - at.x, dz = o.z - at.z, d = Math.hypot(dx, dz), facing = (dx * dir.x + dz * dir.z) / ((d || 1) * flat); if (d < reach && facing > off) { off = facing; best = o; } }
     return best;
   };
+  /** How far to the right of the picture's middle something stands, in steps of 15 degrees; null for what is in the picture, or nowhere. */
+  const turnTo = (to?: Point | null): number | null => {
+    const e = getState().gameCamera?.matrixWorld.elements, p = me();
+    if (!to || !e) return null;
+    const a = Math.atan2(to.x - p.x, -(to.z - p.z)) - Math.atan2(-e[8]!, e[10]!), off = Math.round((Math.atan2(Math.sin(a), Math.cos(a)) * 12) / Math.PI) * 15;
+    return Math.abs(off) < 45 ? null : off;
+  };
   /** The power's stone they look at, from as far off as its words are read: the one that the key takes. */
   const looked = () => { const e = offers.length ? getState().gameCamera?.matrixWorld.elements : null; return e ? aimed(offers, me(), { x: -e[8]!, y: 0, z: -e[10]! }, 9) : null; };
   const go = (w: Way) => { if (w.home) { const at = post(); if (at) board({ ...at, z: at.z + 2 }, 'home'); } else if (ways.includes(w)) request('missions.lanterns.go', { side: w.side }); };
@@ -457,7 +467,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       const h = here();
       if (!h || !part || part.over || !upThere(me())) return null;
       const seen = looked();
-      return { laws: under(), fresh: part.lit <= lampNo(h.run) && h.run.at === 0 && h.run.phase === 'trial' && (!!ride || now() - cameAt < LAWS_READ_MS), n: lampNo(h.run), crate: (part.gifts > 0 || part.owes) && !offers.length && crateWaits() && now() - part.crateAt > 900, at: h.run.at, phase: h.run.phase, isle: h.isle, boons: part.boons, offers: offers.map((o) => o.id), keeps, seen: seen && { id: seen.id, relic: seen.relic ?? null }, told: (shown()?.view() ?? null) as TrialView | null };
+      return { laws: under(), fresh: part.lit <= lampNo(h.run) && h.run.at === 0 && h.run.phase === 'trial' && (!!ride || now() - cameAt < LAWS_READ_MS), n: lampNo(h.run), crate: (part.gifts > 0 || part.owes) && !offers.length && crateWaits() && now() - part.crateAt > 900, at: h.run.at, phase: h.run.phase, isle: h.isle, boons: part.boons, offers: offers.map((o) => o.id), keeps, seen: seen && { id: seen.id, relic: seen.relic ?? null }, told: (shown()?.view() ?? null) as TrialView | null, turn: h.isle.trial === 'thief' && h.run.phase === 'trial' ? turnTo(mine().find((e) => e.isStatic)?.position) : null };
     },
     /** What the screen says by the lantern at the gate. */
     gate() {
@@ -494,7 +504,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       if (upThere(me()) && shown()?.used?.(localOf(me())!)) return true; // before the lantern home: a star that is there is struck, wherever they stand
       const b = back();
       if (b && nearest([b], 2.6)) { go(b); return true; }
-      return false;
+      return upThere(me()) && !!shown()?.king; // between two stars there is nobody else to talk to either
     },
     offer(): Line | null {
       if (ride) return null;
@@ -559,13 +569,16 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       if (leadsWorld() && h.run.phase === 'trial') { laws.land(); laws.hurt(under()); }
       if (ride || !part) return;
       const l = localOf(p)!;
-      // Off its edge: the wind has them, and sets them down again. Once all is lit it lets them fly home, and whoever's road is over is home already.
-      if (h.run.phase !== 'home' && !part.over && !thrown && l.h - FEET_M < -CATCH_M + 3 && Math.hypot(l.x, l.z) < 90 && stage.body && now() - landedAt > 400) {
+      // Off its edge: the wind has them, and sets them down again. Once all is lit it lets them fly home, and whoever's road is over is home already. Nor is anybody off the next
+      // island who has just taken hold of the lantern to it: one that hangs higher cost them an eighth of their health before they had set out.
+      if (h.run.phase !== 'home' && part.at === h.run.at && !part.over && !thrown && l.h - FEET_M < -CATCH_M + 3 && Math.hypot(l.x, l.z) < 90 && stage.body && now() - landedAt > 400) {
         const s = getState(), over = onIsle(h.mid, h.isle, { x: l.x * 0.35, z: l.z * 0.35 }, BODY_M + 0.4);
         placeBody(stage.world as never, stage.body as never, over); leaveTravel();
         landedAt = now();
-        setState({ playerHealth: Math.max(1, Math.round(s.playerHealth - s.maxHealth * CATCH_COSTS)) });
-        s.addNotification?.('mission.lanterns.said.caught', 'info');
+        if (now() - cameAt > SET_DOWN_MS) {
+          setState({ playerHealth: Math.max(1, Math.round(s.playerHealth - s.maxHealth * CATCH_COSTS)) });
+          s.addNotification?.('mission.lanterns.said.caught', 'info');
+        }
         sound('riftLand', over, 1.2);
         return;
       }
@@ -573,13 +586,6 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       const lost = laws.wounds(under(), part.over ? 0 : part.coins);
       if (lost) { part.coins -= lost; getState().spendCoins(lost); getState().triggerGPUSparks?.({ x: p.x, y: p.y - 0.4, z: p.z }, '#FFD24A', 14); sound('coin', p, 0.8, 20); }
       if (h.run.phase !== 'trial' && !part.over && now() > offeredAt && !crateWaits()) { if (part.owes) { part.owes = false; chosen(); } else if (part.gifts > 0 && !offers.length) offer(); }
-      const seen = looked();
-      if (now() - offeredAt > RISEN_MS) for (const o of offers) {
-        // Whoever only passes by one, or is thrown into it, has not chosen it.
-        const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M && (o.taking > 0 || o === seen);
-        o.taking = inIt ? Math.min(1, o.taking + stage.dt / TAKE_S) : Math.max(0, o.taking - stage.dt * 3);
-        if (o.taking >= 1) { take(o); break; }
-      }
       if (now() - waysAt > 900) { const w = nearest(ways, TAKES_M); if (w) go(w); }
     },
     away() {},

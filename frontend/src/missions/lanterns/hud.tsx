@@ -28,17 +28,20 @@ export function RoadLine() {
   }, []);
   if (!view) return null;
   const { told, phase, seen: s, n } = view, share = told?.share;
-  const seen = s && (s.relic ? relicSays(t, s.relic, tiersOf(useGameStore.getState(), s.relic) + 1) : [t(`rift.boon.${s.id}`), t(...boonWords(s.id, held(view.boons, s.id) + 1))]);
+  const tier = s?.relic ? tiersOf(useGameStore.getState(), s.relic) + 1 : 1;
+  const seen = s && (s.relic ? relicSays(t, s.relic, tier) : [t(`rift.boon.${s.id}`), t(...boonWords(s.id, held(view.boons, s.id) + 1))]);
   const half = s && !s.relic ? pairOf(s.id, view.boons) : null, pair = half?.near ? half : null;
   return (
-    <div data-testid="road-hud" data-at={view.at} data-phase={phase} data-trial={view.isle.trial} className={`halo flex flex-col items-center text-center ${view.fresh || view.offers.length ? 'road-wide' : 'w-full'}`}>
+    <div data-testid="road-hud" data-at={view.at} data-phase={phase} data-trial={view.isle.trial} className={`road-hud halo flex flex-col items-center text-center ${view.fresh || view.offers.length ? 'road-wide' : 'w-full'}`}>
       <div className="mt-1 font-display text-text text-xl leading-none">{n > LAST ? t('lanterns.further', { n: n + 1 }) : t('lanterns.at', { n: n + 1 })}</div>
       <div className="mt-0.5 text-text text-base leading-tight" style={{ textWrap: 'balance' }}>
+        {phase === 'trial' && view.turn !== null && <svg data-testid="road-turn" viewBox="0 0 24 24" width="26" height="26" className="mr-1 inline-block align-middle" style={{ transform: `rotate(${view.turn}deg)` }} aria-hidden><path d="M12 1.500L21.500 21 12 16.200 2.500 21z" fill="#FFB84A" stroke="rgba(18,12,14,0.8)" strokeWidth="1.500" /></svg>}
         {view.crate ? t('lanterns.crate') : view.offers.length ? t(view.keeps ? 'lanterns.keep' : 'lanterns.pick') : phase === 'trial' ? told && t(told.line, { n: told.n ?? 0 }) : phase === 'ways' ? t('lanterns.ways') : phase === 'home' ? t('lanterns.home') : t('lanterns.lit')}
       </div>
       {s && (
         <div data-testid="road-seen" className="mt-1 text-base leading-snug" style={{ textWrap: 'balance' }}>
           <b style={{ color: BOONS[s.id].color }}>{seen![0]}</b> <span className="text-text">{seen![1]}</span>
+          {tier > 1 && <span className="block font-bold text-accent-raise">{t('lanterns.grows', { n: 'I'.repeat(tier) })}</span>}
           {pair && <span className="block font-bold" style={{ color: BOONS[pair.into].color }}>{t('lanterns.pair', { a: t(`rift.boon.${pair.with}`), b: t(`rift.boon.${pair.into}`) })}</span>}
         </div>
       )}
@@ -47,8 +50,8 @@ export function RoadLine() {
           <div className="h-full" style={{ width: `${Math.round(share * 100)}%`, background: 'linear-gradient(90deg,#E89A2B,#FFE08A)' }} />
         </div>
       )}
-      {/* One row of signs while there is somebody to look at: written out they pushed a lord's name down over its body. */}
-      {view.fresh ? <LawLines laws={view.laws} whole /> : <div className="mt-1 flex flex-wrap items-center justify-center gap-1"><LawLines laws={view.laws} small /><Held boons={view.boons} /></div>}
+      {/* While there is somebody to fight, nothing: by the fourteenth island three rows of signs hung over the face of whoever stood there. They are read on the way, and before a choice. */}
+      {view.fresh ? <LawLines laws={view.laws} whole /> : phase !== 'trial' && <div className="mt-1 flex flex-wrap items-center justify-center gap-1"><LawLines laws={view.laws} small /><Held boons={view.boons} /></div>}
     </div>
   );
 }
