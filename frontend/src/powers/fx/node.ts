@@ -151,9 +151,9 @@ export const looks: Looks = {
     const uTime = uniform(0);
     const vUv = varying(attribute('aUv', 'vec2'), 'vBeam') as Any, vTint = varying(attribute('aTint', 'vec4'), 'vTint') as Any;
     const colour = Fn(() => {
-      const x = abs(vUv.x), core = smoothstep(0.26, 0.05, x), glow = pow(float(1).sub(x).max(0), 2.6);
+      const x = abs(vUv.x), core = smoothstep(0.2, 0.04, x), glow = pow(float(1).sub(x).max(0), 2.6);
       const run = noise(vec2(vUv.y.mul(3).sub(uTime.mul(5)), vUv.x.mul(2))).mul(0.5).add(0.75);
-      const c = mix(vTint.xyz, vec3(1), core).mul(core.mul(2.2).add(glow.mul(0.6).mul(run))).mul(vTint.w);
+      const c = mix(vTint.xyz, vec3(1), core.mul(0.85)).mul(core.mul(2).add(glow.mul(1.05).mul(run))).mul(vTint.w);
       return vec4(c, core.mul(vTint.w).mul(0.5).min(0.6));
     })();
     return made('beams', uTime as Any, cameraProjectionMatrix.mul(view(positionGeometry)), colour);
