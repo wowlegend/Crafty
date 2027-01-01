@@ -35,6 +35,7 @@ import { build, runnerImport } from 'vite';
 import { chromium, firefox } from '@playwright/test';
 import { screenFaults } from '../e2e/_screenFaults.js';
 import { softCard, takeSoftCard } from '../_support/softCard.js';
+import { heapMakeup } from './heap.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -225,6 +226,7 @@ async function main() {
       console.log(`  holds ${w.page} MB and ${w.card} MB on the card (${w.cardMost} at the most), with ${w.models} models, ${what}: ${card.list.join('; ')}`);
       return w;
     });
+    if (memory) await page.exposeFunction('__robotMakeup', async () => { console.log(`  what the page holds:\n${await heapMakeup(memory)}`); });
     if (pictures) await page.exposeFunction('__robotPicture', (name) => shoot(name, 0));
     /** Turn what is held, and say what is wrong with the screen after: what is cut off, covered, crossed or under the notch, and whether
      *  the picture fills the glass, as sharp as before. */
