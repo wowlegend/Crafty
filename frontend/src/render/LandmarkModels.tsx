@@ -43,7 +43,7 @@ const MENDS_MS = 4200;
 const HEART_R: Partial<Record<LandmarkKind, number>> = { shrine: 1.35, spire: 2.2 };
 /** Those whose walls are laid in courses (placeNodeMaterial.ts `laid` and `axis`; the numbers are scripts/art/build-landmark.py's). */
 const COURSES: Partial<Record<LandmarkKind, { laid: readonly number[]; axis?: readonly number[] }>> = {
-  beacon: { laid: [15, 18] }, spire: { laid: [18, -20], axis: [0, -13.5, 9.5, -4] }, bridge: { laid: [-1, -20] },
+  beacon: { laid: [15, 18] }, spire: { laid: [18, -20], axis: [0, -13.5, 9.5, -4] }, bridge: { laid: [-1, -20] }, guardian: { laid: [-2, 3.4] },
 };
 /** The light of the nearest lantern that hangs by a road (`waypost`): so far it reaches, and so far off it still counts, metres. */
 const LANTERN_M = 17, LANTERN_FROM_M = 60;

@@ -395,10 +395,11 @@ class Kit:
         self.at = old
         return part
 
-    def carved(self, shape, at, scale, mat, tris, r=None, sink=0.0, fused=False, **kw):
+    def carved(self, shape, at, scale, mat, tris, r=None, sink=0.0, fused=False, drape=None, **kw):
         """A carved thing from scripts/art/shapes/<shape>.npz (2.2 m high, on its base, looking along -Y), `scale` times as
         big, `sink` metres of it in the ground, thinned to `tris` triangles. The light still falls on it as on the fine one:
-        it keeps the fine shape's normals and the dark of its hollows. `fused` closes it over what is carved deep first: a few
+        it keeps the fine shape's normals and the dark of its hollows. `drape(p, n)` says how far out it stands at a place of
+        the shape and which way it faces there then. `fused` closes it over what is carved deep first: a few
         hundred triangles would all go inside."""
         d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shapes', shape + '.npz'))
         V, N, dark = d['v'] / 10000, d['n'] / 127, d['dark'] / 255
@@ -423,11 +424,16 @@ class Kit:
         tree.balance()
         own = np.array([tuple(v.co) for v in me2.vertices])
         near = [tree.find(p)[1] for p in own]
+        faces = N[near]
+        if drape:
+            for i, p in enumerate(own):
+                out, n = drape(p, faces[i])
+                own[i], faces[i] = p + faces[i] * out, n
         R = r or Matrix.Identity(3)
         T = Vector(at) - Vector((0, 0, sink))
         part = self.add([tuple(R @ (Vector(p) * scale) + T) for p in own], [tuple(p.vertices) for p in me2.polygons], mat, 0.5, crease=180, **kw)
         turn = np.array(self.at[0]) @ np.array(R)
-        part.soft = N[near] @ turn.T
+        part.soft = faces @ turn.T
         hollow = {tuple(np.round(p, 4)): dark[i] for p, i in zip(part.V, near)}
         part.colour = lambda p, n: mat.paint(p, 0.5) * (0.12 + 0.88 * hollow.get(tuple(np.round(p, 4)), 1.0))
         return part
