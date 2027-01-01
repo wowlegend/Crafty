@@ -25,6 +25,8 @@ import { screenFaults } from '../e2e/_screenFaults.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const OUT = resolve(arg('out', 'phone-out')), AWAY_S = Number(arg('away', '20'));
+/** What the process of a page that Safari let go holds at the most, MB. With the game in it, 500 and more. */
+const HUSK_MB = 100;
 const t0 = Date.now(), say = (text) => console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${text}`);
 const wrong = [];
 const fault = (what) => { wrong.push(what); console.log(process.env.GITHUB_ACTIONS ? `::error title=In an iPhone's Safari::${what.replaceAll('%', '%25')}` : `WRONG ${what}`); };
@@ -195,7 +197,8 @@ async function main() {
       await delay(AWAY_S * 1000);
       await phone.launch('com.apple.mobilesafari');
       back = await again('the game to answer after the phone was away', (s) => s.game, 90).catch(async (e) => {
-        if ((await processes()).some(([, one]) => one === pid)) throw e;
+        // Its process stays behind as a husk of 12 to 23 MB: the picture of "no answer" was Safari's start page every time, and the game was blamed in eight runs of two days.
+        if ((await processes()).some(([, one, mb]) => one === pid && mb > HUSK_MB)) throw e;
         say('Safari let the page go meanwhile and shows its own start page');
         return null;
       });
