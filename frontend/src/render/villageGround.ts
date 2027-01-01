@@ -28,6 +28,8 @@ function part(p: number[], n: number[] | null, c: number[], fx: number[], loc: n
 /** How a stepping stone stands over its middle's height at a share of its half width: worn to a dish where feet fall, rounded off at the rim, and down into the earth. */
 const STONE_RINGS = [[0, 0.03], [0.34, 0.033], [0.66, 0.043], [0.88, 0.041], [0.97, 0.024], [1.02, -0.02], [1.05, -0.24]] as const;
 const ROUND = 20;
+/** The corners of any of them. */
+export const STONE_CORNERS = 1 + (STONE_RINGS.length - 1) * ROUND;
 /** The `k`th stepping stone, about its own middle: no two have one outline, one tilt or one colour. */
 export function steppingStone(k: number): THREE.BufferGeometry {
   const p: number[] = [], c: number[] = [], fx: number[] = [], loc: number[] = [], index: number[] = [];

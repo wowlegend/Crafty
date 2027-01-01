@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import * as THREE from 'three';
 import React from 'react';
 import { modelsFromDisk } from './_modelsFromDisk.js';
@@ -21,6 +21,18 @@ vi.mock('../../src/render/lair/make.ts', () => {
   return { make: () => ({ glass, heart: glass, bones: shape, chains: shape, snags: shape, veins: picture, flakes: picture, split: picture, plates: picture }) };
 });
 vi.mock('../../src/render/surface.ts', async (real) => ({ ...await real(), surfacesHere: async () => [] }));
+// What the land's helpers find near its middle: one triangle of each thing, and nothing from further off.
+const land = vi.hoisted(() => {
+  const near = (x, z) => Math.hypot(x, z) < 300, index = () => new Uint32Array([0, 1, 2]), corners = (size) => new Float32Array(3 * size).map((_, i) => (size === 3 ? [-1, 0, 0, 1, 0, 0, 0, 1, 0][i] : 1));
+  const shape = (...names) => ({ data: [['position', corners(3), 3], ...names.map(([name, size]) => [name, corners(size), size])], index: index(), ball: [0, 0, 0, 2] });
+  const finds = {
+    fields: ({ x, z }) => ({ fields: near(x, z) ? [{ key: 'one', x: 0, y: 0, z: 0, position: corners(3), own: corners(4), index: index(), walls: { position: corners(3), normal: corners(3), own: corners(4), index: index() } }] : [] }),
+    icefalls: ({ cx, cz }) => ({ fall: cx || cz ? null : { icefall: { foot: { x: 0, y: 0, z: 0 } }, shape: { position: corners(3), normal: corners(3), ice: corners(4), index: index(), far: index(), reach: 2, solid: { position: corners(3), index: index() } } } }),
+    torrents: ({ cx, cz }) => ({ fall: cx || cz ? null : { torrent: { strands: [[{ x: 0, y: 0, z: 0, wide: 1 }]], top: 0, spray: [{}] }, water: shape(['normal', 3], ['uv', 2], ['flow', 4]), spray: shape(['about', 4], ['own', 2]), stones: shape(['normal', 3], ['color', 3]) } }),
+  };
+  return (name) => finds[name] && { onmessage: null, postMessage(ask) { this.onmessage?.({ data: { ...ask, ...finds[name](ask) } }); }, terminate() {} };
+});
+vi.mock('../../src/utils/helpers.ts', async (real) => { const its = await real(); return { ...its, helper: (name) => land(name) ?? its.helper(name) }; });
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
@@ -148,6 +160,30 @@ describe('what the card keeps of a thing that is gone', () => {
     expect(new Set(sizes).size, 'what still has room is not sent anew with what has not').toBe(sizes.length);
     sent.mockRestore();
   });
+
+  it('the fields, the ice and the falls that somebody went away from, and a pane that was broken', async () => {
+    const { FieldsView } = await import('../../src/render/FieldsView.tsx'), { IcefallsView } = await import('../../src/render/IcefallsView.tsx'), { TorrentsView } = await import('../../src/render/TorrentsView.tsx');
+    const { LandMesh } = await import('../../src/world/landMesh.ts'), { seedClimate } = await import('../../src/world/climate.ts');
+    vi.stubGlobal('Worker', class {});
+    onTestFinished(() => { vi.unstubAllGlobals(); });
+    seedClimate(12345);
+    const root = await mountR3F(<><FieldsView tier="low" /><IcefallsView /><TorrentsView /></>, { webgpu: true }), { scene, camera: eye } = root.three(), ground = new LandMesh(new MeshStandardNodeMaterial(), 100, 100);
+    const glass = (from) => ({ positions: new Float32Array(9), normals: new Float32Array(9), uvs: new Float32Array(6), colors: new Float32Array(9), ao: new Float32Array(3), indices: new Uint16Array([0, 1, 2]), surfaceIndexCount: 0, drawnIndexCount: 0, glassFrom: from, sphere: [0, 0, 0, 1] });
+    const things = async () => {
+      await root.step(90);
+      scene.updateMatrixWorld(true);
+      scene.traverse((o) => { o.frustumCulled = false; });
+      renderer.render(scene, camera);
+      return [...new Set(kept().filter((name) => /^(field|icefall|torrent|panes)/.test(name)))].sort();
+    };
+    scene.add(new THREE.DirectionalLight(), ground);
+    ground.setChunk(0, 0, glass(0));
+    expect(await things()).toEqual(['field walls', 'field water', 'icefall', 'panes', 'torrent', 'torrent-spray', 'torrent-stones']);
+    eye.position.set(6000, 0, 0);
+    ground.setChunk(0, 0, glass(3));
+    expect(await things()).toEqual([]);
+    await root.unmount();
+  }, 60_000);
 
   it('the lair of the dragon, however often somebody comes and goes', async () => {
     const { lairStands } = await import('../../src/render/lair/Lair.ts'), scene = new THREE.Scene(), near = new THREE.Group(), landmark = new THREE.Object3D();

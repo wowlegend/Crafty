@@ -29,7 +29,7 @@ interface Found { torrent: Torrent; beds: Beds; group: THREE.Group; spray: THREE
 export function TorrentsView() {
   const group = useRef<THREE.Group>(null);
   const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), stone: surface('rock', { color: '#BDBBB2', shaded: true, rough: 0.55, tile: 1.7 }), seed: NaN, /** What stands on the chunks that have been looked at for a brook, and at which version of them all. */ seen: new WeakSet<Cover>(), land: -1, cells: new Map<string, Found | null>(), worker: null as Helper | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
-  const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
+  const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children as THREE.Mesh[]) { m.geometry.dispose(); m.dispose(); } } };
   const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; kit.cx = NaN; };
   useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
 

@@ -10,6 +10,10 @@ const { mountR3F } = await import('../gates/_r3f.jsx');
 const { BeastAvatar } = await import('../../src/render/BeastAvatar.tsx');
 const { BEAST_FORMS } = await import('../../src/game/beasts.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
+const { EVENTS, emit } = await import('../../src/game/eventBus.ts');
+const { changing } = await import('../../src/game/beastMorph.ts');
+const { deeds } = await import('../../src/game/playerDeeds.ts');
+const { me } = await import('../../src/net/players.ts');
 const { BodyMotion } = await import('../../src/motion/body.ts');
 const { BEASTS } = await import('../../src/render/beastForms.ts');
 const { characterModelUrl, loadCharacterModel } = await import('../../src/render/characterModels.js');
@@ -63,4 +67,21 @@ it('the golem a player becomes and the three giants of ore are one model, each g
   expect(colours.size).toBe(3);
   expect(Object.entries(own).map(([name, m]) => m.geometry.getAttribute('color') === before[name]), 'the golem has its own colours still').not.toContain(false);
   expect(golem.gltf.scene.getObjectByName('root').position.y).toBe(root);
+});
+
+it('whoever rises is light for a moment: at a far light from when there is land under them, by a friend\'s hand at once, in deep water too', async () => {
+  useGameStore.setState({ beastFormActive: false, activeBeastForm: null });
+  const r = await mountR3F(<BeastAvatar />), lit = async (seconds) => { await r.step(Math.ceil(seconds * 60)); return changing.light > 0; };
+  try {
+    deeds.grounded = false;
+    emit(EVENTS.risen, 'shrine', 0, 0);
+    expect(await lit(5), 'the land is still to come').toBe(true);
+    deeds.grounded = true;
+    await r.step(1);
+    deeds.grounded = false; // and they leap off
+    expect(await lit(3)).toBe(false);
+    emit(EVENTS.lifted, me().id);
+    expect(await lit(0.1)).toBe(true);
+    expect(await lit(3), 'they swim').toBe(false);
+  } finally { deeds.grounded = true; await r.unmount(); }
 });

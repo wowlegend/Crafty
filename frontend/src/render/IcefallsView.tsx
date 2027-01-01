@@ -38,7 +38,7 @@ function builtIn(ice: THREE.BufferGeometry, foot: Point, reach: number) {
 export function IcefallsView() {
   const group = useRef<THREE.Group>(null);
   const kit = useMemo(() => ({ ice: iceMaterial(), seed: NaN, known: new Set<string>(), worker: null as Helper | null, looking: false, cx: NaN, cz: NaN }), []);
-  const drop = (key: string) => { const f = here.get(key); if (f) { f.mesh.removeFromParent(); for (const g of [f.near, f.far, f.solid]) g.dispose(); here.delete(key); } kit.known.delete(key); };
+  const drop = (key: string) => { const f = here.get(key); if (f) { f.mesh.removeFromParent(); f.mesh.dispose(); for (const g of [f.near, f.far, f.solid]) g.dispose(); here.delete(key); } kit.known.delete(key); };
   const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; kit.cx = NaN; };
   const clear = () => { rest(); for (const key of [...kit.known]) drop(key); };
   useEffect(() => () => { clear(); kit.ice.dispose(); }, [kit]);

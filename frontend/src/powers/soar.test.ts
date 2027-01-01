@@ -1,7 +1,9 @@
 import { beforeEach, expect, it } from 'vitest';
 import { beastAct } from '../game/beastAct.ts';
 import { advance } from '../game/clock.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { aloft, soar } from './soar.ts';
+import { flies } from './titan.ts';
 
 let high = 0, wall = 5000, beats = 0;
 const fly = (s: number, up: boolean, { element = 'lightning', pitch = 0, ahead = 1, first = false }: { element?: 'fire' | 'lightning' | 'ice'; pitch?: number; ahead?: number; first?: boolean } = {}) => {
@@ -32,4 +34,13 @@ it('nothing with horns flies, nor one who stands, nor one whose power has its bo
   high = 0; fly(1, true); expect(aloft()).toBe(false);
   high = 5; fly(1, true); expect(aloft()).toBe(true);
   beastAct.from = wall; fly(0.1, true); expect(aloft()).toBe(false);
+});
+it('a form that runs out in the air, or dives into the sea, leaves nothing of its flight to the next', () => {
+  const flown = () => { high = 20; fly(1, true); return aloft(); }, frame = (wet: boolean) => flies(0, 0, true, wet, 1 / 60);
+  useGameStore.setState({ beastFormActive: true, activeBeastForm: 'lightning' });
+  expect(flown()).toBe(true);
+  expect([frame(true), aloft()]).toEqual([null, false]);
+  expect(flown()).toBe(true);
+  useGameStore.setState({ beastFormActive: false, activeBeastForm: null });
+  expect([frame(false), aloft()]).toEqual([null, false]);
 });

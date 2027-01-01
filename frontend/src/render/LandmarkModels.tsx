@@ -78,6 +78,7 @@ function wakes(g: THREE.BufferGeometry, [x, y, z]: Triple) {
 function createLibrary(onLoad: () => void) {
   const kinds = new Map<LandmarkKind, { parts: Parts | null }>();
   return {
+    asked: (kind: LandmarkKind) => kinds.has(kind),
     get(kind: LandmarkKind) {
       let k = kinds.get(kind);
       if (!k) {
@@ -187,7 +188,7 @@ export default function LandmarkModels() {
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
       m.guide = m.key === guide;
       const dist = Math.hypot(m.x - p.x, m.z - p.z);
-      if (dist > AT_ONCE_M && !m.guide && farWaits()) continue;
+      if (dist > AT_ONCE_M && !m.guide && !state.library.asked(m.kind) && farWaits()) continue; // what waits is the fetching: one that stands stays as one walks off
       const parts = state.library.get(m.kind);
       if (!parts) continue;
       const design = LANDMARK_DESIGNS[m.kind];

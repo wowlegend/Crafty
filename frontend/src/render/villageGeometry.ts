@@ -5,7 +5,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { SMALL } from './small.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, WATCHTOWER, standsAt, type BuildingKind } from '../world/hubLayout.ts';
-import type { Ground } from './villageGround.ts';
+import { STONE_CORNERS, type Ground } from './villageGround.ts';
 import { FLAT } from './villageLaid.ts';
 import { HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE, type Box, type PropKind } from '../world/hubDressing.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
@@ -66,6 +66,22 @@ export function villageThings(ground: Ground, top: number) {
     }
   }
   return out;
+}
+
+/** The stepping stones in the village's laid `floor`, where they lie last of all: what it answers takes up those whose ground `blocks` (the player's edits) says is dug
+ *  away, for they would hang over the hole. */
+export function steppingStones(things: readonly Thing[], floor: THREE.BufferGeometry) {
+  const at = floor.getAttribute('position') as THREE.BufferAttribute, stones = things.filter(({ kind }) => kind === 'step' || kind === 'step2'), first = at.count - stones.length * STONE_CORNERS;
+  let lie = stones.map(({ matrix: { elements: e } }, i) => { const x = Math.floor(e[12]), z = Math.floor(e[14]); return { cell: `${x}_${surfaceBlockAt(x, z).surfaceY}_${z}`, from: (first + i * STONE_CORNERS) * 3 }; });
+  return (blocks: ReadonlyMap<string, number>) => {
+    lie = lie.filter(({ cell, from }) => {
+      if (blocks.get(cell) !== 0) return true;
+      at.array.fill(0, from, from + STONE_CORNERS * 3); // all its corners in one place, it has no face
+      at.addUpdateRange(from, STONE_CORNERS * 3);
+      at.needsUpdate = true;
+      return false;
+    });
+  };
 }
 
 /** Draws of a merged geometry what is for whoever stands `off` metres from it. */

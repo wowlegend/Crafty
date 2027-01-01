@@ -343,8 +343,29 @@ describe('a cell placed since the last world step is seen by the next click and 
   }, ROW_MS);
 });
 
-// The outline frames the cell a left click takes. Over a mob the click strikes it and takes no block.
-describe('the outline steps aside while the click would strike a mob (Terrain.jsx, input/reticle.js)', () => {
+// The outline frames the cell a left click takes. Over a mob the click strikes it and takes no block; on bare rock by ore it takes the ore.
+describe('the outline steps aside while the click would strike something else (Terrain.jsx, input/reticle.js)', () => {
+  it('hidden on bare rock with ore an arm\'s length from it, whose blow lands on the ore', async () => {
+    const { loadedOre } = await import('../../src/world/caves/loadedOre.ts');
+    const c = SITES[0], top = aimAtTop(c), key = `${CX}_${CZ}`, x = c.x - CX * 16, z = c.z - CZ * 16, lines = [];
+    r.three().scene.traverse((o) => { if (o.isLineSegments) lines.push(o); });
+    setActive(true);
+    try {
+      await r.step(1, 0);
+      expect(lines[0].visible, 'SETUP: the outline does not frame the aimed cell').toBe(true);
+      loadedOre.set(key, Float32Array.from([x + 1.7, top, z + 0.5, 0, 1, 0, 11, ((top - 1) * 16 + z) * 16 + x + 1, 1]));
+      let blow;
+      await act(async () => { blow = GameMethods.castBuildRay(); });
+      expect(blow.targetCoords, 'SETUP: the blow does not land on the ore').toBe(`${c.x + 1}_${top - 1}_${c.z}`);
+      aim([c.x + 0.5, top + 2.5, c.z + 0.35], [c.x + 0.5, top, c.z + 0.5]);
+      await r.step(1, 0);
+      expect(lines[0].visible, 'it framed a block that the blow does not take').toBe(false);
+    } finally {
+      loadedOre.delete(key);
+      setActive(false);
+    }
+  }, ROW_MS);
+
   it('hidden while the crosshair reads strike, on the aimed cell the frame after it does not', async () => {
     const { setReticle } = await import('../../src/input/reticle.js');
     const lines = [];
