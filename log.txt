@@ -1,0 +1,13 @@
+ok   title (6 s played in 14 s) {} {"steps":189,"films":1}
+ok   first fight (28 s played in 29 s) {"weapon":"Gravecleaver","dug":0} {"steps":859,"swings":20,"casts":8,"dodges":6,"roars":1,"metres":173}
+ok   first errand (68 s played in 4 s) {"level":3,"coins":64,"at":"8","left":16} {"steps":252,"metres":64}
+       111s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":200,"metres":37}
+STOP works (60 s played in 10 s) {} {"steps":1826,"jumps":1,"films":1,"metres":35}
+::warning title=The robot stopped at "works" the first time (keys)::3 blocks set and 0 of them broken again | {"at":[22.3,54.5,-7.5],"health":"245/245","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":["showPupName"]}
+ok   works (26 s played in 18 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":779,"casts":1,"jumps":1,"metres":35}
+ok   watchtower (12 s played in 7 s) {"metres":116,"seconds":4.7,"health":245} {"steps":358,"metres":163}
+ok   powers (1323 s played in 34 s) {"casts":2,"lit":2,"blows":0,"grown":1,"greats":0,"burst":1,"felled":2} {"steps":3717,"casts":2,"jumps":1,"metres":156}
+       1374s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 24 min of play in 1.8 min, "works" at the second try
