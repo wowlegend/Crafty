@@ -74,9 +74,23 @@ const post = (msg: ToLand) => worker.postMessage(msg);
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 worker.addEventListener('message', (e) => breakUp(e.data));
+/** When the land last gave way to a blow, page clock: whoever digs goes on digging. */
+let dugAt = -Infinity;
+const DIGGING_MS = 6000;
+worker.addEventListener('message', (e) => { if (e.data.type === 'block_broken') dugAt = performance.now(); });
 worker.addEventListener('message', (e) => { if (e.data.type === 'tree_felled') treeFelled(e.data.payload); });
 
 // --- TARGET BLOCK OUTLINE ---
+/** The eight corners of a block, each three short strokes along its edges: it says which one, and hides none of it. */
+function cornerMarks(size = 1.01, stroke = 0.2) {
+    const at: number[] = [], h = size / 2;
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) for (const axis of [0, 1, 2]) {
+        const from = [x * h, y * h, z * h], to = [...from];
+        to[axis] -= Math.sign(from[axis]) * stroke;
+        at.push(...from, ...to);
+    }
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+}
 const TargetOutline = () => {
     const meshRef = useRef<THREE.LineSegments>(null);
     const { camera } = useThree();
@@ -86,7 +100,7 @@ const TargetOutline = () => {
     const lastCameraPos = useRef(new THREE.Vector3());
     const lastCameraRot = useRef(new THREE.Vector3());
 
-    const boxGeometry = React.useMemo(() => new THREE.BoxGeometry(1.01, 1.01, 1.01), []);
+    const marks = React.useMemo(() => cornerMarks(), []);
     const camRotVec = React.useMemo(() => new THREE.Vector3(), []);
     const direction = React.useMemo(() => new THREE.Vector3(), []);
 
@@ -95,6 +109,8 @@ const TargetOutline = () => {
             if (meshRef.current) meshRef.current.visible = false;
             return;
         }
+        // Only for whoever builds or digs: on everybody else's way it was a wire cube in a meadow.
+        if (!useGameStore.getState().building && performance.now() - dugAt > DIGGING_MS) { meshRef.current.visible = false; return; }
         // A click that strikes a mob takes no block (input/reticle.ts), so the outline does not frame the wall behind it.
         // The next frame that would take one casts at once.
         // In a fight it frames none: a box round the ground under a monster's feet is in the way of it.
@@ -155,9 +171,8 @@ const TargetOutline = () => {
     });
 
     return (
-        <lineSegments ref={meshRef} name="aimed-block" visible={false}>
-            <edgesGeometry args={[boxGeometry]} />
-            <lineBasicMaterial color="#ffffff" opacity={0.5} transparent depthTest={true} />
+        <lineSegments ref={meshRef} geometry={marks} name="aimed-block" visible={false}>
+            <lineBasicMaterial color="#ffffff" opacity={0.75} transparent />
         </lineSegments>
     );
 };

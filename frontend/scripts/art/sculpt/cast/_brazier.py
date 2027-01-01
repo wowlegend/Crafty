@@ -11,13 +11,13 @@ from fur import Fur
 from rig import ease
 from sdf import Prim, Shell, V, ball, bezier, both, cone, curve, ell, noise, plane, rot, srgb, torus, without
 
-WOOL, ROOT, RUST, RUST2 = '#FFF1DC', '#F0A878', '#E2622A', '#FF9A48'
+WOOL, ROOT, RUST, RUST2 = '#D6C3A4', '#C98A5C', '#E2622A', '#FF9A48'
 SOOT, MUZZLE, NOSE, INNER = '#8C6C76', '#C9A6A4', '#F48F88', '#F8A48C'
 HORN, HORN2, BRONZE, GILT = '#7E5F52', '#B08A6C', '#C98A4A', '#FFD07A'
 HOOF, COAL, MAW, TONGUE = '#5A4C5E', '#5E4A50', '#6A2436', '#FF9A98'
 IRIS, DEEP = '#FFB728', '#C2500E'
-DEPTH = .30
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+DEPTH = .75
+STRANDS, COAT_EVEN = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12, 'tiles': 'cccw'}, True
 MATTER = {WOOL: 'wool', ROOT: 'wool', RUST: 'fur', RUST2: 'fur', SOOT: 'down', MUZZLE: 'down', NOSE: 'skin', INNER: 'skin', HORN: 'bone', HORN2: 'bone',
           BRONZE: 'metal', GILT: 'metal', HOOF: 'chitin', COAL: 'stone', MAW: 'flesh', TONGUE: 'flesh', IRIS: 'smooth', DEEP: 'smooth',
           '#2A1420': 'smooth', '#140A12': 'smooth', '#FFFFFF': 'smooth', '*': 'down'}
@@ -249,12 +249,12 @@ def coats(S, sh):
     """Fuzz over the curls, so the fleece is soft at its edge, and long hair at the throat."""
     by = {s.name: s for s in sh}
     curl = lambda p, w: grain(p)  # noqa: E731
-    pale = lambda c: np.clip(c * 1.10 + .03, 0, 1)  # noqa: E731
-    k = {1: .80, 2: .28, 3: .70}[S.n]
-    for i, (n, count, ln) in enumerate((('fleece', 820, .52), ('scruff', 260, .50), ('pants', 220, .46), ('cap', 190, .44), ('tail', 50, .5))):
-        sh.append(Fur(n + ' fuzz', by[n], int(count * k), lambda p, w, ln=ln: S.puff * ln + 0 * p[:, 0], curl, width=.80, lift=10, droop=15, seed=i + 1, tip=pale))
+    pale = lambda c: np.clip(c * 1.16 + .02, 0, 1)  # noqa: E731
+    k = {1: 1.0, 2: .85, 3: 1.35}[S.n]
+    for i, (n, count, ln) in enumerate((('fleece', 1000, .62), ('scruff', 300, .58), ('pants', 330, .52), ('cap', 190, .50), ('tail', 50, .56))):
+        sh.append(Fur(n + ' fuzz', by[n], int(count * k), lambda p, w, ln=ln: S.puff * ln + 0 * p[:, 0], curl, width=.84, lift=22, droop=24, sunk=.006, outer=True, seed=i + 1, tip=pale, tiles=(0, 1, 2)))
     down = lambda p, w: np.stack([.25 * np.sign(p[:, 0]) * np.clip(np.abs(p[:, 0]) / .05, 0, 1), -1 + 0 * p[:, 0], .10 + 0 * p[:, 0]], 1)  # noqa: E731
-    sh.append(Fur('beard', by['bib'], {1: 90, 2: 270, 3: 700}[S.n], lambda p, w: S.puff * {1: .75, 2: .95, 3: 1.2}[S.n] + 0 * p[:, 0], down, width=.50, lift=20, droop=18, seed=9, tip=lambda c: np.clip(c * [1.1, 1.7, 1.5] + [.05, .06, .0], 0, 1)))
+    sh.append(Fur('beard', by['bib'], {1: 110, 2: 330, 3: 760}[S.n], lambda p, w: S.puff * {1: .75, 2: .95, 3: 1.2}[S.n] + 0 * p[:, 0], down, width=.50, lift=20, droop=18, sunk=.004, outer=True, seed=9, tiles=(3,), tip=lambda c: np.clip(c * [1.1, 1.7, 1.5] + [.05, .06, .0], 0, 1)))
 
 
 def bib(S, sh, r, e):

@@ -14,7 +14,7 @@ import { flights } from '../stage.ts';
 import { heightOf } from '../bodies.ts';
 import { chain, left } from '../wonders.ts';
 
-const h1 = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+export const h1 = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
 /** A crystal a metre tall and about 0.3 wide: six uneven sides and a slanted point. */
 function crystal() {
@@ -33,8 +33,8 @@ function crystal() {
   return out;
 }
 /** A torn stone about a metre through: broken off on fifteen sides, and worn a little where they meet. */
-function stone() {
-  const g = new THREE.IcosahedronGeometry(0.5, 7);
+export function stone(fine = 7) {
+  const g = new THREE.IcosahedronGeometry(0.5, fine);
   g.deleteAttribute('uv'); g.deleteAttribute('normal');
   const out = mergeVertices(g, 1e-4), pos = out.getAttribute('position'), v = new THREE.Vector3();
   const sides = Array.from({ length: 15 }, (_, i) => { const y = 1 - (i + 0.5) / 7.5, a = i * 2.4 + h1(i) * 0.9, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r, 0.36 + 0.15 * h1(i * 3.7)] as const; });

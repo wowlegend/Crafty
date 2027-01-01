@@ -5,7 +5,7 @@
 //   motes   aPos (place, born)  aVel (speed, life)  aTint (colour, size)  aHow (gravity, drag, stretch, kind)
 //   flames  aAt (foot, seed)    aLook (width, height, heat, lean)         aTint (colour of its edge, how blue its heart is)
 //   rings   aAt (middle, reach) aTint (colour, 0..1 of its life)          aHow (seed, normal x, normal z, kind)
-//   beams   a strip in the world: aUv (across -1..1, along), aTint (colour, how bright)
+//   beams   a strip in the world: aUv (across -1..1, along), aTint (colour, how bright: below 0 with no white thread down its middle)
 //   star    aAt (middle, size)  aHow (age 0..1, seed)
 //   blade   uTint, uCore        uHow (how strongly, kind: 0 fire, 1 frost, 2 storm, 3 void)
 import type * as THREE from 'three';

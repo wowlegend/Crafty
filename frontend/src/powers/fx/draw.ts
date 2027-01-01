@@ -507,12 +507,13 @@ export function makeFx(looks: Looks) {
     if (b && build.bonds.length) threads(b, build.bonds, fightLook.out, now, slipReady());
     if (b && coat.el) alightCoat(b, coat.el, 0.35 + 0.65 * fightLook.out, now, dt);
     for (const [e, l] of seeds) l.forEach((sd, i) => { const a = i * 2.4 + 0.5, k = 0.8 + 0.2 * Math.sin(now * 0.012 + i); mote(MOTE.glow, e.position.x + Math.cos(a) * 0.34, e.position.y + 0.25 + i * 0.28, e.position.z + Math.sin(a) * 0.34, 0, 0, 0, TINT[sd.el].glow, 0.34 * k, 0.05); mote(MOTE.glow, e.position.x + Math.cos(a) * 0.34, e.position.y + 0.25 + i * 0.28, e.position.z + Math.sin(a) * 0.34, 0, 0, 0, TINT[sd.el].core, 0.14 * k, 0.05); });
-    // The hand's hold: three strands from the palm round what it has.
+    // The hand's hold: strands of dark light that leave the palm as one, part, and close about what it has. Few points and an even width were bent wire.
     const holds = (from: Point, to: Point) => {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         pts.length = 0;
-        for (let k = 0; k <= 8; k++) { const u = k / 8, w = Math.sin(u * Math.PI) * 0.34, a = now * 0.006 + i * TAU / 3 + u * 5; pts.push(from.x + (to.x - from.x) * u + Math.cos(a) * w, from.y + (to.y - from.y) * u + Math.sin(a) * w, from.z + (to.z - from.z) * u + Math.sin(a) * w * 0.6); }
-        ribbon((u) => 0.025 + 0.05 * u, (u) => 0.5 + 0.6 * u, TINT.void.glow);
+        for (let k = 0; k <= 26; k++) { const u = k / 26, w = Math.sin(u * Math.PI) * (0.22 + 0.07 * i) + 0.55 * Math.max(0, u - 0.72) * 2, a = now * (0.0032 + 0.0007 * i) + i * TAU / 4 + u * (3.4 + i) + 0.35 * Math.sin(u * 9 - now * 0.006 + i); pts.push(from.x + (to.x - from.x) * u + Math.cos(a) * w, from.y + (to.y - from.y) * u + Math.sin(a) * w, from.z + (to.z - from.z) * u + Math.sin(a + 0.8) * w); }
+        ribbon((u) => 0.05 + 0.15 * Math.sin(u * Math.PI), (u) => -(0.35 + 0.9 * Math.max(0, Math.sin(u * 8 - now * 0.012 + i * 2.1)) ** 2) * Math.min(1, (1 - u) * 6), i % 2 ? TINT.void.glow : TINT.void.deep);
+        ribbon((u) => 0.05 * (1 - 0.5 * u), (u) => 0.16 * (1 - u) + 0.1, TINT.void.glow, 0.014);
       }
       if (chance(30, dt)) { const a = Math.random() * TAU, R = 0.9; mote(MOTE.spark, to.x + Math.cos(a) * R, to.y + rand(-0.7, 0.7), to.z + Math.sin(a) * R, -Math.sin(a) * 3, rand(-0.5, 1), Math.cos(a) * 3, TINT.void.glow, rand(0.05, 0.1), rand(0.3, 0.6), 0, 0.4); }
     };

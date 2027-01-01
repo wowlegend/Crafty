@@ -9,6 +9,7 @@ import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
 import { CoverNodeMaterial, coverVaryings } from './coverNodes.ts';
 import { looksBack } from './windNode.ts';
 import { PART, STUFF } from './herdShape.ts';
+import { gone } from './seeThroughNode.ts';
 
 /** Metres a beast of a metre and some goes in one stride, at a walk and at a gallop: world/herds.ts counts its strides by them. */
 export const STRIDE = { walk: 1.25, gallop: 4.3 } as const;
@@ -88,6 +89,7 @@ export function createHerdMaterial() {
     fx.assign(vec4(is(look.z, STUFF.hair).mul(0.25), 0.55, look.y.mul(mix(float(0.72), 1, low)), 0));
     return p;
   }), Fn(([base]: [Vec3]) => {
+    gone({ size: 0.9, near: 2.2, ghost: 0.2 }).discard(); // a herd that ran between the lens and the hero was a wall of dark hide in the middle of a fight
     const y = vRest.y, z = vRest.z, x = abs(vRest.x), part = vPart.x, stuff = vPart.y, breed = vPart.w;
     const lyre = is(breed, COAT.lyrehorn), oryx = is(breed, COAT.oryx), caribou = is(breed, COAT.caribou), horse = is(breed, COAT.horse);
     const body = is(part, PART.body), fore = is(part, PART.fore), hind = is(part, PART.hind), leg = fore.add(hind), neck = is(part, PART.neck);

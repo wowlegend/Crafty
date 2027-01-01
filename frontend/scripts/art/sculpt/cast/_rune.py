@@ -13,7 +13,7 @@ import matter
 import mesh
 from _beast import Beast
 from build import Character
-from fur import Fur
+from fur import LOCKS, Fur
 from rig import bake, ease, ease_in, ease_out, keys, wave
 from sdf import bezier, Prim, Shell, V, ball, both, cone, ell, noise, plane, rot, srgb
 
@@ -28,7 +28,7 @@ MATTER = {COAT: 'down', PALE: 'down', CREAM: 'down', DEEP: 'down', INNER: 'skin'
           RIM: 'smooth', GLINT: 'smooth', HOOF: 'smooth', '*': 'down'}
 FINE = {'lids': .3, 'head': .6, 'ears': .6, 'paws': .6, 'feet': .6, 'nose': .5}
 DEPTH = .22
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+STRANDS, COAT_EVEN = LOCKS, True
 
 
 # --- Two materials of these lines' own. Old bronze goes green; what these are made of is kept polished, and is bright on grass.
@@ -259,6 +259,7 @@ def face(C, H, m, eye):
     # A cream face, a blaze of the coat running down to the nose, brows of light over the eyes.
     head.paint(ell(m(0, -.50, .66), H * V(1.06, .56, .92)), CREAM, H * .16)
     head.paint(cone(m(0, .55, .90), m(0, -.02, 1.22), H * .30, H * .06), COAT, H * .12)
+    head.paint(ell(m(0, 1.0, -.30), H * V(.46, .55, 1.0)), DEEP, H * .34, .7)
     head.paint(ell(m(.50, .50, .72), H * V(.19, .10, .30), rot(0, 0, -14)), CREAM, H * .09, .9, sym=True)
     head.paint(ell(m(.86, -.36, .52), H * V(.26, .17, .26)), INNER, H * .22, .50, sym=True)          # a blush
     head.paint(ball(C + H * V(*EYE_AT), H * (eye + .035)), DEEP, H * .05, .7, sym=True)
@@ -343,7 +344,10 @@ def hare(stage):
     c = V(L.chest)
     s.paint(ell(c + V(0, .01, .145 * q), V(.100, .150, .110) * (1 if young else 1.05)), CREAM, .05)
     s.paint(ell(V(0, hy[1] - .150, .0), V(.105, .075, .26)), CREAM, .06)
-    s.paint(ell(hy + V(0, .19, .05), V(.075, .11, .34)), DEEP, .11, .60)
+    s.paint(ell(hy + V(0, .19, .05), V(.085, .12, .34)), DEEP, .09, .85)
+    # Dappled along the back, as a fawn is.
+    for i, (x, z) in enumerate(((.030, .10), (.058, .045), (.028, -.005), (.072, -.035), (.040, -.075), (.082, -.105), (.030, -.140), (.060, -.175))):
+        s.paint(Prim(lambda p, x=x, z=z + hy[2] + .06: np.maximum(np.hypot(p[:, 0] - x, p[:, 2] - z) - .0115, hy[1] - .01 - p[:, 1]), hy, .6), PALE, .006, .9, sym=True)
     f_.paint(cone(A('fore_L') * .35 + A('hand_L') * .65, A('hand_L'), .062, .062), CREAM, .05, sym=True)
 
     paws = Shell('paws', .0056, 700, soft=.012, edge=.004, ao=.8)
@@ -395,7 +399,7 @@ def hare(stage):
     def bib(p, W):
         x, y, z = p.T
         front = np.clip((z - c0[2] - .02) / .05, 0, 1) * np.clip((.115 - np.abs(x)) / .03, 0, 1) * np.clip((y - c0[1] + .10) / .05, 0, 1)
-        coat = .046 * (W['hips'] + W['chest'] + W['spine'] + W['thigh_L'] + W['thigh_R'] + W['neck']) * np.clip((y - hy[1] + .13) / .06, 0, 1)
+        coat = (.084 if young else .096) * (W['hips'] + W['chest'] + W['spine'] + W['thigh_L'] + W['thigh_R'] + W['neck']) * np.clip((y - hy[1] + .13) / .06, 0, 1)
         if not young:                                                  # bare about the rune, closer along the back, where low light would catch it
             coat = coat * (1 - .35 * np.clip((y - .62) / .05, 0, 1)) * (W['thigh_L'] + W['thigh_R'] + W['hips'] + W['chest'] + W['spine'] + W['neck'])
             coat = np.where((np.hypot(y - .585, z + .185) < .105) & (np.abs(x) > .05), 0, coat)
@@ -404,10 +408,11 @@ def hare(stage):
     def cheek(p, W):
         x, y, z = np.abs(p[:, 0] - C[0]) / H, (p[:, 1] - C[1]) / H, (p[:, 2] - C[2]) / H
         k = np.clip((.25 - z) / .3, 0, 1) * np.clip((x - .45) / .3, 0, 1) * np.clip((.20 - y) / .3, 0, 1)
-        return H * .40 * k
+        crown = np.clip((.10 - z) / .4, 0, 1)
+        return H * np.maximum(.56 * k, .30 * crown)
     pale = lambda c: np.clip(c * 1.10 + .03, 0, 1)  # noqa: E731
-    coat = [Fur('coat', s, L.tuft, bib, lay, width=.46, lift=26, droop=20, seed=1, tip=lambda c: np.clip(c * 1.05, 0, 1)),
-            Fur('cheeks', head, 170, cheek, lambda p, w: np.stack([np.sign(p[:, 0]) * .7, np.where(p[:, 1] > C[1] + .5 * H, .8, -.45), -.7 + 0 * p[:, 0]], 1), width=.40, lift=26, droop=18, seed=2, tip=pale),
+    coat = [Fur('coat', s, L.tuft, bib, lay, width=.40, lift=20, droop=20, sunk=.003, outer=True, seed=1, tip=pale),
+            Fur('cheeks', head, 230, cheek, lambda p, w: np.stack([np.sign(p[:, 0]) * .7, np.where(p[:, 1] > C[1] + .5 * H, .8, -.45), -.7 + 0 * p[:, 0]], 1), width=.42, lift=24, droop=20, sunk=.003, outer=True, seed=2, tip=pale),
             Fur('cotton', tail, 170, lambda p, w: .046 + 0 * p[:, 0], lambda p, w: np.tile([0, -.8, -.5], (len(p), 1)), width=.55, lift=20, droop=24, seed=3, tip=pale)]
     sh = [head, nose, ball_, lids, ear, s, *(legs.values() if young else ()), paws, feet, tail, gem, light, *coat]
     ex = {'walkMps': L.walk[0], 'runMps': L.run[0]}
@@ -534,7 +539,7 @@ def antelope():
         x, y, z = p.T
         bib = np.clip((z - .33 - .55 * np.clip(y - 1.20, 0, 1)) / .06, 0, 1) * np.clip((y - .82) / .08, 0, 1) * np.clip((1.50 - y) / .10, 0, 1)
         nape = np.clip((y - 1.20) / .08, 0, 1) * np.clip((1.62 - y) / .10, 0, 1) * (W['neck'] + W['chest'])
-        trunk = .054 * (W['hips'] + W['spine'] + W['chest'] + W['thigh_L'] + W['thigh_R'] + W['arm_L'] + W['arm_R']) * np.clip((y - .86) / .08, 0, 1) * (1 - .4 * np.clip((y - 1.2) / .06, 0, 1))
+        trunk = .118 * (W['hips'] + W['spine'] + W['chest'] + W['thigh_L'] + W['thigh_R'] + W['arm_L'] + W['arm_R']) * np.clip((y - .86) / .08, 0, 1) * (1 - .4 * np.clip((y - 1.2) / .06, 0, 1))
         d = np.min([np.linalg.norm(np.stack([y, z], 1) - q[1:], axis=1) for q in (*stars, *((stars[i] + stars[j]) / 2 for i, j in lines))], 0)
         trunk = np.where((d < .036) & (np.abs(x) > .05), 0, trunk)
         return sheared(np.maximum(np.maximum(.200 * bib, .085 * nape), trunk))
@@ -543,9 +548,9 @@ def antelope():
         x, y, z = np.abs(p[:, 0]) / H, (p[:, 1] - C[1]) / H, (p[:, 2] - C[2]) / H
         return H * .62 * np.clip((.10 - z) / .3, 0, 1) * np.clip((x - .40) / .3, 0, 1) * np.clip((.30 - y) / .3, 0, 1)
     pale = lambda c: np.clip(c * 1.08 + .02, 0, 1)  # noqa: E731
-    fur = [Fur('coat', s, 2300, coat, lay, width=.42, lift=24, droop=20, seed=1, tip=pale),
-           Fur('cheeks', head, 150, cheek, lambda p, w: np.stack([np.sign(p[:, 0]) * .6, -.6 + 0 * p[:, 1], -.8 + 0 * p[:, 0]], 1), width=.42, lift=24, droop=18, seed=2, tip=pale),
-           Fur('plume', tail, 240, lambda p, w: .120 + 0 * p[:, 0], lambda p, w: np.tile([0, -.75, -.6], (len(p), 1)), width=.50, lift=15, droop=20, seed=3, tip=pale)]
+    fur = [Fur('coat', s, 2300, coat, lay, width=.36, lift=17, droop=18, sunk=.003, outer=True, seed=1, tip=pale),
+           Fur('cheeks', head, 150, cheek, lambda p, w: np.stack([np.sign(p[:, 0]) * .6, -.6 + 0 * p[:, 1], -.8 + 0 * p[:, 0]], 1), width=.54, lift=26, droop=18, sunk=.003, outer=True, seed=2, tip=pale),
+           Fur('plume', tail, 240, lambda p, w: .120 + 0 * p[:, 0], lambda p, w: np.tile([0, -.75, -.6], (len(p), 1)), width=.60, lift=18, droop=20, sunk=.003, outer=True, seed=3, tip=pale)]
     sh = [head, nose, ball_, lids, ear, s, tail, gem, light, *fur]
     ex = {'walkMps': 1.4, 'runMps': 4.5}
     return Character('creature-astralope', r, sh, scale=scale, lift=-.6, size=1.15, extras=ex)

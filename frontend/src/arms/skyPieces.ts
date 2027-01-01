@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { Discard, Fn, If, abs, clamp, cos, float, length, mix, normalView, normalize, positionGeometry, positionView, pow, sin, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
-import { fbm, lavaLook, own, rockLook, rockShape, trailLook, trailShape } from '../render/molten.ts';
+import { lavaLook, own, rockLook, rockShape, trailLook, trailShape } from '../render/molten.ts';
+import { fbm } from '../render/grain.ts';
 import { PREMULTIPLIED } from '../render/hazardMarkMaterial.ts';
 import { makeFire } from '../render/puffFire.tsx';
 import { makeLightRequest } from '../render/lightPool.tsx';

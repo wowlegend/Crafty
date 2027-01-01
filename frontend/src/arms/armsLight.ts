@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { Fn, abs, exp, float, materialColor, materialOpacity, normalView, normalize, positionGeometry, positionView, positionWorld, pow, smoothstep, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { clock, cracks, fbm } from '../render/molten.ts';
+import { clock } from '../render/molten.ts';
+import { cracks, fbm } from '../render/grain.ts';
 import type { Triple } from '../types/place.ts';
 
 const TAU = Math.PI * 2;

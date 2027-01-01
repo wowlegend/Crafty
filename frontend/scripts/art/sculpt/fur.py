@@ -90,13 +90,31 @@ def twist(w, size, rng, turns=26):
     return np.ones((size, w)), L, 0.45 * np.cos(a)
 
 
+def curl(w, size, rng):
+    """(alpha, light, slope across) of a curl of wool: fine hair wound round and round into a round tuft, its edge loose."""
+    y, x = np.meshgrid((np.arange(size) + 0.5) / size, (np.arange(w) + 0.5) / w, indexing='ij')
+    X, Y = (x - 0.5 - rng.uniform(-0.03, 0.03)) / 0.47, (y - 0.54) / 0.45
+    r, a = np.hypot(X, Y), np.arctan2(Y, X) * rng.choice((-1, 1)) + rng.uniform(0, 6)
+    wool = gaussian_filter(rng.normal(0, 1, (size, w)), (9, 3))
+    wool /= wool.std()
+    wound = r * 2.5 - a / (2 * np.pi) + 0.035 * wool              # how many times round, out from the middle
+    hair = gaussian_filter(rng.normal(0, 1, 4096), 1.1)
+    hair = (hair / hair.std())[(np.mod(wound, 7) / 7 * 4095).astype(int)]
+    groove = np.cos(2 * np.pi * wound)
+    edge = 1 - 0.10 * np.sin(5 * a + 2) * np.sin(3 * a) - 0.07 * np.abs(wool)
+    A = np.clip((edge - r) / 0.05, 0, 1)
+    A = np.maximum(A, np.clip((0.30 - np.abs(x - 0.5)) / 0.04, 0, 1) * (y > 0.04) * (y < 0.5))
+    L = (0.78 + 0.30 * groove + 0.06 * hair) * (1.04 - 0.16 * np.clip(r, 0, 1) ** 3)
+    return A, L, np.clip(0.55 * np.sin(2 * np.pi * wound) * X / np.maximum(r, 0.08) + 0.35 * X, -1, 1)
+
+
 def sheet(size, tiles='ffff', seed=3, **looks):
-    """(alpha, light, slope across) of the strand picture, VARIANTS side by side: f a tuft of fur (strands), l a lock of hair, w a lock of fur, drawn to a point or two, t a loc."""
+    """(alpha, light, slope across) of the strand picture, VARIANTS side by side: f a tuft of fur (strands), l a lock of hair, w a lock of fur, drawn to a point or two, t a loc, c a curl of wool."""
     a, light = strands(size, seed, **looks)
     slope, w, rng = np.zeros_like(a), size // VARIANTS, np.random.default_rng(seed + 90)
     for k, kind in enumerate(tiles):
         if kind != 'f':
-            a[:, k * w:(k + 1) * w], light[:, k * w:(k + 1) * w], slope[:, k * w:(k + 1) * w] = {'l': lock, 'w': partial(lock, tips=2, apart=0.13, from_=0.12), 't': twist}[kind](w, size, rng)
+            a[:, k * w:(k + 1) * w], light[:, k * w:(k + 1) * w], slope[:, k * w:(k + 1) * w] = {'l': lock, 'w': partial(lock, tips=2, apart=0.13, from_=0.12), 't': twist, 'c': curl}[kind](w, size, rng)
     return a, light, slope
 
 

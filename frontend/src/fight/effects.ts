@@ -525,7 +525,11 @@ export class Effects {
       const grow = s.cell === RING ? 0.25 + 0.75 * (1 - (1 - t) ** 3) : Math.min(1, 0.45 + t * 3.2), fade = (1 - t) ** (s.cell === LENS ? 1.1 : 1.7);
       // One that goes off in front of the eye is no bigger to it than one across the room.
       const near = Math.min(1, Math.max(0.16, this.eye.distanceTo(_v.set(s.x, s.y, s.z)) / 2.6)) * (s.cell === STAR ? 0.8 : 1);
-      if (s.face) { _a.copy(_r).multiplyScalar(s.size * grow * near); _b.copy(_u).multiplyScalar(s.size * grow * near); } else {
+      if (s.face) {
+        // Each is turned its own way, so that no two blows light the same picture.
+        const turn = (s.x * 7.1 + s.z * 5.3 + s.size * 3.7) % 6.283, c = Math.cos(turn) * s.size * grow * near, n = Math.sin(turn) * s.size * grow * near;
+        _a.copy(_r).multiplyScalar(c).addScaledVector(_u, n); _b.copy(_u).multiplyScalar(c).addScaledVector(_r, -n);
+      } else {
         // Along the cut, its width across the eye's line; it draws itself out the way the blade went.
         _a.copy(s.a).normalize();
         _b.crossVectors(_a, _v.set(s.x, s.y, s.z).sub(this.eye)).normalize().multiplyScalar(s.size * s.wide * (1 - t * 0.6) * 2.6 * (0.3 + 0.7 * near));

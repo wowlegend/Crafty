@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { Discard, Fn, If, clamp, float, length, max, mix, positionGeometry, positionWorld, pow, smoothstep, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { clock, cracks, fbm } from '../../render/molten.ts';
+import { clock } from '../../render/molten.ts';
+import { cracks, fbm } from '../../render/grain.ts';
 import { PREMULTIPLIED } from '../../render/hazardMarkMaterial.ts';
 
 const DEEP = vec3(0.02, 0.19, 0.2), LIT = vec3(0.12, 0.72, 0.62), FOAM = vec3(0.86, 1.02, 0.98);

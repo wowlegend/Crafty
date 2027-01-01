@@ -9,7 +9,7 @@ import type { Looks } from './looks.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const {
-  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, select, cross, dot,
+  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, step, select, cross, dot,
   positionGeometry, positionLocal, positionView, modelViewMatrix, cameraProjectionMatrix, cameraPosition, cameraViewMatrix, texture, If,
 } = TSL as Any;
 
@@ -128,9 +128,10 @@ export const looks: Looks = {
       const p = uv().sub(0.5).mul(2), d = length(p), a = atan(p.y, p.x), u = vTint.w, left = float(1).sub(u).max(0);
       const kind = vHow.w, seed = vHow.x.mul(40);
       const out = float(1).sub(pow(left, 3)).mul(0.96);
-      const jag = noise(vec2(a.mul(3.2).add(seed), u.mul(3))).sub(0.5);
-      const at1 = select(is(kind, 3), float(1).sub(out).mul(0.96), out).add(jag.mul(0.06));
-      const front = smoothstep(0.07, 0, abs(d.sub(at1))).mul(smoothstep(1, 0.93, d));
+      // A front that is torn, thick here and gone there: an even band was a hoop of neon.
+      const round = vec2(cos(a), sin(a)).toVar(), jag = noise(round.mul(2.6).add(seed).add(u.mul(1.5))).sub(0.5).toVar(), shred = noise(round.mul(9).add(seed).sub(u.mul(4))).toVar();
+      const at1 = select(is(kind, 3), float(1).sub(out).mul(0.96), out).add(jag.mul(0.13)).add(shred.sub(0.5).mul(0.05)).toVar();
+      const front = smoothstep(shred.mul(0.085).add(0.012), 0, abs(d.sub(at1))).mul(smoothstep(1, 0.9, d)).mul(smoothstep(0.22, 0.62, shred.add(jag.mul(0.5)).add(left.mul(0.25)))).toVar();
       const trail = smoothstep(0.55, 0, at1.sub(d)).mul(select(d.lessThan(at1), float(1), float(0)));
       const rays = pow(noise(vec2(a.mul(9).add(seed), d.mul(2).sub(u.mul(2)))), 2);
       const scar = pow(float(1).sub(abs(noise(vec2(a.mul(2.6).add(seed), d.mul(5))).sub(0.5).mul(2))), 9);
@@ -151,10 +152,10 @@ export const looks: Looks = {
     const uTime = uniform(0);
     const vUv = varying(attribute('aUv', 'vec2'), 'vBeam') as Any, vTint = varying(attribute('aTint', 'vec4'), 'vTint') as Any;
     const colour = Fn(() => {
-      const x = abs(vUv.x), core = smoothstep(0.2, 0.04, x), glow = pow(float(1).sub(x).max(0), 2.6);
+      const x = abs(vUv.x), lit = abs(vTint.w), core = smoothstep(0.2, 0.04, x).mul(step(0, vTint.w)), glow = pow(float(1).sub(x).max(0), 2.6);
       const run = noise(vec2(vUv.y.mul(3).sub(uTime.mul(5)), vUv.x.mul(2))).mul(0.5).add(0.75);
-      const c = mix(vTint.xyz, vec3(1), core.mul(0.85)).mul(core.mul(2).add(glow.mul(1.05).mul(run))).mul(vTint.w);
-      return vec4(c, core.mul(vTint.w).mul(0.5).min(0.6));
+      const c = mix(vTint.xyz, vec3(1), core.mul(0.85)).mul(core.mul(2).add(glow.mul(1.05).mul(run))).mul(lit);
+      return vec4(c, core.mul(lit).mul(0.5).min(0.6));
     })();
     return made('beams', uTime as Any, cameraProjectionMatrix.mul(view(positionGeometry)), colour);
   },

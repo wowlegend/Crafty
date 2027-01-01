@@ -5,7 +5,7 @@ from _village import LOOK, Folk, Locks, matter
 from hair import COMBED
 from _wear import Cloak, cape, stitches
 
-SKIN, BLUSH, LIP, SHADE = '#E3B491', '#DB7D66', '#C27466', '#C58862'
+SKIN, BLUSH, LIP, SHADE = '#E3B491', '#DB7D66', '#C27466', '#D39A78'
 HAIR, HAIR2, HAIR3, BROW = '#8A3E1E', '#BC5E2C', '#E08A48', '#8A4A28'
 SHIRT, BREECH, BLANKET, STRIPE, ROPE, RIBBON = '#D9D0B4', '#6B5A44', '#B8402E', '#E8C878', '#B79A66', '#3F8C8A'
 PLAIT = '#9A4822'
@@ -14,11 +14,16 @@ globals().update(LOOK)
 PUPPET = 'expression/units/caucasian/'
 
 
+# A child's face is short and round: big eyes low in it, a button of a nose, hardly a chin, and all of it on a thin neck. A grown-up's, made small, was a small grown-up.
+FACE = {'head/head-age-decr': 1.0, 'head/head-round': 0.7, 'head/head-scale-vert-decr': 0.35, 'forehead/forehead-scale-vert-decr': 0.5, 'neck/neck-scale-horiz-decr': 1.0, 'neck/neck-scale-depth-decr': 1.0,
+        'neck/neck-double-decr': 1.0, 'chin/chin-width-decr': 0.7, 'chin/chin-prominent-incr': 0.3, 'nose/nose-point-up': 0.7, 'nose/nose-scale-vert-decr': 0.8, 'nose/nose-scale-horiz-decr': 0.7, 'nose/nose-volume-decr': 0.5,
+        'mouth/mouth-laugh-lines-in': 1.0, 'mouth/mouth-scale-horiz-decr': 0.15, 'eyes/*-eye-scale-incr': 1.8, 'eyes/*-eye-height2-incr': 1.15, 'eyes/*-eye-height1-incr': 0.4, 'eyes/*-eye-bag-decr': 1.0, 'eyes/*-eye-trans-down': 0.25, 'eyes/*-eye-trans-out': 0.4,
+        'cheek/*-cheek-volume-incr': 0.7, PUPPET + 'mouth-corner-puller': 0.95, PUPPET + 'eyebrows-left-up': 0.6, PUPPET + 'eyebrows-right-up': 0.45, 'torso/measure-shoulder-dist-decr': 0.7}
+
+
 def person(play=False):
     return Folk('hero-tansy' if play else 'hub-kid', {'gender': 0.25, 'age': 0.150, 'muscle': 0.45, 'weight': 0.40, 'proportions': 0.5, 'race': {'caucasian': 1.0, 'asian': 0.0, 'african': 0.0}},
-             {'head/head-age-decr': 0.7, 'head/head-round': 0.4, 'nose/nose-point-up': 0.6, 'nose/nose-scale-vert-decr': 0.4, 'nose/nose-scale-horiz-decr': 0.3, 'mouth/mouth-laugh-lines-out': 0.6,
-             'mouth/mouth-scale-horiz-decr': 0.35, 'eyes/*-eye-scale-incr': 0.75 if play else 1.5, 'eyes/*-eye-height2-incr': 0.75 if play else 1.1, 'eyes/*-eye-bag-decr': 0.8, 'cheek/*-cheek-volume-incr': 0.8,
-             PUPPET + 'mouth-corner-puller': 0.46, PUPPET + 'eyebrows-left-up': 0.5, PUPPET + 'eyebrows-right-up': 0.35}, 1.24, head=1.12, hands=1.06, **({'arms': 12} if play else {}))
+             FACE, 1.24, head=1.17 if play else 1.20, hands=1.06, **({'arms': 12} if play else {}))
 
 
 def make(play=False):
@@ -75,9 +80,11 @@ def make(play=False):
         side = np.sign(root[:, 0] + 0.012)
         down = np.stack([side * (0.10 + 0.95 * high), -0.05 * high - 1.15 * (1 - high), -0.40 * (1 - 0.5 * t) - 0.35 * high], 1)
         return down * (1 - brow)[:, None] + np.stack([side, -0.30 + 0 * t, -0.45 + 0 * t], 1) * brow[:, None]
-    Grown = (lambda *a, width, **how: Locks(*a, width=width * 0.85, **(COMBED | how))) if play else Hair  # a hero is seen from a metre: every lock, and each as fine as it grew
-    f.add(Grown('hair', m, scalp, 460, lambda p: 0.085 + 0.060 * smooth(mid[1] + 0.02, mid[1] + 0.10, p[:, 1]), flow, (HAIR, HAIR2, HAIR3), width=0.018, steps=9, lift=0.06, stiff=0.85, weight=0.25, off=0.0045, layers=3, wave=0.0025))
+    Grown = lambda *a, width, **how: Locks(*a, width=width * 0.85, **(COMBED | how))
+    f.add(Grown('hair', m, scalp, 460 if play else 300, lambda p: 0.085 + 0.060 * smooth(mid[1] + 0.02, mid[1] + 0.10, p[:, 1]), flow, (HAIR, HAIR2, HAIR3), width=0.018, steps=9, lift=0.06, stiff=0.85, weight=0.25, off=0.0045, layers=3, wave=0.0025))
     front = lambda p: ((scalp(p) > 0) & (p[:, 2] > m.ahead + 0.020) & (np.abs(p[:, 0]) < 0.052)).astype(float)  # noqa: E731
+    bangs = lambda p: ((scalp(p) > 0) & (p[:, 2] > m.ahead + 0.004) & (np.abs(p[:, 0]) < 0.066)).astype(float)  # noqa: E731
+    f.add(Grown('bangs', m, bangs, 74 if play else 62, lambda p: 0.062 - 0.012 * smooth(0.02, -0.03, p[:, 0]), lambda p, t, root: np.stack([root[:, 0] * 5 + 0.30, -0.25 - 1.1 * t, 0.85 - 1.0 * t], 1), (HAIR, HAIR2, HAIR3), width=0.015, steps=7, lift=0.35, stiff=0.7, weight=0.3, off=0.010, layers=2, seed=5, wave=0.003))
     f.add(Grown('fringe', m, front, 30, lambda p: 0.040 + 0.008 * smooth(-0.03, 0.03, p[:, 0]), lambda p, t, root: np.stack([root[:, 0] * 6 + 1.05, 0.10 - 1.2 * t, 0.7 - 0.6 * t], 1), (HAIR, HAIR2, HAIR3), width=0.015, steps=6, lift=0.5, stiff=0.65, weight=0.15, off=0.009, layers=2, seed=3, wave=0.003))
     plait = Worn(m, 'plait', 0.0034, 1200, edge=0.0015, ao=0.6)
     a = V(0.082, mid[1] - 0.030, m.ahead - 0.055)
@@ -92,7 +99,7 @@ def make(play=False):
     plait.add(ell(q + V(0.002, -0.024, 0.002), (0.011, 0.020, 0.011)), PLAIT, 'head', 0.003)
     f.add(plait)
     loose = lambda p: ((p[:, 0] < -0.045) & (scalp(p) > 0) & (p[:, 1] < mid[1] + 0.01)).astype(float)  # noqa: E731
-    f.add(Grown('loose', m, loose, 60, 0.150, lambda p, t, root: np.stack([-0.10 + 0.1 * t, -1.0 + 0 * t, -0.05 + 0.3 * t], 1), (HAIR, HAIR2, HAIR3), width=0.016, steps=7, lift=0.15, stiff=0.8, weight=0.5, off=0.008, layers=2, seed=8, wave=0.005))
+    f.add(Grown('loose', m, loose, 60 if play else 36, 0.150, lambda p, t, root: np.stack([-0.10 + 0.1 * t, -1.0 + 0 * t, -0.05 + 0.3 * t], 1), (HAIR, HAIR2, HAIR3), width=0.016, steps=7, lift=0.15, stiff=0.8, weight=0.5, off=0.008, layers=2, seed=8, wave=0.005))
     if play:
         return f.lived_in()
     # --- The sword.
