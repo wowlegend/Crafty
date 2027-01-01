@@ -1,0 +1,25 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-far-things-keep-their-colour-through-lit-air.md b/docs/superpowers/decisions.d/2027-01-01-far-things-keep-their-colour-through-lit-air.md
+new file mode 100644
+index 0000000000..f65cfd18c6
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-far-things-keep-their-colour-through-lit-air.md
+@@ -0,0 +1,6 @@
++# Far things keep their colour through lit air
++
++The sun on the air (`render/airLight.ts`) is walked through for 64 metres and lay over whatever stood behind them: under trees, at
++five in the afternoon, it drew a veil as bright as the sun over the frozen wave across the bay, and green ice was a wall of
++plaster. What is far has the land's own haze already, so past those metres the veil thins to a sixth within 130 metres, where it
++was two fifths at 260. Shafts between trees are as they were.
+diff --git a/frontend/src/render/airLight.ts b/frontend/src/render/airLight.ts
+index 3ce1097bc2..3b0750e4cf 100644
+--- a/frontend/src/render/airLight.ts
++++ b/frontend/src/render/airLight.ts
+@@ -24,7 +24,7 @@ const TOWARD = 1.6, NARROW = 5;
+  *  it pales a little and never burns out. */
+ const DARKEST = 0.72, COVERS = 0.5, DENSE = 1.5;
+ /** Past its reach a view has the land's own haze (countryAir.ts), so there it thins to this share, by so many metres. */
+-const FAR_SHARE = 0.4, FAR_M = 260;
++const FAR_SHARE = 0.16, FAR_M = 130;
+ /** A wood's roof has holes that no shadow map is fine enough for. They lie in the plane of its leaves, one at most in each square of `HOLES` metres, and each lets a round shaft through:
+  *  how wide the narrowest and the widest, how many of the squares have one, how many squares a look goes through, how bright a metre of a shaft is, and how much brighter it makes
+  *  what it falls on. */

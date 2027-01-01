@@ -1,0 +1,260 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-a-phone-throws-simple-shadows.md b/docs/superpowers/decisions.d/2027-01-01-a-phone-throws-simple-shadows.md
+new file mode 100644
+index 0000000000..ca87dd4fab
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-a-phone-throws-simple-shadows.md
+@@ -0,0 +1,7 @@
++# A phone throws simple shadows
++
++By the village's fire 284,000 of a phone's million triangles were there only for shadows: the village's models whole, every bevel
++and rope, into a map with a point for every eight centimetres; and the frozen wave, whose shadow lies out at sea from night till
++noon. Now the village throws its shadow with one shape, all of whose corners within twelve centimetres of one another are one
++(`render/castShape.ts`, made in the worker that lays the village), and the wave is left out of the map, on
++laptops too, when no point of its shadow falls where the map reaches (`render/waveShade.ts`). The shadows look the same.
+diff --git a/frontend/src/render/HubModels.tsx b/frontend/src/render/HubModels.tsx
+index 92bf13d13d..ff9a36ac64 100644
+--- a/frontend/src/render/HubModels.tsx
++++ b/frontend/src/render/HubModels.tsx
+@@ -97,7 +97,7 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
+ type Village = Awaited<ReturnType<ReturnType<typeof readyVillage>>> & { things: Thing[]; smoke: Mouth[]; lights: StreetLamp[] };
+ /** How a village light burns this frame, 0 to 1: placeNodeMaterial.ts burnsAt, for one light. */
+ const burning = ({ p }: StreetLamp) => (Math.hypot(p.x - HUB_FIRE.x, p.z - HUB_FIRE.z) < villageLamps.front ? villageLamps.to : 1 - villageLamps.to);
+-const villageParts = (v: Village) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
++const villageParts = (v: Village) => [v.about, v.floor, v.far, ...(v.casts ? [v.casts] : []), ...v.houses.map(({ geometry }) => geometry)];
+ 
+ /** `index`: the ground as monsters read it (world/groundIndex.ts). */
+ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) {
+@@ -172,8 +172,9 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
+   return (
+     <group name={`village-${HUB_BUILDINGS.length}`}>
+       <group ref={near}>
+-        {village.houses.map(({ kind, geometry }) => <mesh key={kind} name={`village-${kind}`} geometry={geometry} material={stands} userData={wear} castShadow receiveShadow />)}
+-        <mesh name="village-about" geometry={village.about} material={stands} userData={wear} castShadow receiveShadow />
++        {village.houses.map(({ kind, geometry }) => <mesh key={kind} name={`village-${kind}`} geometry={geometry} material={stands} userData={wear} castShadow={!village.casts} receiveShadow />)}
++        <mesh name="village-about" geometry={village.about} material={stands} userData={wear} castShadow={!village.casts} receiveShadow />
++        {village.casts && <mesh name="village-casts" geometry={village.casts} material={stands} userData={wear} castShadow {...{ castsOnly: true }} />}
+         <mesh name="village-floor" geometry={village.floor} material={paint} userData={trodden} receiveShadow />
+         {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={trodden} receiveShadow />}
+         <Fire smoke={village.smoke} />
+diff --git a/frontend/src/render/StandingWave.tsx b/frontend/src/render/StandingWave.tsx
+index 68c1fb2c71..48486da112 100644
+--- a/frontend/src/render/StandingWave.tsx
++++ b/frontend/src/render/StandingWave.tsx
+@@ -14,13 +14,17 @@ import { underWave, WAVE_REACH, type Wave } from '../world/standingWave.ts';
+ import type { AskedWave, FoundWave } from '../world/standingWave.job.ts';
+ import { waveStands } from '../world/standingWaveHere.ts';
+ import { inStone, modelCollider } from '../world/structureColliders.ts';
++import { skyFrameRef } from './mood.ts';
+ import type { Tier } from './tierGovernor.ts';
+ import { waveIce } from './waveLook.ts';
++import { pointsOver, shadesHere } from './waveShade.ts';
+ 
+ /** Metres from its edge within which it is drawn whole, throws a shadow, and is solid. */
+ const WHOLE = { low: 110, med: 190, high: 280 } as const, CASTS = 130, SOLID = 50;
++/** How far from the player the sun's map has anything (render/quality.ts, sunCascades.ts), metres. */
++const SHADED = { low: 57, med: 80, high: 96 } as const;
+ /** `old`: the world is from before there was one, and these are the blocks it was last looked through for. */
+-interface Stands { wave: Wave; old: boolean; seen: unknown; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
++interface Stands { wave: Wave; old: boolean; seen: unknown; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry; /** Points all over it, in the world. */ over: number[] }
+ let here: Stands | null = null;
+ 
+ /** Whether players built where it would stand before there was any: what they built stays as it is, and the wave away. Asked again when a friend's world has told what stands in it; since there is a wave nothing can be set down there (world/placeAtHit.ts). */
+@@ -56,7 +60,7 @@ export function StandingWave({ tier }: { tier: Tier }) {
+         const near = new THREE.BufferGeometry(), far = new THREE.BufferGeometry(), solid = new THREE.BufferGeometry();
+         for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); if (name === 'position') solid.setAttribute(name, a); }
+         for (const [g, index] of [[near, shape.index], [far, shape.far], [solid, shape.solid]] as const) { g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 30, 0), WAVE_REACH); }
+-        const stands: Stands = { wave, old, seen: null, turn: Math.atan2(wave.fx, wave.fz), near, far, solid };
++        const turn = Math.atan2(wave.fx, wave.fz), stands: Stands = { wave, old, seen: null, turn, near, far, solid, over: pointsOver(shape.position, wave, turn) };
+         if (builtIn(stands)) { for (const g of [near, far, solid]) g.dispose(); return; }
+         here = stands; waveStands(wave);
+       };
+@@ -68,7 +72,7 @@ export function StandingWave({ tier }: { tier: Tier }) {
+     const d = Math.hypot(camera.position.x - here.wave.x, camera.position.z - here.wave.z) - WAVE_REACH;
+     m.position.set(here.wave.x, SEA_LEVEL, here.wave.z); m.rotation.y = here.turn;
+     m.geometry = d < WHOLE[tier] ? here.near : here.far;
+-    m.castShadow = d < CASTS;
++    m.castShadow = d < CASTS && shadesHere(here.over, camera.position, skyFrameRef.current.keyDir, SHADED[tier]);
+     const e = camera.matrixWorld.elements, dx = here.wave.x - camera.position.x, dz = here.wave.z - camera.position.z;
+     kit.sings(realDelta(delta), Math.max(0, d + WAVE_REACH / 2), (dx * e[0]! + dz * e[2]!) / Math.max(20, Math.hypot(dx, dz)));
+   });
+diff --git a/frontend/src/render/castShape.test.ts b/frontend/src/render/castShape.test.ts
+new file mode 100644
+index 0000000000..8f5372d979
+--- /dev/null
++++ b/frontend/src/render/castShape.test.ts
+@@ -0,0 +1,32 @@
++import { describe, expect, it } from 'vitest';
++import * as THREE from 'three';
++import { castShape } from './castShape.ts';
++
++/** A post as the models have them: round, many-sided, with rings up it. */
++function post(x: number, sides = 40, rings = 20) {
++  const g = new THREE.CylinderGeometry(0.3, 0.3, 3, sides, rings).translate(x, 1.5, 0);
++  return g.setAttribute('fx', new THREE.Uint8BufferAttribute(new Uint8Array(g.getAttribute('position').count * 4).fill(7), 4, true));
++}
++const triangles = (g: THREE.BufferGeometry) => g.index!.count / 3;
++
++describe('what a phone throws a shadow with', () => {
++  it('is less than half of a fine post, and still as wide and as high', () => {
++    const fine = post(4), simple = castShape([fine]), box = new THREE.Box3().setFromBufferAttribute(simple.getAttribute('position') as THREE.BufferAttribute);
++    expect(triangles(simple)).toBeLessThan(triangles(fine) * 0.5);
++    for (const [is, was] of [[box.min.x, 3.7], [box.max.x, 4.3], [box.min.y, 0], [box.max.y, 3]] as const) expect(Math.abs(is - was)).toBeLessThan(0.12);
++  });
++  it('has no corner where the model has none, so a wall stays in its plane', () => {
++    const fine = post(-2), had = new Set<string>(), p = fine.getAttribute('position').array, made = castShape([fine]).getAttribute('position').array;
++    for (let i = 0; i < p.length; i += 3) had.add([...p.slice(i, i + 3)].join());
++    for (let i = 0; i < made.length; i += 3) expect(had.has([...made.slice(i, i + 3)].join())).toBe(true);
++  });
++  it('takes a bush and not each of its leaves', () => {
++    const g = post(0), all = g.index!.count, half = Math.floor(all / 6) * 3;
++    g.userData.grown = { from: 0, simple: half };
++    expect(triangles(castShape([g], 1e-4))).toBeLessThanOrEqual(half / 3);
++  });
++  it('keeps two models apart that touch', () => {
++    const one = triangles(castShape([post(0)]));
++    expect(triangles(castShape([post(0), post(0)]))).toBe(one * 2);
++  });
++});
+diff --git a/frontend/src/render/castShape.ts b/frontend/src/render/castShape.ts
+new file mode 100644
+index 0000000000..94a0b80b65
+--- /dev/null
++++ b/frontend/src/render/castShape.ts
+@@ -0,0 +1,36 @@
++// castShape.ts: the shape the village throws its shadow with on a phone, whose sun's map has a point every eight centimetres. Its models are a fifth of a million
++// triangles, most of them finer than that, and they were drawn into the map for every picture.
++import * as THREE from 'three';
++
++/** Corners nearer to one another than this go to one of them, metres. */
++const CELL = 0.12;
++
++/** All of `from` in one, simply: every corner goes to the first of their own that stood in the same cell, so none stands where the models have none and a wall stays in its
++ *  plane. What has no width left is gone, and what lies twice is there once. Only what a shadow is made of comes along: where a corner is, and how the wind moves it. */
++export function castShape(from: readonly THREE.BufferGeometry[], cell = CELL): THREE.BufferGeometry {
++  const at: number[] = [], how: number[] = [], index: number[] = [];
++  for (const g of from) {
++    const p = g.getAttribute('position').array, fx = g.getAttribute('fx').array, corners = g.index!.array, first = new Map<number, number>(), seen = new Set<number>(), before = at.length / 3;
++    const to = Int32Array.from({ length: p.length / 3 }, (_, i) => {
++      const [x, y, z] = [0, 1, 2].map((d) => Math.floor(p[i * 3 + d]! / cell)), key = ((x! & 0x1ffff) * 0x20000 + (z! & 0x1ffff)) * 0x2000 + (y! & 0x1fff);
++      const there = first.get(key);
++      if (there !== undefined) return there;
++      const own = first.size;
++      first.set(key, own);
++      at.push(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!);
++      how.push(fx[i * 4]!, fx[i * 4 + 1]!, fx[i * 4 + 2]!, fx[i * 4 + 3]!);
++      return own;
++    });
++    // What grows is there twice, leaf by leaf and as one bush (villageLaid.ts): the bush will do.
++    const end = (g.userData.grown as { simple: number } | undefined)?.simple ?? corners.length;
++    for (let i = 0; i < end; i += 3) {
++      const a = to[corners[i]!]!, b = to[corners[i + 1]!]!, c = to[corners[i + 2]!]!;
++      if (a === b || b === c || c === a) continue;
++      const low = Math.min(a, b, c), high = Math.max(a, b, c);
++      if (seen.size !== seen.add((low * 0x20000 + (a + b + c - low - high)) * 0x20000 + high).size) index.push(a + before, b + before, c + before);
++    }
++  }
++  const made = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('fx', new THREE.Uint8BufferAttribute(how, 4, true));
++  made.setIndex(new THREE.Uint32BufferAttribute(index, 1)).computeBoundingSphere();
++  return made;
++}
+diff --git a/frontend/src/render/placeModels.ts b/frontend/src/render/placeModels.ts
+index 5938a15e23..3f99a0a1cb 100644
+--- a/frontend/src/render/placeModels.ts
++++ b/frontend/src/render/placeModels.ts
+@@ -70,7 +70,7 @@ export function readyVillage(urls: Record<string, string>, small: boolean) {
+   })).then((files) => { void askFor({ type: 'village', files: Object.fromEntries(files.flat()), small }); });
+   return async (things: readonly Thing[], top: number): Promise<Laid<THREE.BufferGeometry>> => {
+     await read;
+-    const { houses, about, floor, far, tower, roofs } = await askFor({ type: 'lay', things: sentThings(things), top }) as Laid<Sent>;
+-    return { houses: houses.map(({ kind, geometry }) => ({ kind, geometry: receive(geometry) })), about: receive(about), floor: receive(floor), far: receive(far), tower: tower && receive(tower), roofs: roofs && receive(roofs) };
++    const { houses, about, floor, far, tower, roofs, casts } = await askFor({ type: 'lay', things: sentThings(things), top, small }) as Laid<Sent>;
++    return { houses: houses.map(({ kind, geometry }) => ({ kind, geometry: receive(geometry) })), about: receive(about), floor: receive(floor), far: receive(far), tower: tower && receive(tower), roofs: roofs && receive(roofs), casts: casts && receive(casts) };
+   };
+ }
+diff --git a/frontend/src/render/placeWork.ts b/frontend/src/render/placeWork.ts
+index 31d50c2fb2..4592a4313c 100644
+--- a/frontend/src/render/placeWork.ts
++++ b/frontend/src/render/placeWork.ts
+@@ -1,6 +1,7 @@
+ // placeWork.ts: what render/place.job.ts does with a place's model, and the page itself where it has no worker.
+ import { Matrix4 } from 'three';
+ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
++import { castShape } from './castShape.ts';
+ import { placeOf, send, type Place, type Sent } from './placeFile.ts';
+ import { addModel, fireLight, layVillage, mergeVillage, villageLights, type Models } from './villageLaid.ts';
+ import type { ThingKind } from './villageGeometry.ts';
+@@ -10,9 +11,9 @@ type Stood = { kind: ThingKind; at: number[] };
+ const standing = ({ kind, at }: Stood) => ({ kind, matrix: new Matrix4().fromArray(at) });
+ /** `place`: a file's meshes. `village`: its files by kind, made ready; then `lay`, once it is known where each thing stands.
+  *  `waysAt`: where the village's trodden ways ask for the land's height; then `ways`, those heights in the same order. */
+-export type Ask = { id: number } & ({ type: 'place'; file: ArrayBuffer } | { type: 'village'; files: Record<string, ArrayBuffer>; small: boolean } | { type: 'lay'; things: Stood[]; top: number }
++export type Ask = { id: number } & ({ type: 'place'; file: ArrayBuffer } | { type: 'village'; files: Record<string, ArrayBuffer>; small: boolean } | { type: 'lay'; things: Stood[]; top: number; small: boolean }
+   | { type: 'waysAt' } | { type: 'ways'; heights: Float32Array; things: Stood[]; top: number });
+-export interface Laid<G> { houses: { kind: ThingKind; geometry: G }[]; about: G; floor: G; far: G; tower: G | null; roofs: G | null }
++export interface Laid<G> { houses: { kind: ThingKind; geometry: G }[]; about: G; floor: G; far: G; tower: G | null; roofs: G | null; /** What of it a phone's shadows are made of. */ casts: G | null }
+ 
+ export const read = async (file: ArrayBuffer) => { await MeshoptDecoder.ready; return placeOf(file, (count, size, source, mode, filter) => MeshoptDecoder.decodeGltfBufferAsync(count, size, source, mode, filter)); };
+ let village: Promise<Models> = Promise.resolve({});
+@@ -40,5 +41,6 @@ export async function work(ask: Ask): Promise<Partial<Record<string, Sent>> | La
+   const models = await village;
+   village = Promise.resolve({});
+   const { houses, about, floor, far, tower, roofs } = layVillage(models, ask.things.map(standing), ask.top);
+-  return { houses: houses.map(({ kind, geometry }) => ({ kind, geometry: send(geometry) })), about: send(about), floor: send(floor), far: send(far), tower: tower && send(tower), roofs: roofs && send(roofs) };
++  const casts = ask.small ? send(castShape([...houses.map(({ geometry }) => geometry), about])) : null;
++  return { houses: houses.map(({ kind, geometry }) => ({ kind, geometry: send(geometry) })), about: send(about), floor: send(floor), far: send(far), tower: tower && send(tower), roofs: roofs && send(roofs), casts };
+ }
+diff --git a/frontend/src/render/waveShade.test.ts b/frontend/src/render/waveShade.test.ts
+new file mode 100644
+index 0000000000..5e16e85121
+--- /dev/null
++++ b/frontend/src/render/waveShade.test.ts
+@@ -0,0 +1,18 @@
++import { expect, it } from 'vitest';
++import { SEA_LEVEL } from '../world/oceanProfile.ts';
++import { pointsOver, shadesHere } from './waveShade.ts';
++
++// A wall a hundred metres high and two hundred long, two hundred metres west of home.
++const wall = Array.from({ length: 101 * 51 }, (_, i) => [(i % 101) * 2 - 100, Math.floor(i / 101) * 2, 0]).flat();
++const over = pointsOver(wall, { x: -200, z: 0 }, Math.PI / 2), home = { x: 0, y: SEA_LEVEL + 20, z: 0 };
++const sun = (azimuth: number, high: number): [number, number, number] => [Math.cos(high) * Math.sin(azimuth), Math.sin(high), Math.cos(high) * Math.cos(azimuth)];
++
++it('the wave shades home when the sun goes down behind it, and is left out of the map when it does not', () => {
++  expect(shadesHere(over, home, sun(-Math.PI / 2, 0.3), 57)).toBe(true);
++  expect(shadesHere(over, home, sun(-Math.PI / 2, 1.2), 57)).toBe(false); // too high: its shadow ends at its foot
++  expect(shadesHere(over, home, sun(Math.PI / 2, 0.3), 57)).toBe(false); // the morning's goes out to sea
++});
++it('the wave always shades whoever stands by it', () => {
++  for (const high of [0.1, 0.8, 1.5]) expect(shadesHere(over, { x: -190, y: SEA_LEVEL + 1, z: 30 }, sun(2, high), 57)).toBe(true);
++});
++it('a few hundred points stand for it', () => { expect(over.length / 3).toBeLessThan(300); });
+diff --git a/frontend/src/render/waveShade.ts b/frontend/src/render/waveShade.ts
+new file mode 100644
+index 0000000000..b914d9cd21
+--- /dev/null
++++ b/frontend/src/render/waveShade.ts
+@@ -0,0 +1,25 @@
++// waveShade.ts: whether the shadow of the wave that never fell comes to where the player is. It stands across the bay from home and was drawn into the sun's map there for every
++// picture, forty thousand triangles, though from night till noon its shadow lay out at sea.
++import { SEA_LEVEL } from '../world/oceanProfile.ts';
++import type { Wave } from '../world/standingWave.ts';
++
++/** How far apart the points are that stand for it, metres. */
++const APART = 12;
++/** One corner of its shape for every APART metres, where it stands in the world. */
++export function pointsOver(p: ArrayLike<number>, wave: Pick<Wave, 'x' | 'z'>, turn: number) {
++  const held = new Set<string>(), out: number[] = [], c = Math.cos(turn), s = Math.sin(turn);
++  for (let i = 0; i < p.length; i += 3) {
++    const x = p[i]!, y = p[i + 1]!, z = p[i + 2]!;
++    if (held.size !== held.add(`${Math.round(x / APART)} ${Math.round(y / APART)} ${Math.round(z / APART)}`).size) out.push(wave.x + x * c + z * s, SEA_LEVEL + y, wave.z + z * c - x * s);
++  }
++  return out;
++}
++/** Whether the shadow of any of them falls within `reach` of `at`, with the light from `key`. */
++export function shadesHere(over: readonly number[], at: { x: number; y: number; z: number }, [kx, ky, kz]: readonly [number, number, number], reach: number) {
++  const along = 1 / Math.max(ky, 0.06), r = (reach + APART) ** 2;
++  for (let i = 0; i < over.length; i += 3) {
++    const up = Math.max(0, over[i + 1]! - at.y) * along, x = over[i]! - kx * up - at.x, z = over[i + 2]! - kz * up - at.z;
++    if (x * x + z * z < r) return true;
++  }
++  return false;
++}

@@ -47,7 +47,7 @@ index ce8e01fe36..8534c4121e 100644
        if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
        if (painter) {
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
-index 97dd524931..9f482cf3e1 100644
+index 87c2805c0d..808f2ef460 100644
 --- a/frontend/src/render/sward/leafShaders.ts
 +++ b/frontend/src/render/sward/leafShaders.ts
 @@ -129,15 +129,17 @@ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '

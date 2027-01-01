@@ -1,5 +1,6 @@
 export default async ({ world }: any) => {
   const E = process.env;
+  if (E.PASSES) { const off = new Set(E.PASSES.split(',')); (globalThis as any).__craftyPasses = off; if ((globalThis as any).window) (globalThis as any).window.__craftyPasses = off; }
   const [{ useGameStore }, { seedClimate }, { holdWeather }, { underLaw }] = await Promise.all(['/src/store/useGameStore.tsx', '/src/world/climate.ts', '/src/render/weatherFront.ts', '/src/world/law.ts'].map((p) => import(/* @vite-ignore */ p)));
   const seed = E.SEED ? +E.SEED : underLaw(12345 + +(E.LAND ?? 127) * 0x100000000, (E.LAW ?? "none") as any); useGameStore.setState({ worldSeed: seed }); seedClimate(seed); holdWeather(E.HOLD ?? 'fair');
   const { surfaceBlockAt } = await import('/src/world/climate.ts' as string) as any;

@@ -14,10 +14,10 @@ index 0000000000..dd69a1e5c6
 +- No reeds stand up through its floor any more (`world/coverProps.ts` `waterside`).
 +- Four thousand triangles more, 42,000, from close by; from the village none. What is solid grew by a fifth, and the test's limit for it with that.
 diff --git a/frontend/src/render/waveLook.ts b/frontend/src/render/waveLook.ts
-index 0191577988..b769e9345f 100644
+index 0191577988..d1e63894a6 100644
 --- a/frontend/src/render/waveLook.ts
 +++ b/frontend/src/render/waveLook.ts
-@@ -2,7 +2,7 @@
+@@ -2,13 +2,14 @@
  // at all at its foot; foam lies on it in torn lace and cracks stand inside it, deeper the more one looks across them. Where the fire's light met it, in the middle of its
  // face, it is broken like a pane, with gold in every crack.
  import { MeshStandardNodeMaterial } from 'three/webgpu';
@@ -26,7 +26,14 @@ index 0191577988..b769e9345f 100644
  import { cloths } from '../world/farLandMaps.ts';
  import { hexLinear } from '../world/farPalette.ts';
  import { runAt, SIZE, STRUCK } from '../world/standingWave.ts';
-@@ -33,7 +33,7 @@ export function waveIce(tier: Tier) {
+ import { aurora, auroraNow } from './aurora.ts';
+ import type { Tier } from './tierGovernor.ts';
+ import { seams } from './seams.ts';
++import { lampsNight } from './lampLight.ts';
+ import { peakThrough } from './skyLightNode.ts';
+ import { skyAlong, water } from './waterNodes.ts';
+ import { windTime } from './windNode.ts';
+@@ -33,7 +34,7 @@ export function waveIce(tier: Tier) {
    // Close by it lies in patches; from afar those were white speckles all over its back, and there it lies in the long furrows that the water ran down.
    const wide = smoothstep(35, 130, far).toVar(), furrow = texture(cloths.cloth, at.div(vec2(61, 410)).add(broad.rg.mul(0.03))).toVar();
    const snow = smoothstep(wide.mul(0.19).add(0.5), wide.mul(0.05).add(0.78), faces.y.add(mix(broad.b.sub(0.5).mul(0.6).add(grain.r.sub(0.5).mul(0.2)), furrow.b.sub(0.5).mul(1.1).add(broad.b.sub(0.5).mul(0.1)), wide))).mul(smoothstep(0.95, 0.6, thin))
@@ -35,7 +42,7 @@ index 0191577988..b769e9345f 100644
    const n = normalize(faces.add(vec3(fine.r.sub(0.5), grain.b.sub(0.5).mul(0.6), fine.b.sub(0.5)).mul(mix(float(0.42), float(0.2), snow))).add(vec3(tiny.r.sub(0.5), tiny.g.sub(0.5), tiny.b.sub(0.5)).mul(reach.mul(0.5)))).toVar() as Vec3;
    // Lace: what is left of foam between round holes that the water pulled open, thick at the crest and torn farther down.
    const torn = smoothstep(0.44, 0.72, broad.a.mul(0.6).add(foam.mul(0.8)).add(fine.a.mul(0.2))).toVar();
-@@ -44,7 +44,10 @@ export function waveIce(tier: Tier) {
+@@ -44,17 +45,28 @@ export function waveIce(tier: Tier) {
    const deep = clamp(float(1).sub(thin).add(broad.r.sub(0.5).mul(0.9)), 0, 1).toVar();
    // Most of the light that meets ice goes into it: with the sun full on its lip that is no white wall.
    const body = mix(mix(c3('#4FB3AC'), c3('#1C8C93'), smoothstep(0, 0.45, deep)), c3('#0B4258'), smoothstep(0.4, 1, deep)) as Vec3;
@@ -45,19 +52,31 @@ index 0191577988..b769e9345f 100644
 +  const lathered = mix(c3('#7FC4C8'), c3('#DDF6F2'), folds) as Vec3, drifted = mix(c3('#9DBBD6'), c3('#E6EEF6'), folds) as Vec3;
 +  m.colorNode = mix(mix(body, lathered, max(max(white, within), beads.mul(0.6))), drifted, snow);
    m.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
-   m.roughnessNode = mix(mix(float(0.24), float(0.55), white), float(0.95), snow);
+-  m.roughnessNode = mix(mix(float(0.24), float(0.55), white), float(0.95), snow);
++  // From afar its ripples are finer than a point, and what they throw back is spread: as smooth as by arm's reach, it held the moon in two white blazes. By day it holds the
++  // blue of the sky, and dull it was a wall of plaster.
++  const sheer = mix(float(0.24), float(0.76), smoothstep(20, 140, far).mul(lampsNight)).toVar();
++  m.roughnessNode = mix(mix(sheer, max(sheer, 0.55), white), float(0.95), snow);
    m.aoNode = mix(float(0.55), float(1), max(thin, smoothstep(0.1, 0.9, faces.y))).max(snow);
-@@ -52,7 +55,9 @@ export function waveIce(tier: Tier) {
-   // The sun and the sky behind it shine through: the sun's own way through it is bright, and the whole lip glows at noon.
+ 
+-  // The sun and the sky behind it shine through: the sun's own way through it is bright, and the whole lip glows at noon.
++  // The sun and the sky behind it shine through: the sun's own way through it is bright, and the whole lip glows at noon. An orange sun in it comes out as green as a white one: what is red of it goes no way at all through ice.
++  const sunned = water.sunLight as unknown as Vec3, warm = smoothstep(0.05, 0.5, sunned.r.sub(sunned.b).div(max(sunned.r, 0.001)));
    const behind = pow(max(dot(look, water.keyDir), 0), 2.5), over = max(water.keyDir.y, 0), edge = pow(float(1).sub(max(dot(n, look.negate()), 0)), 5).mul(0.8).add(0.03);
-   const tint = mix(c3('#0A7F86'), c3('#7FF5DC'), thin) as Vec3, sun = (water.sunLight as unknown as Vec3).mul(behind.mul(0.85).add(over.mul(0.1)).add(0.03)), sky = (water.skyLight as unknown as Vec3).mul(0.3);
+-  const tint = mix(c3('#0A7F86'), c3('#7FF5DC'), thin) as Vec3, sun = (water.sunLight as unknown as Vec3).mul(behind.mul(0.85).add(over.mul(0.1)).add(0.03)), sky = (water.skyLight as unknown as Vec3).mul(0.3);
 -  const through = tint.mul(sun.mul(thin.mul(thin).mul(0.9).add(0.16)).add(sky.mul(thin.mul(0.7).add(0.6)))).mul(fine.a.mul(0.5).add(0.72)).mul(white.mul(0.45).oneMinus());
++  const tint = mix(c3('#0A7F86'), c3('#7FF5DC'), thin) as Vec3, sun = mix(sunned, vec3(luminance(sunned)), warm.mul(0.6)).mul(behind.mul(0.85).add(over.mul(0.1)).add(0.03)), sky = (water.skyLight as unknown as Vec3).mul(0.3);
 +  const shines = tint.mul(sun.mul(thin.mul(thin).mul(0.9).add(0.16)).add(sky.mul(thin.mul(0.7).add(0.6)))).mul(fine.a.mul(0.5).add(0.72)).mul(white.mul(0.45).oneMinus()).toVar() as Vec3;
-+  // With a high sun right behind it the lip was one white blaze: the brighter it is, the less it still gains, and it keeps its colour and its folds.
-+  const through = shines.div(luminance(shines).mul(0.9).add(1)) as unknown as Vec3;
++  // With a high sun right behind it the lip was one white blaze: the brighter it is, the less it still gains, and it keeps its colour and its folds. A low one may fill it:
++  // that is all the green its face has when the day goes, and held back as at noon it was a wall of plaster.
++  const most = mix(float(2.6), float(0.77), smoothstep(0.2, 0.6, over)) as Float;
++  const through = shines.div(luminance(shines).div(most).pow(2).add(1).sqrt()) as unknown as Vec3;
    // The last red of the day, that is on the peaks, goes into its crest too: what is lit from outside alone stays green ice.
-   const last = peakThrough(positionWorld.y).mul(mix(c3('#FF9A86'), c3('#FFD9C4'), fine.a)).mul(thin.mul(0.5).add(0.16)).mul(fine.a.mul(0.5).add(0.72)) as Vec3;
+-  const last = peakThrough(positionWorld.y).mul(mix(c3('#FF9A86'), c3('#FFD9C4'), fine.a)).mul(thin.mul(0.5).add(0.16)).mul(fine.a.mul(0.5).add(0.72)) as Vec3;
++  const last = peakThrough(positionWorld.y).mul(mix(c3('#FF9A86'), c3('#FFD9C4'), fine.a)).mul(thin.mul(thin).mul(0.64).add(0.02)).mul(fine.a.mul(0.5).add(0.72)) as Vec3;
    const wave = sin(run.mul(0.13).add(windTime.mul(0.5)).add(broad.r.mul(9))).mul(0.5).add(0.5) as Float, lights = mix(c3('#19F2A6'), c3('#7E58FF'), smoothstep(0.35, 0.75, broad.b)).mul(wave.mul(wave).mul(0.5).add(0.1)).mul(fine.a.mul(0.8).add(0.3)).mul(auroraNow).mul(thin.mul(0.6).add(0.35));
+   const back = reflect(look, n).toVar() as Vec3, mirror = skyAlong(back).add(aurora.node(back).mul(auroraNow)).mul(edge).mul(white.oneMinus());
+   // A pane that was struck: long splinters out from one place, smaller the nearer to it.
 diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
 index 154bdb922b..42e10e24b6 100644
 --- a/frontend/src/world/coverProps.ts

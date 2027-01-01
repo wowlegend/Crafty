@@ -319,7 +319,7 @@ index c51345fb98..429e7506d1 100644
  /** How many times its own colour a petal at a world (x, z) gives this moment: for flowers seen from so far off that they are the ground's colour. */
  export const petalsGive = (xz: Vec2): Float => upAt(xz).mul(petalNight).mul(PETAL_LIGHT) as unknown as Float;
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
-index c5af0a1b7d..97dd524931 100644
+index c5af0a1b7d..87c2805c0d 100644
 --- a/frontend/src/render/sward/leafShaders.ts
 +++ b/frontend/src/render/sward/leafShaders.ts
 @@ -1,4 +1,4 @@
@@ -328,7 +328,15 @@ index c5af0a1b7d..97dd524931 100644
  import { BLOSSOM_WGSL } from '../lawLook.ts';
  import { FRAME, HASH, WENT, WIND, type Kind } from './swardShaders.ts';
  import { SMALL } from '../small.ts';
-@@ -15,12 +15,14 @@ export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 49152, room: SMALL
+@@ -9,18 +9,20 @@ export const TREES = SMALL ? 320 : 512, TWIGS = 256;
+ /** Words a tree is kept in: its place, its turn and lean, its look, and where its twigs are. */
+ export const TREE_WORDS = 20;
+ /** Rows along the leaf, points across it, and how much wider it is drawn for what fewer of them leave out.
+- *  `room` is for the leaves of one level: the view down on the village from its path takes 151 thousand of the smallest, and the trees told last go bare past it. */
+-export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 49152, room: SMALL ? 3 << 16 : 1 << 18, slots: TREES * TWIGS, shift: 7, lods: [[SMALL ? 4 : 6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
++ *  `room` is for the leaves of one level: the view down on the village from its path takes 151 thousand of the smallest, one over a wood of cherry trees in flower 291, and the trees told last go bare past it. */
++export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 49152, room: SMALL ? 3 << 16 : 3 << 17, slots: TREES * TWIGS, shift: 7, lods: [[SMALL ? 4 : 6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
+ 
  /** From this many points long a leaf has its own outline and a fold, and under it is three triangles. On a phone's glass a point is half as wide. */
  const WHOLE_PX = SMALL ? '11.' : '6.';
  /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
