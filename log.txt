@@ -1,0 +1,9 @@
+ok   title (7 s played in 18 s) {} {"steps":220,"films":1}
+ok   first fight (29 s played in 23 s) {"weapon":"Tidepiercer","dug":0} {"steps":865,"swings":27,"casts":10,"dodges":4,"roars":1,"metres":185}
+  ... anything goes, 45 s: 4015 steps, {"at":[254.8,85,-10.4],"health":"161/260","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-10.4,-1.9,35.2],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6842 steps, {"at":[266.9,53.1,119.1],"health":"260/260","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (259 s played in 109 s) {"where":"mirror","acts":394,"buttons":101,"panels":"Settings Achievements QuestLog BuildingTools WorldManager Powers Inventory Crates LandMap Controls FieldGuide Picture Credits","falls":0} {"steps":7835,"swings":2,"casts":1,"roars":1,"metres":1569}
+       73s presses anything at mirror
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 2499, land 4991696897): 4 of 4 legs, 5 min of play in 2.7 min
