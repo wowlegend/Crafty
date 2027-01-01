@@ -1,6 +1,6 @@
-// lately.mjs: how the last first visits on main went. One visit differs from the next by three times on the same rented Mac, and the Macs differ again: on 1 January
-// 2027 five versions of two days, visited by turns on one, were all alike, and for two days the check had been red in six runs of eight, each time for another
-// reason, so nobody read it. What the middle one of the last runs took is the game.
+// lately.mjs: how the last first visits on main went. One visit differs from the next by three times on the same rented Mac, and the Macs differ again: in the last
+// two days of 2026 the check was red in nearly every run, each time for another reason, so nobody saw the one thing that was there every time, a longest stop
+// that had gone from 1.9 to 3.3 s one morning. What the middle one of the last runs took is the game, and what it shows stays shown.
 import { execFileSync } from 'node:child_process';
 
 /** Runs the middle one is taken of, this one among them, and with how few there is no saying. */
