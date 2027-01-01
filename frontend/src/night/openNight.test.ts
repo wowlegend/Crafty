@@ -6,6 +6,7 @@ import { emptyPlaceholder, listWorlds, pruneEmptySlots, readWorld, writeWorld } 
 import { sessionStore } from '../game/worldSwitch.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
 import { HALF_CYCLE_UNITS } from '../game/dayNight.ts';
+import { WEAPON_LINE } from '../game/forge.ts';
 import { t } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { lordOf } from './lords/rules.ts';
@@ -46,6 +47,16 @@ it('goes from one player\'s dawn to another\'s dusk', () => {
   expect(comingIn(s, true)).toMatchObject({ night: 7, type: lord.type, name: lord.name, natures: [...lord.natures, expect.any(String)] }); // step 3 is one trick more
   expect(s.dark).toEqual({ step: 3, open: 3, held: [] });
   expect((13 * HALF_CYCLE_UNITS - s.gameTime) / 2.5).toBeCloseTo(75);
+});
+
+it('puts the very blade that held it in their hand, a smith\'s too', () => {
+  annsNight(0.5);
+  for (const blade of [...WEAPON_LINE, 'Giant Everfrost']) {
+    const { code } = packNight({ ...useLastNight.getState().last!, blade, plus: 12 });
+    expect(openNight(code)).toBe('here');
+    const { equipment, weaponTemper } = listWorlds().map((w) => readWorld(w.id)!).find((w) => w.game_state!.sentNight === code)!.progression!;
+    expect([equipment!.weapon, weaponTemper]).toEqual([blade, { [blade]: 12 }]);
+  }
 });
 
 it('tells who answers it how they did beside the one who sent it', () => {
