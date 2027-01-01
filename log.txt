@@ -1,0 +1,19 @@
+ok   title (7 s played in 15 s) {} {"steps":216,"films":1}
+ok   first fight (25 s played in 19 s) {"weapon":"Galewing Knives","dug":0} {"steps":772,"swings":19,"casts":10,"dodges":4,"roars":1,"metres":156}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+ok   first errand (80 s played in 14 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":606,"jumps":1,"metres":57}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":307,"metres":32}
+  ... powers, 45 s: 6066 steps, {"at":[3.9,52.9,0.6],"health":"265/265","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1369 s played in 74 s) {"casts":1,"lit":1,"blows":0,"grown":2,"greats":1,"burst":4,"felled":0} {"steps":5117,"casts":1,"metres":34}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 499 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2583, land 4991696897): 5 of 5 legs, 25 min of play in 2.1 min
