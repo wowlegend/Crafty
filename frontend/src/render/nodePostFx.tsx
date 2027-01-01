@@ -6,7 +6,7 @@ import {
 } from 'three/webgpu';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import {
-  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, pow, step, select, nodeObject,
+  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, max, min, mix, clamp, pow, step, select, nodeObject,
   toneMappingExposure, renderOutput, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
   unpackRGBToNormal, sample, rtt, texture,
 } from 'three/tsl';
@@ -203,14 +203,20 @@ export class DepthWriterNode extends Node<'float'> {
   }
 }
 
-/** 0 for an overlay that hardly moves and says so (`userData.still`: the sea of mist), and 1 for every other: what is seen through one keeps its history. */
+/** From how much light a glow is all there, in the picture's own measure. */
+const GLOWS = 0.2;
+const addsLight = (m: { blending?: THREE.Blending; blendDst?: number } | null | undefined) => m?.blending === THREE.AdditiveBlending || (m?.blending === THREE.CustomBlending && m.blendDst === THREE.OneFactor);
+/** 0 for an overlay that hardly moves and says so (`userData.still`: the sea of mist), and 1 for every other: what is seen through one keeps its history.
+ *  One that only adds light is there as far as it adds any: the dark corners of a glow's square left a square of restless grass round it. */
 export class LivelyNode extends Node<'float'> {
   constructor() {
     super('float');
   }
 
   override setup(builder: NodeBuilder) {
-    return float(builder.material?.userData.still ? 0 : 1);
+    const { material } = builder;
+    if (material?.userData.still) return float(0);
+    return addsLight(material) ? clamp(max(max(colourOutput.r, colourOutput.g), colourOutput.b).div(GLOWS), 0, 1).pow(2) : float(1);
   }
 }
 
@@ -222,9 +228,8 @@ export class CoverNode extends Node<'float'> {
   }
 
   override setup(builder: NodeBuilder) {
-    const { depthWrite, blending, blendDst } = builder.material ?? {};
-    if (depthWrite !== false) return float(1);
-    return blending === THREE.AdditiveBlending || (blending === THREE.CustomBlending && blendDst === THREE.OneFactor) ? float(0) : clamp(colourOutput.a, 0, 1);
+    if (builder.material?.depthWrite !== false) return float(1);
+    return addsLight(builder.material) ? float(0) : clamp(colourOutput.a, 0, 1);
   }
 }
 
