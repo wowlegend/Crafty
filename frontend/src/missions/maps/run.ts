@@ -4,7 +4,8 @@
 import { BLOWS, FRESH, HOARDS, PIECES, cleared, has, joined, objective, sanitize, step, suits, type MapsStory, type Piece, type Watched } from './rules.ts';
 import { survey, surveyOf } from './chart.ts';
 import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './places.ts';
-import { makeGhost, type GhostGame } from './ghost.ts';
+import { FIRST_SUIT, readRaids, suitUp, suitsWon } from '../../ship/foe/captains.ts';
+import { SHOT_DAMAGE, makeFoeShip, type FoeGame } from '../../ship/foe/foeShip.ts';
 import { missionKit } from '../kit.ts';
 import { missionRuns } from '../live.ts';
 import { dueIn } from '../../game/story.ts';
@@ -12,7 +13,7 @@ import type { Line } from '../../i18n/i18n.ts';
 import type { CardId, CompassMark, MissionDeps } from '../types.ts';
 import type { Hull } from '../../ship/sail.ts';
 import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
-import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
+import { gun, onBlast, setTargets, type Target } from '../../ship/gun.ts';
 import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { whileAway } from '../../net/heartbeat.ts';
@@ -25,7 +26,7 @@ import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { wrapAngle } from '../../utils/maths.ts';
 
-type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated'>>;
+type MapsGame = FoeGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated'>>;
 interface Foe { missionAt?: string; health: number; position: Vec }
 
 export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp: 900, coins: 600 }, woke: { xp: 500, coins: 200 }, hoard: { xp: 60, coins: 120 } });
@@ -84,8 +85,11 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   const afoot = () => !ship()?.aboard();
   const foes = (where: string) => (kit.mine() as Foe[]).filter((e) => e.missionAt === where);
 
-  const ghost = makeGhost({
-    getState, now, ship, reef: () => (site() ? at().isle('reef') : null), blows: () => record().ghost,
+  const ghost = makeFoeShip({
+    getState, now, ship, ways: {
+      vessel: 'ghost', called: () => 'The Soggy Duchess', whole: () => BLOWS, shots: () => (record().ghost >= 3 ? 5 : 3), rest: () => 5 - 0.25 * record().ghost, damage: () => SHOT_DAMAGE,
+      voices: { song: 'ghostSong', howl: 'ghostHowl', hurt: 'ghostHurt', sink: 'ghostSink' },
+    }, reef: () => (site() ? at().isle('reef') : null), blows: () => record().ghost,
     blow: () => { ask('blow', toSea(ghost.hull)); },
   });
 
@@ -210,7 +214,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       for (const i of [0, 1]) if (!(r.eyes & (1 << i)) && by(h, p.eyes[i], 190)) { const e = eyeMiddle(i); targets.push({ ...e, meets: (b) => Math.hypot(b.x - e.x, b.y - e.y, b.z - e.z) < 2.2 }); }
       if (r.ghost < BLOWS && ghost.shown()) targets.push(duchess);
     }
-    setTargets(targets);
+    setTargets(targets, 'maps');
   };
   /** Something that burns or bursts came down at `p`, `r` metres about it. */
   const burst = (p: Vec, r: number) => {
@@ -278,6 +282,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     framedAt = now();
     if (!site()) return;
     ghost.step(dt);
+    for (const s of ghost.landed) gun.landed.push({ x: s.x, y: SEA_LEVEL, z: s.z, water: true });
+    ghost.landed.length = 0;
     duchess.x = ghost.hull.x; duchess.y = ghost.hull.y + 1.6; duchess.z = ghost.hull.z; duchess.vx = ghost.hull.vx; duchess.vz = ghost.hull.vz;
     fog(dt);
     if (fuse > 0 && now() > fuse) { fuse = -Infinity; ask('wreck'); }
@@ -389,9 +395,14 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
         talkedAt = t;
         sound('captainHm', w.captain, 0.95 + 0.1 * Math.random(), 20);
         if (!r.seen) { ask('seen'); return true; }
-        const q = ship()?.hull(), own = suits(r);
+        const q = ship()?.hull(), raids = getState().missions?.captains, own = [...suits(r), ...suitsWon(readRaids(raids).n)];
         if (q && !by(q, site()!.cove.berth, 60) && afoot() && !held(me().id)) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
-        if (r.done && own.length > 1) { ask('sail', own[(own.indexOf(r.sail) + 1) % own.length]); sound('mapPiece', w.captain, 0.8, 20); kit.card('mission.maps.card.captain.sails'); return true; }
+        if (r.done && own.length > 1) {
+          // Her hoards' sails are this story's to hoist, and the captains' theirs (ship/foe/raid.ts).
+          const next = own[(own.indexOf(suitUp(getState().missions)) + 1) % own.length];
+          request('captains.suit', next >= FIRST_SUIT ? next : 0);
+          if (next < FIRST_SUIT) ask('sail', next);
+          sound('mapPiece', w.captain, 0.8, 20); kit.card('mission.maps.card.captain.sails'); return true; }
         kit.card(captainSays());
         return true;
       }
@@ -458,7 +469,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       const up = climb();
       return to(up ?? w.caveBox, 'compass.maps.skull', up ? 3 : 6);
     },
-    away() { setTargets([]); },
+    away() { setTargets([], 'maps'); },
     reset() {
       fuse = dugAt = chestAt = talkedAt = foggedAt = framedAt = wrecked = -Infinity;
       chartAt = 0; taken = waiting = null; guard.wreck = guard.skull = 'none'; focus = 'wreck';

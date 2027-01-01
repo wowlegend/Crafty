@@ -139,6 +139,12 @@ function GiantBarSlot() {
   return Bar ? <Bar /> : null;
 }
 
+/** A pirate captain in the bay (ship/foe/raid.ts). */
+function RaidBarSlot() {
+  const Bar = useGameStore((s) => (s.raid ? s.shipViews?.RaidBar : null));
+  return Bar ? <Bar /> : null;
+}
+
 /** The fight, under the way: a hold at a shrine, the one aimed at, the dragon; on a phone the news too, since its left edge has
  *  no room of its own. */
 export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: ReactNode }) => (
@@ -149,6 +155,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
     <TargetFrame />
     <GreatBar />
     <GiantBarSlot />
+    <RaidBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {useGameStore(inDragonsFight) && (
       <React.Suspense fallback={null}>

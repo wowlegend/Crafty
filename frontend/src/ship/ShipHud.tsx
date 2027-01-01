@@ -13,6 +13,7 @@ const taught = (at: keyof typeof TAUGHT) => { try { return Number(localStorage.g
 export function ShipHud() {
   const t = useT(), pad = usePad();
   const state = useGameStore((s: { shipState?: string | null }) => s.shipState) as string | null;
+  const raid = useGameStore((s) => s.raid !== null);
   const [teach, setTeach] = useState<keyof typeof TAUGHT | null>(null);
   useEffect(() => {
     if (state !== 'wheel' && state !== 'gun') { setTeach(null); return undefined; }
@@ -24,7 +25,7 @@ export function ShipHud() {
     const id = setTimeout(() => setTeach(null), SHOW_MS[what]);
     return () => clearTimeout(id);
   }, [state]);
-  if (!teach) return null;
+  if (!teach || raid) return null; // a captain's own line says what to do about her
   const keys = t(SAYS[teach][pad ? 1 : isTouchDevice() ? 2 : 0], { gust: keyName('Shift'), leap: keyName('Space'), fire: keyName('LMB') });
   return <div data-testid="ship-keys" role="status" className="travel-hint ship-keys halo">{keys}</div>;
 }

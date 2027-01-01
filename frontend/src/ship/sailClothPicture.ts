@@ -20,7 +20,8 @@ function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, poin
   for (let i = 0; i < points * 2; i++) { const a = -Math.PI / 2 + i / points * Math.PI, q = i % 2 ? r * waist : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
   g.closePath(); g.fill();
 }
-/** Every suit of sails she can be given: `sails` in her look is a place in this list, and 0 is her own. The others are night, sunset, lagoon, scarlet and storm. */
+/** Every suit of sails she can be given: `sails` in her look is a place in this list, and 0 is her own. Then night, sunset, lagoon, scarlet and storm, which the
+ *  islands hide, and from the sixth on the pirate captains' own, in their order (foe/captains.ts). */
 const DYES: readonly (Dye | null)[] = [
   null,
   { cloth: (t) => mix(hex('#1d2c62'), hex('#33559c'), t), stripe: hex('#24397a'), ink: hex('#ffd76e'), more: (g) => {
@@ -38,6 +39,48 @@ const DYES: readonly (Dye | null)[] = [
   { cloth: (t) => mix(hex('#3d2f73'), hex('#6a55b8'), t), stripe: hex('#503f94'), ink: hex('#a6fff0'), more: (g) => {
     const bolt = (x: number, y: number, s: number) => { g.beginPath(); for (const [a, b] of [[0.1, -1], [-0.42, 0.1], [-0.06, 0.06], [-0.3, 1], [0.46, -0.22], [0.08, -0.16], [0.42, -1]]) g.lineTo(x + a * s, y + b * s); g.closePath(); g.fill(); };
     g.shadowColor = '#7dfff0'; g.shadowBlur = 26; g.fillStyle = '#c9fff6'; bolt(520, 270, 190); bolt(170, 820, 100); g.shadowBlur = 0;
+  } },
+  // Captain Custard: custard, and biscuits in it.
+  { cloth: (t) => mix(hex('#ffe79a'), hex('#ffc94a'), t), stripe: hex('#a5602c'), ink: hex('#5a2d12'), more: (g) => {
+    const biscuit = (x: number, y: number, r: number) => {
+      g.fillStyle = '#8d4f22'; g.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, q = r * (i % 2 ? 1.08 : 0.96); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill();
+      g.fillStyle = '#c98a4b'; g.beginPath(); g.arc(x, y, r * 0.86, 0, 7); g.fill();
+      g.fillStyle = '#7a4019'; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; g.beginPath(); g.arc(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5, r * 0.09, 0, 7); g.fill(); }
+    };
+    biscuit(170, 150, 74); biscuit(850, 170, 86); biscuit(700, 430, 62); biscuit(290, 440, 82); biscuit(170, 800, 76);
+  } },
+  // Big Bertha Bash: wool, and a ram's two horns.
+  { cloth: (t) => mix(hex('#fffdf6'), hex('#ece3d2'), t), stripe: hex('#37323c'), ink: hex('#1f1b24'), more: (g) => {
+    g.lineCap = 'round'; g.strokeStyle = '#c8362c';
+    for (const side of [-1, 1]) for (const [x, y, s] of [[512, 250, 1], [172, 820, 0.5]] as const) {
+      g.beginPath();
+      for (let i = 0; i <= 40; i++) { const u = i / 40, a = -2.5 + u * 7.4, r = (128 - 104 * u) * s, px = x + side * (150 * s + Math.cos(a) * r), py = y + Math.sin(a) * r; g.lineWidth = (40 - 26 * u) * s; if (i) { g.lineTo(px, py); g.stroke(); } g.beginPath(); g.moveTo(px, py); }
+    }
+  } },
+  // Sizzling Sid: soot, and flames from the foot of it.
+  { cloth: (t) => mix(hex('#2c2428'), hex('#4a2c26'), t), stripe: hex('#ff7a22'), ink: hex('#ffd25e'), more: (g) => {
+    const flames = (x0: number, x1: number, y: number, high: number) => { for (const [k, c] of [[1, '#e2431b'], [0.72, '#ff8a22'], [0.42, '#ffd95a']] as const) { g.fillStyle = c; g.beginPath(); g.moveTo(x0, y); const n = Math.round((x1 - x0) / 84); for (let i = 0; i < n; i++) { const a = x0 + (i + 0.5) * (x1 - x0) / n, b = x0 + (i + 1) * (x1 - x0) / n, h = high * k * (0.7 + 0.5 * ((i * 0.618) % 1)); g.quadraticCurveTo(a - 30, y - h * 0.5, a + 8, y - h); g.quadraticCurveTo(a + 26, y - h * 0.4, b, y - 6); } g.lineTo(x1, y); g.closePath(); g.fill(); } };
+    flames(0, 1024, 612, 300); flames(0, 344, 1024, 210);
+  } },
+  // Lady Rivet: plates of tin.
+  { cloth: (t, u) => mix(hex('#c6d5dd'), hex('#8ea4b1'), ((Math.floor(t * 4) + Math.floor(u * 6)) % 2) * 0.7 + t * 0.3), stripe: hex('#4d6f86'), ink: hex('#1c3442'), more: (g) => {
+    g.strokeStyle = '#5f7885'; g.fillStyle = '#eef6fa'; g.lineWidth = 5;
+    for (const [x0, y0, w, h, nx, ny] of [[0, 0, 1024, 612, 6, 4], [0, 612, 344, 412, 3, 4]] as const) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const x = x0 + i * w / nx, y = y0 + j * h / ny, a = w / nx, b = h / ny;
+      g.strokeRect(x, y, a, b);
+      for (const u of [14, a - 14]) for (const v of [14, b - 14]) { g.beginPath(); g.arc(x + u, y + v, 6, 0, 7); g.fill(); }
+    }
+  } },
+  // Old Double Trouble: two of everything, in diamonds.
+  { cloth: (t, u) => (Math.floor(u * 6 + t * 4) + Math.floor(u * 6 - t * 4 + 40)) % 2 ? hex('#14a3a0') : hex('#f2568c'), stripe: hex('#fff1c9'), ink: hex('#2b1540') },
+  // Captain Nobody: the dark, and a grin in it.
+  { cloth: (t) => mix(hex('#15121f'), hex('#2a2340'), t), stripe: hex('#3a2f5c'), ink: hex('#171325'), more: (g) => {
+    g.shadowColor = '#8dffb0'; g.shadowBlur = 30; g.fillStyle = '#d6ffdf';
+    for (const [x, y, s] of [[512, 240, 1], [172, 820, 0.46]] as const) {
+      g.beginPath(); g.arc(x, y - 60 * s, 220 * s, 0.32, Math.PI - 0.32); g.arc(x, y - 150 * s, 250 * s, Math.PI - 0.62, 0.62, true); g.closePath(); g.fill();
+      for (const side of [-1, 1]) { g.beginPath(); g.ellipse(x + side * 108 * s, y - 92 * s, 40 * s, 22 * s, side * 0.5, 0, 7); g.fill(); }
+    }
+    g.shadowBlur = 0;
   } },
 ];
 

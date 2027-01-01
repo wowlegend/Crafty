@@ -11,13 +11,13 @@ import { seaHere } from '../sea/seaHere.js';
 const open = seaHere() as { x: number; z: number };
 const at = { x: open.x, y: SEA_LEVEL, z: open.z, yaw: 0, sky: 0 };
 loadGun({ hull: () => at, onShip: (p, out) => out.set(at.x + p.x, at.y + p.y, at.z + p.z) });
-afterEach(() => { setTargets([]); vi.unstubAllGlobals(); });
+afterEach(() => { setTargets([], 'test'); vi.unstubAllGlobals(); });
 
 describe('the bow gun', () => {
   it.each([60, 20, 5, 2])('hits what it is aimed at with %i frames a second', (fps) => {
     // A lamp high over the water: nothing behind it would stop a ball that went through.
     const lamp = { x: at.x + 6, y: SEA_LEVEL + 19, z: at.z - 62 };
-    setTargets([{ ...lamp, meets: (p) => Math.hypot(p.x - lamp.x, p.y - lamp.y, p.z - lamp.z) < 2.2 }]);
+    setTargets([{ ...lamp, meets: (p) => Math.hypot(p.x - lamp.x, p.y - lamp.y, p.z - lamp.z) < 2.2 }], 'test');
     const camera = new THREE.PerspectiveCamera();
     camera.position.set(at.x, SEA_LEVEL + 8, at.z + 20);
     camera.lookAt(lamp.x, lamp.y, lamp.z);
@@ -86,7 +86,7 @@ describe('the bow gun', () => {
     useGameStore.setState({ playSpatialSound: (name) => { heard.push(name); } });
     const camera = new THREE.PerspectiveCamera(), wall = { x: at.x, y: SEA_LEVEL + 12, z: at.z - 50, meets: (p: { z: number }) => p.z < at.z - 48 };
     for (const [marks, y] of [[[], SEA_LEVEL], [[wall], wall.y]] as const) {
-      setTargets(marks);
+      setTargets(marks, 'test');
       camera.position.set(at.x, SEA_LEVEL + 8, at.z + 20);
       camera.lookAt(at.x, y, at.z - 60);
       camera.updateMatrixWorld();
@@ -103,7 +103,7 @@ describe('the bow gun', () => {
     const wide = (touch: boolean) => {
       vi.stubGlobal('navigator', { maxTouchPoints: touch ? 5 : 0 });
       vi.stubGlobal('window', { PointerEvent: function () {}, matchMedia: () => ({ matches: false }) });
-      setTargets([]);
+      setTargets([], 'test');
       const camera = new THREE.PerspectiveCamera(), look = (turned: number) => {
         camera.position.set(at.x, SEA_LEVEL + 11.8, at.z + 20);
         camera.lookAt(her.x, her.y, her.z);
@@ -113,7 +113,7 @@ describe('the bow gun', () => {
         return gun.mark.distanceTo(new THREE.Vector3(her.x, her.y, her.z)) < 0.01;
       };
       look(0);
-      setTargets([her]);
+      setTargets([her], 'test');
       return { cold: look(0.2), on: look(0), turned: look(0.2), gone: look(0.4), back: look(0.2) };
     };
     expect(wide(true)).toEqual({ cold: false, on: true, turned: true, gone: false, back: false });

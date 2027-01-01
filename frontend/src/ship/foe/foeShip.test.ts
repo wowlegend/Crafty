@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
-import { makeGhost } from './ghost.ts';
-import { mapsSite } from './where.ts';
-import { placesOf } from './places.ts';
+import { makeFoeShip } from './foeShip.ts';
+import { mapsSite } from '../../missions/maps/where.ts';
+import { placesOf } from '../../missions/maps/places.ts';
 import { sharedVessels } from '../../net/vessels.ts';
 import { setNetRole } from '../../net/role.ts';
 import { setFriends } from '../../net/players.ts';
@@ -12,7 +12,7 @@ let clock = 1000;
 /** The ghost ship as one page has her. */
 function page() {
   const heard: string[] = [];
-  const ghost = makeGhost({ getState: () => ({ playSpatialSound: (name: string) => { heard.push(name); } }) as never, now: () => clock, ship: () => null, reef: () => reef, blows: () => 0, blow() {} });
+  const ghost = makeFoeShip({ ways: { vessel: 'ghost', called: () => 'her', whole: () => 5, shots: () => 3, rest: () => 5, damage: () => 9, voices: { howl: 'ghostHowl', hurt: 'ghostHurt', sink: 'ghostSink' } }, getState: () => ({ playSpatialSound: (name: string) => { heard.push(name); } }) as never, now: () => clock, ship: () => null, reef: () => reef, blows: () => 0, blow() {} });
   return { ghost, heard, vessel: sharedVessels().get('ghost')! };
 }
 afterEach(() => { setNetRole('solo'); setFriends([]); clearPlayerPoint(); });

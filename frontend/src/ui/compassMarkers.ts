@@ -56,6 +56,7 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   const far = settled(state);
   const bossPos = props.bossActive && state.getBossPosition ? state.getBossPosition() : null;
   if (bossPos) dest('boss', bossPos[0], bossPos[2]);
+  if (state.raid) out.push({ id: 'foe', kind: 'foe', bearing: bearingTo(state.raid.at.x, state.raid.at.z, pp.x, pp.z), text: '' });
   const bearings = state.siege?.bearings || [];
   for (let i = 0; i < bearings.length && i < SIEGE_SLOTS; i++) {
     if (Number.isFinite(bearings[i])) out.push({ id: `siege:${i}`, kind: 'siege', bearing: bearings[i], text: '' });

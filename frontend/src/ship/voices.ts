@@ -30,6 +30,21 @@ export const VOICES = {
     let lp = 0;
     return synth(ctx, 0.8, (t, k) => { lp += (noise() - lp) * 0.06; return (lp * 3 * Math.exp(-t * 6) + 0.6 * Math.sin(TAU * (70 - 22 * k) * t) * Math.exp(-t * 9)) * (1 - k); });
   },
+  // A ship going down: her timbers give, one after another, each lower than the last, and the sea closes over her and bubbles.
+  shipSinks: (ctx: BaseAudioContext) => {
+    let lp = 0, groan = 0;
+    const cracks = Array.from({ length: 9 }, (_, i) => 0.15 + i * 0.42 + 0.2 * Math.random());
+    return synth(ctx, 6.2, (t, k) => {
+      const n = noise(), f = 92 - 44 * k + 7 * Math.sin(TAU * 0.7 * t) + 3 * Math.sin(TAU * 2.3 * t);
+      groan += (TAU * f) / ctx.sampleRate;
+      lp += (n - lp) * (0.02 + 0.05 * k);
+      let crack = 0;
+      for (const at of cracks) if (t > at && t < at + 0.16) crack += n * Math.exp(-(t - at) * 42) * (1 - 0.6 * k);
+      const teeth = Math.max(0, Math.sin(groan)) ** 3 * (0.6 + 0.4 * Math.sin(TAU * 11 * t)) * Math.sin(Math.PI * Math.min(1, k * 1.5)) * 0.5;
+      const bubble = k > 0.45 ? Math.sin(TAU * (190 + 130 * Math.sin(TAU * 3.1 * t) + 90 * Math.sin(TAU * 7.7 * t)) * t) * Math.max(0, Math.sin(TAU * 4.6 * t)) * 0.16 * Math.sin(Math.PI * (k - 0.45) / 0.55) : 0;
+      return (crack * 0.9 + teeth + lp * 3.4 * Math.sin(Math.PI * Math.min(1, k * 1.1)) + bubble) * (1 - k) ** 0.5 * 0.85;
+    });
+  },
   // The ship's bell, two strokes: someone has the wheel.
   shipBell: (ctx: BaseAudioContext) => synth(ctx, 1.9, (t, k) => (bell(1318, t, 3.4) * 0.26 + (t > 0.24 ? bell(1318, t - 0.24, 2.6) * 0.32 : 0)) * (1 - k)),
   // A conch blown from a beach: a breath, then a low note that climbs a fifth and holds.

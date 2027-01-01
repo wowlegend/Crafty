@@ -157,14 +157,15 @@ export async function ghostOf(assets: Worn): Promise<Ghost> {
 
 /** What `pose` draws: ShipBody.tsx says what each is. */
 type Look = Record<'set' | 'fill' | 'side' | 'rudder' | 'wheel' | 'gunYaw' | 'gunPitch' | 'recoil' | 'night', number> & { sails?: number; sky?: number; ghost?: number; sink?: number };
-/** One ship: `group` in her own space, `pose(look, seconds)` each frame, `dispose()` for what is hers alone. `ghost`: a ghost of her, hers from then on. */
-export function makeShip(assets: Worn, { ghost = null }: { ghost?: Ghost | null } = {}) {
+/** One ship: `group` in her own space, `pose(look, seconds)` each frame, `dispose()` for what is hers alone. `ghost`: a ghost of her, hers from then on. `paint`: what her timbers are painted. */
+export function makeShip(assets: Worn, { ghost = null, paint }: { ghost?: Ghost | null; paint?: string } = {}) {
   const { geometry: G, ...worn } = ghost ?? assets;
   // A ghost fades by herself, and each ship wears her own sails: those materials are hers alone.
-  const canvas = worn.canvas.clone(), solid = ghost ? worn.solid.clone() : worn.solid, lit = ghost ? worn.lit.clone() : worn.lit;
+  const canvas = worn.canvas.clone(), solid = ghost || paint ? worn.solid.clone() : worn.solid, lit = ghost ? worn.lit.clone() : worn.lit;
   const group = new THREE.Group();
   group.name = 'pirate-ship';
-  const own: { dispose(): void }[] = ghost ? [canvas, solid, lit, ghost] : [canvas];
+  if (paint && !ghost) solid.color.set(paint);
+  const own: { dispose(): void }[] = ghost ? [canvas, solid, lit, ghost] : paint ? [canvas, solid] : [canvas];
   let suit = 0;
   const mesh = (name: PartName, material = solid, parent: THREE.Object3D = group, at: Triple = G[name].at) => {
     const m = new THREE.Mesh(G[name].geometry, material);

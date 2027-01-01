@@ -120,6 +120,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     struckBySpell(p, weight = 1) {
       // A mere touch, a mantle's or an idol's again and again, only wounds: it would turn a mirror for ever, and ring the bells out of order.
       if (story.away) return false;
+      if (weight >= 1 && GameMethods.ship?.spellAt(p)) return true;
       for (const run of all) if (weight >= 1 || run.id === 'giant') { const by = run.struckBySpell?.(p, weight); if (by) return by; }
       return false;
     },

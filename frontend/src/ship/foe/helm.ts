@@ -1,6 +1,6 @@
-// helm.ts — who steers the ghost ship, and where her guns' shots fall. Pure: the keys a sailor would press (ship/sail.ts), from
+// helm.ts: who steers a ship that fights, and where her guns' shots fall. Pure: the keys a sailor would press (ship/sail.ts), from
 // where she is, what she is after and how deep the water lies; and a volley, the same on every screen that has its numbers.
-import { headway, type HelmKeys, type Hull, type Waters } from '../../ship/sail.ts';
+import { headway, type HelmKeys, type Hull, type Waters } from '../sail.ts';
 
 export interface Spot { x: number; z: number }
 export interface Mark extends Spot { vx: number; vz: number }
@@ -16,15 +16,25 @@ const TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.45, -1.45, 1.9, -1.9, 2
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** The yaw whose bow points along (x, z). */
-const yawTo = (x: number, z: number) => Math.atan2(-x, -z);
+export const yawTo = (x: number, z: number) => Math.atan2(-x, -z);
 
 /** How far ahead of her the water stays deep along `yaw`, metres. */
-function room(h: Readonly<Hull>, yaw: number, deep: Waters['depth']) {
+export function roomAhead(h: Readonly<Hull>, yaw: number, deep: Waters['depth']) {
   const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
   for (const d of LOOKS) {
     for (const side of [-4.5, 0, 4.5]) if (deep(h.x + dx * d - dz * side, h.z + dz * d + dx * side) < SHOAL_M) return d;
   }
   return 60;
+}
+
+/** Of the ways near `course`, the one with the most water under it. */
+export function clearest(h: Readonly<Hull>, course: number, deep: Waters['depth']) {
+  let best = course, bestScore = -Infinity;
+  for (const t of TURNS) {
+    const yaw = course + t, score = roomAhead(h, yaw, deep) * 1.4 - Math.abs(t) * 14 - Math.abs(wrap(yaw - h.yaw)) * 5;
+    if (score > bestScore) { bestScore = score; best = yaw; }
+  }
+  return best;
 }
 
 /** Where she means to go: which way, how fast, and how far ahead of her the water stays deep. */
@@ -45,14 +55,8 @@ export function lookOut(h: Readonly<Hull>, reef: Spot, prey: Mark | null, deep: 
   const off = Math.max(-1.2, Math.min(1.2, (d - far) / 24));
   const tx = (-dz / d) * way - (dx / d) * off, tz = (dx / d) * way - (dz / d) * off;
   const course = yawTo(tx, tz);
-  // Of the ways near her course, the one with the most water under it.
-  let best = course, bestScore = -Infinity;
-  for (const t of TURNS) {
-    const yaw = course + t, clear = room(h, yaw, deep);
-    const score = clear * 1.4 - Math.abs(t) * 14 - Math.abs(wrap(yaw - h.yaw)) * 5;
-    if (score > bestScore) { bestScore = score; best = yaw; }
-  }
-  const ahead = room(h, h.yaw, deep);
+  const best = clearest(h, course, deep);
+  const ahead = roomAhead(h, h.yaw, deep);
   const pace = Math.min(ahead < 12 ? 0 : ahead < 25 ? 4 : ahead < 42 ? 7 : 20, about === prey ? Math.max(8, Math.min(17, Math.hypot(prey.vx, prey.vz) * (d > far + 14 ? 1.4 : 0.95))) : 7.5);
   return { yaw: best, pace, ahead };
 }

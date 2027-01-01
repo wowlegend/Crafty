@@ -4,8 +4,8 @@ import { landBeforeMissions } from '../../world/heightAt.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { pirateSea } from '../../sea/pirateSea.js';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
-import { newHull, stepSail, headway, type HelmKeys } from '../../ship/sail.ts';
-import { BLOWS } from './rules.ts';
+import { newHull, stepSail, headway, type HelmKeys } from '../sail.ts';
+import { BLOWS } from '../../missions/maps/rules.ts';
 import { FLIGHT_S, LEASH_M, RING_M, SHIP_HIT_M, broadside, lookOut, nearestShot, shotsOf, steer, type Course, type Mark } from './helm.ts';
 
 const DT = 1 / 20;

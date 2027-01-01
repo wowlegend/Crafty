@@ -87,7 +87,7 @@ function aim(camera: THREE.PerspectiveCamera, astern: number) {
     if (a < off) { off = a; best = e.position; }
   }
   let led: Target | null = null;
-  for (const t of targets) {
+  for (const list of lists.values()) for (const t of list) {
     const dx = t.x - _q.x, dy = t.y - _q.y, dz = t.z - _q.z, d = Math.hypot(dx, dy, dz);
     if (d > FAR_M + astern) continue;
     const kept = thumb && held !== null && (t === held || (t.x === held.x && t.z === held.z));
@@ -114,10 +114,11 @@ function aim(camera: THREE.PerspectiveCamera, astern: number) {
 }
 /** A thing a ball may be wanted for that is no mob: barrels, a lamp in a cave, a ship. `vx` and `vz` when it sails, and `meets`
  *  whether a ball at a place has struck it, where it is not ground. */
-export interface Target extends Vec { vx?: number; vz?: number; meets?(p: Vec): boolean }
-let targets: readonly Target[] = [];
-/** Whoever owns them keeps the list, and may move what is in it. */
-export const setTargets = (list: readonly Target[]) => { targets = list; };
+export interface Target extends Vec { vx?: number; vz?: number; meets?(p: Vec): boolean; /** A spell came down at `p`: whether it is this one's, which has felt it then. */ spell?(p: Vec): boolean }
+const lists = new Map<string, readonly Target[]>();
+/** Whoever owns some keeps their own list, under their name, and may move what is in it. */
+export const setTargets = (list: readonly Target[], owner: string) => { lists.set(owner, list); };
+export const spellAt = (p: Vec) => { for (const list of lists.values()) for (const t of list) if (t.spell?.(p)) return true; return false; };
 
 const ASTERN_M = 19;
 /** The gunner's own eye, in her space. */
@@ -158,7 +159,7 @@ function struck({ at: p, theirs }: Ball) {
   for (const e of mobsQuery.entities) {
     if (canPlayerDamage(e) && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
   }
-  if (targets.some((t) => t.meets?.(p))) return true;
+  for (const list of lists.values()) if (list.some((t) => t.meets?.(p))) return true;
   // The giant stops a ball with its shell, and claw, buds and eyes feel one as a spell: under a weight of 1 no other place is asked (missions/missions.ts),
   // and one of 0 only stops there.
   return !!GameMethods.mission?.struckBySpell(p, theirs ? 0 : 0.99);

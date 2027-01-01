@@ -5,9 +5,9 @@
 //   set      0..1  how far her sails are raised        fill    0..1  how full of wind they stand
 //   side    -1..1  where the boom swings (+1 starboard) wheel  radians  rudder  radians (+ its tail to starboard)
 //   gunYaw, gunPitch  radians (+ to port, + up)          recoil  0..1    night  0..1 how bright her lamps burn
-//   sails    0..5  the suit of sails she wears (sailClothPicture.ts DYES; left out, her own)
+//   sails    0..11 the suit of sails she wears (sailClothPicture.ts DYES; left out, her own)
 //   sky      0..1  on the air: her sails are full of light (left out, 0)
-// With `ghost` she is the ghost ship: the same ship in sea-green light, her sails in rags. Two more numbers are read then:
+// With `paint` her timbers are of that colour. With `ghost` she is the ghost ship: the same ship in sea-green light, her sails in rags. Two more numbers are read then:
 //   ghost    0..1  how much of her is here (left out, all)  sink  0..1  going under: she flares and is gone (whoever places her tilts and lowers her)
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -40,7 +40,7 @@ type ShipLook = Omit<typeof shipLook, 'sails' | 'sky'> & { sails?: number; sky?:
 /** Every sail and line of her is worked out anew for a picture. From this far off, metres, one in three will do, and from further one in ten. */
 const NEAR_M = 90, FAR_M = 260;
 
-export function ShipBody({ look, ghost = false }: { look: Readonly<ShipLook>; ghost?: boolean }) {
+export function ShipBody({ look, ghost = false, paint }: { look: Readonly<ShipLook>; ghost?: boolean; paint?: string }) {
   const [ship, setShip] = useState<Ship | null>(null);
   const lamp = useRef<Object3D & { intensity: number }>(null);
   useEffect(() => {
@@ -48,11 +48,11 @@ export function ShipBody({ look, ghost = false }: { look: Readonly<ShipLook>; gh
     preloadShip().then(async (a) => {
       const pale = ghost ? await ghostOf(a) : null;
       if (gone) { pale?.dispose(); return; }
-      made = makeShip(a, { ghost: pale });
+      made = makeShip(a, { ghost: pale, paint });
       setShip(made);
     }).catch((err) => console.warn('the ship did not load', err));
     return () => { gone = true; made?.dispose(); };
-  }, [ghost]);
+  }, [ghost, paint]);
   const frame = useRef(0);
   useFrame(({ camera }) => {
     if (!ship || ship.group.parent?.visible === false) return;

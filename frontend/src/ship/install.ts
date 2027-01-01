@@ -10,14 +10,21 @@ import { ShipScene } from './ShipScene.tsx';
 import { ShipHud } from './ShipHud.tsx';
 import { VOICES } from './voices.ts';
 import { WORDS } from './words.ts';
+import { RaidBar, RaidTip } from './foe/RaidBar.tsx';
+import { RaidScene } from './foe/RaidScene.tsx';
+import { deep, foe, hasten } from './foe/raid.ts';
+import { horizon } from './foe/captains.ts';
+import { WORDS as RAID } from './foe/words.ts';
 import { Cove } from '../sea/Cove.tsx';
 
-function Scene() { return createElement(Fragment, null, createElement(Cove), createElement(ShipScene)); }
+function Scene() { return createElement(Fragment, null, createElement(Cove), createElement(ShipScene), createElement(RaidScene)); }
 
 export function installShip() {
   mergeStrings(WORDS);
+  mergeStrings(RAID);
   registerVoices(VOICES);
   (GameMethods as Record<string, unknown>).ship = shipDoor;
-  useGameStore.setState({ shipViews: { Scene, Hud: ShipHud } });
+  useGameStore.setState({ shipViews: { Scene, Hud: ShipHud, RaidBar, RaidTip } });
   registerTestHook('ship', () => shipDoor);
+  registerTestHook('raid', () => ({ foe, deep, horizon, hasten, fight: useGameStore.getState().raid }));
 }

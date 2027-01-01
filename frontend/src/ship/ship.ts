@@ -40,7 +40,7 @@ import { onWave, waveHere } from '../world/standingWaveHere.ts';
 import { buildsInWater } from './builds.ts';
 import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
 import { DECK, GUN, HELM, MAST } from './shipShape.js';
-import { loadGun, fire, stepGun, gun } from './gun.ts';
+import { loadGun, fire, stepGun, gun, spellAt } from './gun.ts';
 import { wrapAngle } from '../utils/maths.ts';
 import { tellOnce } from '../utils/tellOnce.ts';
 
@@ -872,7 +872,7 @@ export const shipDoor = Object.freeze({
   },
   /** Her turn in the world. */
   turn,
-  onShip, fromShip, setStands, walkDeck,
+  onShip, fromShip, setStands, walkDeck, spellAt,
 });
 export type ShipDoor = typeof shipDoor;
 loadGun({ hull: shipHull, onShip });

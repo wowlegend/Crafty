@@ -8,6 +8,7 @@ import { useGameStore } from '../store/useGameStore';
 import { lazySlot } from '../utils/late.ts';
 import { ShipBody } from './ShipBody.jsx';
 import { NEST } from './deck.ts';
+import { suitUp } from './foe/captains.ts';
 import { MAST } from './shipShape.js';
 import { PooledLight } from '../render/lightPool.tsx';
 import { look, shipHull, turn } from './ship.ts';
@@ -26,6 +27,7 @@ export function ShipScene() {
   const _e = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []), _q = useMemo(() => new THREE.Quaternion(), []);
   useFrame(() => {
     const h = shipHull(), g = root.current;
+    look.sails = suitUp(useGameStore.getState().missions);
     if (g) {
       g.position.set(h.x, h.y, h.z);
       g.quaternion.copy(turn);

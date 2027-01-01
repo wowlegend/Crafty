@@ -6,6 +6,7 @@ import type { Line } from '../i18n/i18n.ts';
 import type { Gear } from '../travel/gear.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
 import type { ComponentType } from 'react';
+import type { Flat } from '../types/place.ts';
 import type { Slice } from './gameState.ts';
 
 export interface TravelFields {
@@ -23,7 +24,9 @@ export interface TravelFields {
   /** Who has her wheel: a player's id (net/players.ts), -1 for nobody. */
   helm: number;
   shipState: 'wheel' | 'near' | 'gun' | 'man' | 'board' | 'join' | 'bell' | 'call' | 'sky' | 'aloft' | null;
-  shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
+  /** The pirate captain being fought (ship/foe/raid.ts): the how manieth of them, the blows she has left of how many, whether she is about to ram, and where she is: read it, never keep it. */
+  raid: { n: number; left: number; whole: number; comes: boolean; at: Readonly<Flat> } | null;
+  shipViews: Record<'Hud' | 'Scene' | 'RaidBar' | 'RaidTip', ComponentType> | null;
 }
 
 export const travel = () => ({
@@ -33,6 +36,7 @@ export const travel = () => ({
   helm: -1,
   shipState: null,
   shipViews: null,
+  raid: null,
 
   // The kite and the hook (travel/gear.ts), saved; and the word on how to use one while it shows.
   travelGear: {},
