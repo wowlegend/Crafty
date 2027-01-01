@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 1420 steps, {"at":[695.4,47.4,726.7],"health":"157/310","alive":true,"level":9,"coins":6,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":["zombie 8.2 m","emberhusk 16.2 m"],"panel":[]}
+  ... anything goes, 90 s: 5866 steps, {"at":[667,49.2,765.6],"health":"343/350","alive":true,"level":9,"coins":57,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":["showPicture"]}
+ok   anything goes (202 s played in 91 s) {"where":"home","acts":380,"buttons":126,"panels":"Controls LandMap FieldGuide Inventory Powers QuestLog Settings WorldManager Picture Credits Achievements BuildingTools","falls":0} {"steps":6130,"metres":595}
+       4s presses anything at home
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+ok   new world (20 s played in 32 s) {"land":31893555056} {}
+
+robot (keys, dice 2435): 4 of 4 legs, 4 min of play in 2.3 min
