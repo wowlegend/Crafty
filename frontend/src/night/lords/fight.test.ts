@@ -49,6 +49,21 @@ describe('held', () => {
     const stone = lord('stone'); go(7000); hit(stone, 2.5); hit(stone, 2.5); hit(stone, 2.5); go(1000);
     expect(stone.staggerUntil, 'its face is down').toBeGreaterThan(worldNow());
   });
+
+  it.each(['mirrored', 'stone'])('a parry brings the guard of the %s down also while nothing holds it, and holds it no longer than that', (nature) => {
+    const e = lord(nature), reels = () => (e.staggerUntil ?? 0) > worldNow();
+    /** What a parry leaves on it (fight/theirBlows.ts). */
+    const parried = () => { e.parriedAt = worldNow(); e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700); e.windupUntil = 0; };
+    const heldFor = (ms: number) => { let n = 0; for (let t = 0; t < ms; t += 50) { go(50); if (reels()) n += 50; } return n; };
+    go(100);
+    for (let t = 0; t < 2000; t += 50) { e.staggerUntil = worldNow() + 300; go(50); }
+    expect([e.missionOpen, reels()], 'SETUP: it was held for as long as it may be').toEqual([false, false]);
+    parried(); go(50);
+    expect(e.missionOpen).toBe(true);
+    expect(heldFor(1700)).toBeLessThan(1600);
+    parried();
+    expect(heldFor(900), 'open already, it is held by a parry as by anything else').toBe(0);
+  });
 });
 
 describe('struck', () => {

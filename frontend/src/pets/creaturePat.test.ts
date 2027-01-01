@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { alliesQuery, ecs } from '../ecs/world.ts';
-import { registerCreatureTypes } from '../game/creatures.ts';
+import { CREATURES, registerCreatureTypes } from '../game/creatures.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { adoptCreature } from '../world/squadPersistence.ts';
 import { comesToHand, patMate, patOffer } from './creaturePat.ts';
@@ -18,12 +18,12 @@ beforeEach(() => {
   useGameStore.setState({ isAlive: true, playerPosition: eye, gameCamera: camera, fightSize: 0, lastHurtAt: 0, coach: null, shipState: null, playSpatialSound: vi.fn(), addNotification: vi.fn(), treasureChestsList: [] } as never);
 });
 afterEach(() => { for (const a of [...alliesQuery.entities]) ecs.remove(a); });
-const beside = (at = { x: 0, y: 52.5, z: -1.3 }) => adoptCreature(useGameStore, { type: 'rimelet' }, at)!;
+const beside = (at = { x: 0, y: 52.5, z: -1.3 }, type = 'rimelet') => adoptCreature(useGameStore, { type }, at)!;
 
 it('asks by its name once they stand, and a pat makes it hop', () => {
   const pal = beside();
   pal.givenName = 'Mochi';
-  expect(patOffer(), 'not to whoever walks by').toBe(null);
+  expect([patOffer(), patMate()], 'not to whoever walks by').toEqual([null, false]);
   expect(asked()).toBe('Mochi');
   expect(patMate()).toBe(true);
   expect(pal.toss?.at).toBe(now);
@@ -51,4 +51,18 @@ it('one they stand and look at comes to the hand, waits there for a while, and i
   expect(comesToHand(ahead), 'nobody patted it').toBe(null);
   now += 60_000; eye.x = 1;
   expect(comesToHand(ahead), 'nor while they walk').toBe(null);
+});
+
+it('a great one stops at its own skin, beside the middle of the view, and within reach of the hand there', () => {
+  for (const { id: type, bodySize: [wide, , long] } of Object.values(CREATURES)) {
+    const pal = beside({ x: 0.3, y: 52.5, z: -6 }, type), ahead = { x: 0, z: -1 };
+    comesToHand(ahead); now += 600;
+    const at = comesToHand(ahead)!;
+    expect(Math.hypot(at.x, at.z), type).toBeGreaterThan(0.9 + Math.max(wide, long) / 2);
+    expect(Math.abs(at.x), type).toBeGreaterThan(0.6);
+    pal.position.set(at.x, 52.5, at.z);
+    expect(patOffer(), type).not.toBe(null);
+    ecs.remove(pal);
+    now += 1e5;
+  }
 });

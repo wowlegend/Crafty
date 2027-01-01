@@ -109,7 +109,7 @@ export function stepVillageAnimals(dt: number): void {
 }
 
 /** Whether the cat is under the player's hand, and what they mean by it. */
-const catAtHand = (): boolean => here && cat.placed && cat.happyUntil <= worldNow() && atHand(cat, REACH_M);
+const catAtHand = (): boolean => here && cat.placed && cat.happyUntil <= worldNow() && atHand(cat, REACH_M, true);
 
 /** The line for what strokeCat would do from here, or null. */
 export const catOffer = (): Line | null => (catAtHand() ? 'act.stroke' : null);

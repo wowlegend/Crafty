@@ -116,6 +116,20 @@ describe('a monster the host runs', () => {
     expect(e.spellSlowUntil).toBeLessThan(g.host.now() + 1000);
   });
 
+  it('a friend\'s parry of it is known for one where it is run, though it reels there already', () => {
+    g.run(4000);
+    const e = near(), theirs = [...g.guest.mobsQuery.entities].find((m) => m.id === e.id);
+    e.staggerUntil = g.host.now() + 4000;
+    g.run(300);
+    expect(e.parriedAt).toBe(undefined);
+    theirs.parriedAt = g.guest.now();
+    g.run(300);
+    const at = e.parriedAt;
+    expect(at).toBeGreaterThan(g.host.now() - 300);
+    g.run(900);
+    expect(e.parriedAt, 'and told once').toBe(at);
+  });
+
   it('snarls on a friend\'s screen when it notices them, and dies aloud', () => {
     const e = near();
     expect(voices()).toEqual([]);

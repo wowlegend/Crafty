@@ -333,6 +333,7 @@ describe('a guard', () => {
     const e = husk(1.8);
     expect(blow(guarding(0.05).f, 'melee', `mob:${e.id}`)).toBe(0);
     expect(e.staggerUntil).toBeGreaterThan(worldNow() + 1000);
+    expect(e.parriedAt, 'a lord asks what made it reel (night/lords/fight.ts)').toBe(worldNow());
     expect(blow(guarding(0.05).f, 'projectile', 'mob:7')).toBe(0);
   });
   it('pressed in the very frame a blow lands turns it away', () => {

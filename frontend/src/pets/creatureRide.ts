@@ -1,15 +1,17 @@
 // creatureRide.ts: the last shape of a creature carries its player (mounts.ts), as the grown storm pup does (petBrain.ts): the talk key beside it, and the same key to come
-// down. It is one of the squad the while, so its body is the squad's own, put under the rider each frame it is drawn (render/MobModel.tsx), and friends see it there.
+// down; the first time it is patted first. It is one of the squad the while, so its body is the squad's own, put under the rider each frame it is drawn (render/MobModel.tsx), and friends see it there.
 import type { Camera } from 'three';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Ally } from '../ecs/entity.ts';
 import { alliesQuery } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import type { Line } from '../i18n/i18n.ts';
+import { bodySizeOf } from '../game/mobSlide.ts';
 import { reshaped } from '../powers/form.ts';
 import { eyeOf } from '../render/playerEye.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { atHand } from './atHand.ts';
+import { contents, patMate, patting } from './creaturePat.ts';
 import { MOUNTS, RIDDEN, carries, type MountKind } from './mounts.ts';
 import { deckPet } from './petAboard.ts';
 import { dismount, mount, onRide, rideNow, riding } from './ride.ts';
@@ -21,19 +23,23 @@ let under: Ally | null = null;
 function atTheHand(): (Ally & { type: MountKind }) | null {
   const s = useGameStore.getState();
   if (riding() || s.beastFormActive || reshaped() || deckPet.on || (s.shipState && s.shipState !== 'near') || (s.fightSize ?? 0) > 0) return null;
+  const first = patting();
+  if (first && carries(first.type)) return first as Ally & { type: MountKind };
   for (const a of alliesQuery.entities) {
     const { x, y, z } = a.position;
-    if (carries(a.type) && !a.riseFor && atHand({ x, y: y - 0.5, z }, REACH_M + (a.bodySize?.[0] ?? 1) / 2)) return a as Ally & { type: MountKind };
+    if (carries(a.type) && !a.riseFor && atHand({ x, y: y - 0.5, z }, REACH_M + bodySizeOf(a)[0] / 2)) return a as Ally & { type: MountKind };
   }
   return null;
 }
 /** The line for what climbOn would do from here, or null. */
-export const climbOffer = (): Line | null => (atTheHand() ? 'act.climb' : null);
+export const climbOffer = (): Line | null => { const a = atTheHand(); return a && (a === patting() ? 'act.mate' : 'act.climb'); };
 
-/** The talk verb beside it: up into the saddle. True when the press was its. */
+/** The talk verb beside it: a pat for one that waits for it, and up into the saddle. True when the press was its. */
 export function climbOn(): boolean {
   const a = atTheHand(), s = useGameStore.getState();
   if (!a) return false;
+  if (a === patting()) return patMate();
+  contents(a);
   const m = s.gameCamera?.matrixWorld.elements;
   mount(a.type, m ? Math.atan2(m[8], m[10]) : 0);
   under = a;

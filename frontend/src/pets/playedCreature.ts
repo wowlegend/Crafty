@@ -9,6 +9,7 @@ import { APART_M, besidePlayer } from '../game/beside.ts';
 import { ON_THE_GROUND, bossTargets } from '../game/bossCombat.ts';
 import { isCreature } from '../game/creatures.ts';
 import { groundForMover } from '../game/mobFloor.ts';
+import { bodySizeOf } from '../game/mobSlide.ts';
 import { poiseOf } from '../game/poise.ts';
 import { natureOf, type Target } from '../game/squadAI.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -38,7 +39,7 @@ const now: Played = { a: null, vx: 0, vz: 0, vy: 0, air: false, ready: 0, nth: 0
 const mine = () => alliesQuery.entities.filter((a) => !a.riseFor && a.health > 0 && !a.carries); // the one under the player has its rider
 GameMethods.playable = () => mine().length > 0;
 
-const cry = (a: Ally, pitch: number) => S().playSpatialSound?.('littleChirp', [a.position.x, a.position.y + 0.3, a.position.z], pitch / Math.max(0.6, a.bodySize?.[1] ?? 1), 26);
+const cry = (a: Ally, pitch: number) => S().playSpatialSound?.('littleChirp', [a.position.x, a.position.y + 0.3, a.position.z], pitch / Math.min(2, Math.max(0.6, bodySizeOf(a)[1])), 26);
 function take(a: Ally | null) {
   if (now.a) now.a.played = false;
   Object.assign(now, { a, vx: 0, vz: 0, vy: 0, air: false, nth: 0, lunge: 0, apart: 0 });
@@ -54,7 +55,7 @@ function foeOf(a: Ally, fx: number, fz: number): Target | null {
   let best: Target | null = null, least = Infinity;
   for (const f of bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND)) {
     if (f.health <= 0 || f.passive || leftAlone(f)) continue;
-    const dx = f.position.x - a.position.x, dz = f.position.z - a.position.z, d = Math.hypot(dx, dz), reach = REACH_M + (a.bodySize?.[0] ?? 0.8) / 2 + (('bodyRadius' in f && f.bodyRadius) || 0.4);
+    const dx = f.position.x - a.position.x, dz = f.position.z - a.position.z, d = Math.hypot(dx, dz), reach = REACH_M + bodySizeOf(a)[0] / 2 + (('bodyRadius' in f && f.bodyRadius) || 0.4);
     if (d > reach || Math.abs(f.position.y - a.position.y) > 3) continue;
     const off = d + (1 - (dx * fx + dz * fz) / (d || 1)) * 1.6;
     if (off < least && blowLands(S().getMobFloor, a.position, feetOf(a), f.position, feetOf(f))) { least = off; best = f; }
@@ -132,7 +133,7 @@ export function stepPlayed(dt: number): void {
     const ox = (a.position.x - p.x) / out, oz = (a.position.z - p.z) / out, off = Math.max(0, vx * ox + vz * oz);
     vx -= ox * off; vz -= oz * off;
   }
-  const feet = a.position.y - 0.5, swims = surfaceBlockAt(a.position.x, a.position.z).isWater, half = Math.min(0.6, (a.bodySize?.[0] ?? 0.8) / 2);
+  const feet = a.position.y - 0.5, swims = surfaceBlockAt(a.position.x, a.position.z).isWater, half = Math.min(0.6, bodySizeOf(a)[0] / 2);
   const goes = (dx: number, dz: number) => {
     if (!dx && !dz || floorAt(a.position.x + dx + Math.sign(dx) * half, a.position.z + dz + Math.sign(dz) * half, feet, swims) === null || floorAt(a.position.x + dx, a.position.z + dz, feet, swims) === null) return;
     a.position.x += dx; a.position.z += dz;
