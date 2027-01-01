@@ -1,0 +1,90 @@
+diff --git a/frontend/src/missions/lanterns/look.ts b/frontend/src/missions/lanterns/look.ts
+index f720824802..d896727a77 100644
+--- a/frontend/src/missions/lanterns/look.ts
++++ b/frontend/src/missions/lanterns/look.ts
+@@ -25,7 +25,7 @@ interface Dress {
+   readonly shards: string | null;
+ }
+ export const DRESS: Readonly<Record<Land, Dress>> = {
+-  meadow: { bare: '#8A7A4C', green: '#4F8F2E', brim: '#6FA63A', rock: '#C9BEAC', grass: 1, tips: ['#9CCB3E', '#C8D96A'], trees: ['oak-0', 'birch-1', 'oak-2', 'birch-3'], tall: [6, 9], shards: null },
++  meadow: { bare: '#8A7A4C', green: '#4F8F2E', brim: '#6FA63A', rock: '#CDC6D2', grass: 1, tips: ['#9CCB3E', '#C8D96A'], trees: ['oak-0', 'birch-1', 'oak-2', 'birch-3'], tall: [6, 9], shards: null },
+   snow: { bare: '#C9D6E2', green: '#EEF5FB', brim: '#FFFFFF', rock: '#B4BECC', grass: 0.16, tips: ['#B9CBB8', '#DDE8E4'], trees: ['snowpine-0', 'snowpine-2', 'snowpine-1', 'pine-1'], tall: [7, 11], shards: '#9FE3FF' },
+   ember: { bare: '#8A6A5A', green: '#5E4A44', brim: '#A0674A', rock: '#8A7468', grass: 0.12, tips: ['#C98A3A', '#8A5A34'], trees: ['snag-0', 'snag-1', 'snag-2'], tall: [5, 8], shards: '#FF7A2A' },
+   autumn: { bare: '#8C6A3A', green: '#A8882E', brim: '#C79B36', rock: '#C2A88C', grass: 0.85, tips: ['#E3B23C', '#D9772E'], trees: ['maple-0', 'maple-2', 'maple-1', 'birch-2'], tall: [6, 9], shards: null },
+@@ -72,6 +72,26 @@ export function rockOf(isle: Isle) {
+   g.computeVertexNormals();
+   return g;
+ }
++/** What hangs over its edge: long grass in clumps, and roots. Without it an island was a green lid on a bowl. */
++export function hemOf(isle: Isle) {
++  const look = DRESS[isle.land], rnd = seeded(isle.seed * 7 + 5), at: number[] = [], normal: number[] = [], color: number[] = [], index: number[] = [], p = isle.seed % 53;
++  const top = new THREE.Color(look.brim), tips = look.tips.map((h) => new THREE.Color(h)), earth = new THREE.Color('#5A4230'), BLADES = 3200;
++  for (let i = 0; i < BLADES; i++) {
++    // By steps all round it, so that the first few hundred of them are the whole edge, thinner.
++    const a = ((((i * 1117) % BLADES) + rnd()) / BLADES) * Math.PI * 2, R = edgeOf(isle, a), root = i % 14 === 7, clump = smoothstep(0.1, 0.9, 0.5 + 0.35 * Math.sin(a * 23 + p) + 0.3 * Math.sin(a * 61 + p * 2));
++    const wide = root ? 0.02 + 0.035 * rnd() : 0.022 + 0.045 * rnd(), long = root ? 1 + 2.4 * rnd() ** 2 : (0.25 + 1.5 * clump) * (0.45 + 0.75 * rnd()), over = root ? 0.5 : 0.35 + 0.7 * rnd(), sway = (rnd() - 0.5) * 0.7;
++    const y = (groundAt(isle, Math.sin(a) * (R - 0.3), Math.cos(a) * (R - 0.3)) ?? -0.5) + (root ? -0.4 : 0.1), tone = 0.7 + 0.5 * rnd(), first = at.length / 3;
++    _d.copy(tips[0]!).lerp(tips[1]!, rnd() ** 2);
++    // Out over the brim in a bow, and down.
++    for (let k = 0; k <= 3; k++) {
++      const q = k / 3, out = -0.3 + (over + 0.3) * Math.sin(Math.min(1, q * 1.35) * 1.57), w = (wide * (1 - q ** 2 * 0.92)) / R, h = y + (root ? 0 : 0.16 * Math.sin(Math.min(1, q * 2) * 3.14)) - long * q * q;
++      _c.copy(root ? earth : top).lerp(root ? earth : _d, q * 0.8).multiplyScalar(tone * (0.62 + 0.38 * q));
++      for (const s of [-1, 1]) { const t = a + s * w + (sway * q * q) / R; at.push(Math.sin(t) * (R + out), h, Math.cos(t) * (R + out)); normal.push(Math.sin(t) * 0.6, 0.8, Math.cos(t) * 0.6); color.push(_c.r, _c.g, _c.b); }
++      if (k) { const o = first + k * 2; index.push(o - 2, o, o - 1, o - 1, o, o + 1); }
++    }
++  }
++  return shapeOf({ position: at, normal, color }, index); // its blades look to the sky, whichever way they hang
++}
+ /** What is solid of an island: its ground, and its rock so far that nobody runs in under it. */
+ export function solidOf(isle: Isle): [Float32Array, Uint32Array] {
+   const ground = groundOf(isle), p = ground.getAttribute('position'), ix = ground.index!, n = p.count, at = new Float32Array((n + 1) * 3), rim = RINGS * TURNS;
+diff --git a/frontend/src/missions/lanterns/scene.tsx b/frontend/src/missions/lanterns/scene.tsx
+index 9edf98733c..69c2abdd8b 100644
+--- a/frontend/src/missions/lanterns/scene.tsx
++++ b/frontend/src/missions/lanterns/scene.tsx
+@@ -20,13 +20,15 @@ import { fetchGear } from '../../night/lords/carved.ts';
+ import { King, StormBells } from './TrialViews.tsx';
+ import { drawn, kit, light, once, pulse } from './glow.ts';
+ import { bellAt, BELLS } from './bells.ts';
+-import { DRESS, grassOf, groundOf, lampStrings, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
++import { DRESS, grassOf, groundOf, hemOf, lampStrings, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
+ import type { RoadRun, Way } from './run.ts';
+ import { USED_M, type Singer } from './trials.ts';
+ import { legsOf, ONCE, SONG, type Isle } from './rules.ts';
+ import { groundAt, LAMP_AT, singerAt } from './shape.ts';
+ 
+ interface RunProps { run: RoadRun }
++/** The grass over an island's edge. */
++const HEM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, forceSinglePass: true });
+ const GLOW = '#FFB84A', SINGS = ['#FF7A5A', '#FFD25A', '#7FE08A', '#7FB8FF'] as const;
+ 
+ /** A paper lantern `size` metres tall; `burns` says how brightly, 0 to 1. */
+@@ -64,8 +66,8 @@ const offOf = (way: 'comes' | 'goes', ms: number) => (way === 'goes' ? SKY_M * M
+ export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'comes' | 'goes' | undefined }) {
+   const { isle, mid } = told, look = DRESS[isle.land], [near, setNear] = useState(false), beats = useRef(0), root = useRef<THREE.Group>(null), burn = useRef(told.lit ? 1 : 0), lamp = useRef<{ intensity: number } | null>(null), since = useRef(worldNow()), was = useRef(way);
+   if (was.current !== way) { was.current = way; since.current = worldNow(); }
+-  const [ground, rock, shards, shine] = useMemo(() => [groundOf(isle), rockOf(isle), look.shards ? shardsOf(isle) : null, look.shards ? new THREE.MeshStandardMaterial({ vertexColors: true, color: look.shards, emissive: look.shards, emissiveIntensity: 0.55, roughness: 0.25 }) : null] as const, [isle, look]);
+-  useEffect(() => () => { ground.dispose(); rock.dispose(); shards?.dispose(); shine?.dispose(); }, [ground, rock, shards, shine]);
++  const [ground, rock, hem, shards, shine] = useMemo(() => [groundOf(isle), rockOf(isle), hemOf(isle), look.shards ? shardsOf(isle) : null, look.shards ? new THREE.MeshStandardMaterial({ vertexColors: true, color: look.shards, emissive: look.shards, emissiveIntensity: 0.55, roughness: 0.25 }) : null] as const, [isle, look]);
++  useEffect(() => () => { ground.dispose(); rock.dispose(); hem.dispose(); shards?.dispose(); shine?.dispose(); }, [ground, rock, hem, shards, shine]);
+   const grass = useMemo(() => (near ? grassOf(isle, useGameStore.getState().qualityTier === 'low' ? 0.45 : useGameStore.getState().qualityTier === 'med' ? 0.75 : 1) : null), [near, isle]);
+   useEffect(() => () => { grass?.dispose(); }, [grass]);
+   useFrame((_, delta) => {
+@@ -74,6 +76,7 @@ export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'co
+       const p = me(), d = root.current.getWorldPosition(_v).distanceTo(p as unknown as THREE.Vector3);
+       root.current.visible = d < SEEN_M;
+       if (near ? d > GRASS_GONE_M : d < GRASS_M) setNear(!near);
++      hem.setDrawRange(0, 18 * Math.round((hem.index!.count / 18) * (d < GRASS_GONE_M ? 1 : d < 260 ? 0.4 : 0.12) * (useGameStore.getState().qualityTier === 'low' ? 0.5 : 1)));
+     }
+     const lit = way === 'goes' ? told.lit : run.isles().find((o) => o.key === told.key)?.lit ?? false;
+     burn.current += ((lit ? 1 : 0.02) - burn.current) * Math.min(1, worldDelta(delta) * 1.6);
+@@ -83,7 +86,8 @@ export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'co
+   return (
+     <group ref={root} position={[mid.x, mid.h, mid.z]}>
+       <mesh geometry={ground} material={surface('worn', { color: '#FFFFFF', tile: 3.2, shaded: true, rough: 0.95 })} receiveShadow />
+-      <mesh geometry={rock} material={surface('rock', { color: look.rock, tile: 6, shaded: true, rough: 0.88 })} castShadow receiveShadow />
++      <mesh geometry={rock} material={surface('rock', { color: look.rock, tile: 6, shaded: true, rough: 0.88, weathered: true })} castShadow receiveShadow />
++      <mesh geometry={hem} material={HEM} receiveShadow />
+       {shards && shine && <mesh geometry={shards} material={shine} castShadow />}
+       {grass && <primitive object={grass} />}
+       <group position={[LAMP_AT.x, top, LAMP_AT.z]}>
