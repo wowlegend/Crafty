@@ -1,0 +1,10 @@
+firefox 162.0.1 gives {"webgpu":"yes","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1), or similar","largest":8192,"cores":3,"memory":"not told","storage":"10240 MB","worker":true,"sound":48000,"clock":1,"canvas":"as drawn","agent":"Gecko/20100101 Firefox/162.0"}
+ok   title (7 s played in 18 s) {} {"steps":220,"films":1}
+  ... first fight, 45 s: 782 steps, {"at":[-1.2,52.8,-5.8],"health":"210/210","alive":true,"level":3,"coins":42,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (29 s played in 62 s) {"weapon":"Galewing Knives","dug":0} {"steps":872,"swings":25,"casts":11,"dodges":3,"roars":1,"jumps":1,"metres":200}
+ok   first errand (65 s played in 8 s) {"level":4,"coins":68,"at":"13","left":16} {"steps":154,"metres":33}
+       146s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 11 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":199,"metres":33}
+ok   save and reload (20 s played in 35 s) {"moved":0} {}
+
+robot (keys, dice 1): 5 of 5 legs, 2 min of play in 2.2 min
