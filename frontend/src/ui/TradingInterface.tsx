@@ -17,6 +17,7 @@ import { itemName } from './menu/names.ts';
 import { ownPress } from '../input/ownPress.ts';
 import { entityName } from '../game/creatureName.ts';
 import { ItemIcon } from './panels/itemUi.tsx';
+import { Plus } from './crates/weaponText.tsx';
 
 /** What the merchant sells. The coins come from surviving nights; what they buy is drunk from the bag. */
 const WARES: readonly { item: ItemName; cost: number }[] = [{ item: 'Health Potion', cost: 12 }, { item: 'Mana Potion', cost: 10 }];
@@ -29,7 +30,7 @@ function Ware({ item, note, price, have, short = false, children, testId }: {
   return (
     <div className="cut lit-row ware" data-testid={testId}>
       <Slot rarity={rarity} className="w-16"><ItemIcon itemName={item} size={40} />{have > 0 && <span className="bag-n">{have}</span>}</Slot>
-      <span className="offer-name"><b>{itemName(t, item)}</b><RarityPips rarity={rarity} />{note && <small>{note}</small>}</span>
+      <span className="offer-name"><b>{itemName(t, item)} <Plus name={item} /></b><RarityPips rarity={rarity} />{note && <small>{note}</small>}</span>
       <span className={`ware-price ${short ? 'ware-short' : ''}`}><Coin size={24} />{price}</span>
       <span className="ware-do">{children}</span>
     </div>
@@ -40,7 +41,7 @@ function Ware({ item, note, price, have, short = false, children, testId }: {
  *  (game/merchant.js). Mined blocks buy nothing here. */
 export const TradingInterface = React.memo(({ villager, onClose }: { villager: GameState['selectedVillager']; onClose: () => void }) => {
   const t = useT();
-  const s = useGameStore(useShallow((g) => ({ coins: g.coins || 0, inventory: g.inventory, sellToMerchant: g.sellToMerchant, sellSpareWeapon: g.sellSpareWeapon, gift: g.crates.gift, equipment: g.equipment, spendCoins: g.spendCoins, addToInventory: g.addToInventory, maxHealth: g.maxHealth })));
+  const s = useGameStore(useShallow((g) => ({ coins: g.coins || 0, inventory: g.inventory, sellToMerchant: g.sellToMerchant, sellSpareWeapon: g.sellSpareWeapon, gift: g.crates.gift, equipment: g.equipment, weaponTemper: g.weaponTemper, spendCoins: g.spendCoins, addToInventory: g.addToInventory, maxHealth: g.maxHealth })));
   const { playPickup } = useGameSounds();
   const [said, setSaid] = useState<Said | null>(null);
   const [asking, setAsking] = useState<string | null>(null); // the prized weapon whose Sell was pressed

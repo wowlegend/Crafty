@@ -1,6 +1,6 @@
 // drink.ts: the player drinks (game/flasks.ts): a moment's slow walk, and then the health. Nothing they do themselves stops it: when a blow or a roll did,
-// two players of three pressed the key in the middle of a fight, got nothing and were told nothing (24 Dec 2026). Being knocked off their feet puts the
-// flask away unspent.
+// two players of three pressed the key in the middle of a fight, got nothing and were told nothing (24 Dec 2026). Knocked off their feet they drink when they are
+// up again: a flask that was put away unsaid read as an empty one (1 Jan 2027).
 import { lightsNow, stepsFrom } from './fires.ts';
 import { drinkNow, FLASK, POTION } from '../game/flasks.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -14,6 +14,8 @@ import { notifyDenied } from '../store/denyToast.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Self } from './self.ts';
 
+/** How long after they are on their feet again the flask is at their lips, ms. */
+const RISEN_MS = 250;
 let until = 0, struckAt: number | null = null;
 let nextLook = 0, filledAt = -Infinity, knows = false;
 
@@ -40,7 +42,8 @@ export function stepDrink(p: Self) {
   const now = worldNow();
   if (until > 0) {
     const s = useGameStore.getState(), { me: hero } = playerFight;
-    if (!s.isAlive || s.beastFormActive || (s.lastHurtAt !== struckAt && hero.reaction && hero.reaction.kind !== 'flinch')) { stop(); return; }
+    if (!s.isAlive || s.beastFormActive) { stop(); return; }
+    if (s.lastHurtAt !== struckAt && hero.reaction && hero.reaction.kind !== 'flinch') { until = Math.max(until, now + RISEN_MS); if (s.drinkingUntil !== until) useGameStore.setState({ drinkingUntil: until }); }
     if (now >= until) {
       const d = drinkNow(s);
       stop();

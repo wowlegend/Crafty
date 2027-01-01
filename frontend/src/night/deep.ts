@@ -4,7 +4,9 @@
 import type { StoreApi } from 'zustand';
 import type { Flat } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
-import { picked, prizeOf, STEPS } from '../game/dark.ts';
+import { leavesAt, MARK_EVERY, picked, prizeOf, STEPS } from '../game/dark.ts';
+import { madeAtLeast, plusOf } from '../game/plus.ts';
+import { getItemSlot } from '../game/equipment.ts';
 import { owePrize } from '../game/crates.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { players as everyone } from '../net/players.ts';
@@ -24,6 +26,14 @@ export function morningWord(s: Pick<GameState, 'dark' | 'nightCount'>): 'dark.fi
 
 /** Whether `now` is `was` after a night was held on a step for the first time: anything else that writes it is a load or a pick. */
 const opens = (was: GameState, now: GameState) => now.dark.held.length === was.dark.held.length + 1 && now.worldSeed === was.worldSeed && now.nightCount === was.nightCount && !now.isDay && !!now.siege && now.gameStarted;
+
+/** The weapon in hand has held the night on `step`: it is as strong as that from now on. Answers how that is told, or null where it was already. */
+function takesIn(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>, step: number) {
+  const s = store.getState(), { weapon } = s.equipment;
+  if (!weapon || getItemSlot(weapon) !== 'weapon' || plusOf(s.weaponTemper, weapon) >= step) return null;
+  store.setState({ weaponTemper: madeAtLeast(s.weaponTemper, weapon, step) });
+  return () => s.addNotification?.('dark.takesIn', 'reward', { vars: { item: weapon, n: step } });
+}
 
 /** So many steps at once are worth a word. */
 const WORTH_A_WORD = 2;
@@ -55,11 +65,14 @@ export function watchDeep(store: Pick<StoreApi<GameState>, 'getState' | 'setStat
     if (step < 1) return; // the first night held opens the page and no more
     const prize = prizeOf(step), at = fellAt();
     // After the lord's own fall has been seen.
-    GameMethods.dropCrate?.([at.x, s.getMobFloor?.(at.x, at.z, HEARTH_Y + 20) ?? HEARTH_Y, at.z], 2.4, 'lord');
-    if (prize !== 'crate') store.setState({ crates: owePrize(s.crates, prize) });
+    GameMethods.dropCrate?.([at.x, s.getMobFloor?.(at.x, at.z, HEARTH_Y + 20) ?? HEARTH_Y, at.z], 2.4, 'lord', { ...leavesAt(step), ...(prize === 'rare' && { least: prize }) });
+    if (prize !== 'rare') store.setState({ crates: owePrize(s.crates, prize) });
+    const grew = takesIn(store, step); // now, for a page may be shut before it is told
     setTimeout(() => {
-      store.getState().addNotification?.(prize === 'crate' ? 'dark.opened' : 'dark.opened.mark', 'reward', { vars: { n: step } });
-      if (prize === 'crate') return;
+      const mark = step % MARK_EVERY === 0;
+      store.getState().addNotification?.(mark ? 'dark.opened.mark' : 'dark.opened', 'reward', { vars: { n: step } });
+      grew?.();
+      if (!mark) return;
       const p = { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z };
       show('ring', 'void', p, 1400, 8); show('burst', 'fire', { ...p, y: p.y + 1.2 }, 900, 5);
       store.getState().playSpatialSound?.('powerTaken', [p.x, p.y, p.z], 1, 90);

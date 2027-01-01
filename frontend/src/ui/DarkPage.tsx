@@ -3,8 +3,9 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Button, Icon, Modal, Panel } from './primitives/index.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
+import './crates/armsStrings.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { MARK_EVERY, paysAt, prizeOf, RULES, STEPS } from '../game/dark.ts';
+import { leavesAt, MARK_EVERY, paysAt, prizeOf, RULES, STEPS } from '../game/dark.ts';
 import { act, inSession, leadsWorld } from '../net/role.ts';
 import type { GameState } from '../store/gameState.ts';
 import './dark.css';
@@ -29,7 +30,7 @@ export const DarkPage = memo(({ onClose }: { onClose: () => void }) => {
   };
   const rung = useRef<HTMLButtonElement>(null);
   useEffect(() => { rung.current?.scrollIntoView?.({ block: 'nearest' }); }, [at]);
-  const who = called?.(t), rule = at > 0 ? RULES[at - 1][0] : null, prize = prizeOf(at);
+  const who = called?.(t), rule = at > 0 ? RULES[at - 1][0] : null, prize = prizeOf(at), { least } = leavesAt(at);
   return (
     <Modal testId="dark-page" label={t('dark.title')} className="fixed inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" onClose={onClose}>
       <Panel variant="raise" className="dark-page" onClick={(e: React.MouseEvent) => e.stopPropagation()}
@@ -58,7 +59,8 @@ export const DarkPage = memo(({ onClose }: { onClose: () => void }) => {
           {!open ? <p className="deep-shut" data-testid="dark-shut">{dark.open === 0 ? t('dark.shut.first') : t('dark.shut', { n: dark.open })}</p> : (
             <>
               {at > 0 && <p className="deep-pays"><Icon name="coins" size={18} />{t('dark.pays', { n: Math.round((paysAt(at) - 1) * 100) })}</p>}
-              {at > 0 && <p className="deep-pays" data-held={held || undefined}><Icon name={held ? 'check' : 'chest'} size={18} />{t(held ? 'dark.held' : `dark.first.${prize}`)}</p>}
+              {at > 0 && <p className="deep-pays"><Icon name="chest-open" size={18} />{t(least ? 'dark.leaves.least' : 'dark.leaves', { n: at, rarity: least ? t(`rarity.${least}`).toLowerCase() : '' })}</p>}
+              {at > 0 && <p className="deep-pays" data-held={held || undefined}><Icon name={held ? 'check' : 'sword'} size={18} />{held ? t('dark.held') : t(at % MARK_EVERY ? 'dark.pays.first' : 'dark.pays.mark', { n: at, rarity: t(`rarity.${prize}`).toLowerCase() })}</p>}
             </>
           )}
           {day && dark.open > at + 1 && <Button variant="secondary" data-testid="dark-deepest" className="self-start" onClick={() => go(dark.open)}><Icon name="chevron" size={18} className="rotate-90" />{t('dark.down', { n: dark.open })}</Button>}

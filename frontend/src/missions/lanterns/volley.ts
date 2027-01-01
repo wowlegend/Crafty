@@ -144,8 +144,9 @@ export function volley(w: IsleWorld): Going {
       // A friend's word that they struck it is on its way for a while.
       if (p && gone < leg.ms + (p.self ? (onItsWay() ? VOLLEY.hangsMs : 0) : 650)) return;
       if (p) {
-        const at = w.spot(p);
-        castHazard({ kind: 'slam', x: at.x, y: at.y, z: at.z, r: VOLLEY.r, warnMs: 1, damage: Math.round(w.health() * VOLLEY.hurts) });
+        // It throws them towards the middle: thrown back each time, a boy stood among the trees at the island's edge in the end and saw no star come.
+        const at = w.spot(p), k = 1 + 0.8 / Math.max(1, Math.hypot(p.x, p.z)), from = w.spot({ x: p.x * k, z: p.z * k });
+        castHazard({ kind: 'slam', x: from.x, y: at.y, z: from.z, r: VOLLEY.r, warnMs: 1, damage: Math.round(w.health() * VOLLEY.hurts) });
         cast('burst', 'fire', { ...at, y: at.y + 0.8 }, 560, VOLLEY.r + 0.6); w.sound('fireworkBurst', at, 0.8, 60); w.sound('stoneLaugh', over(mouth()), 0.9, 70);
         if (p.self) plays.missed(at);
       }

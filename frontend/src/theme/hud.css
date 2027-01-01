@@ -61,7 +61,7 @@
 .flask-key { margin-left: 3px; font-size: 14px; } .flask-more { margin-left: 2px; font-size: 14px; color: #FF8E7B; }
 .flasks[data-low='true'] .flask[data-full='true'], .flasks[data-low='true'] .flask-key { animation: flask-low 0.7s ease-in-out infinite; }
 .flasks[data-drinking='true'] .flask[data-full='true']:not(:has(+ .flask[data-full='true'])) { transform: rotate(-38deg) scale(1.35); transition: transform 160ms; }
-@keyframes flask-low { 50% { transform: scale(1.3); color: #FFE3DC; } } [data-calm] .flasks * { animation: none !important; }
+@keyframes flask-low { 50% { transform: scale(1.35); color: #FF4B2E; } } [data-calm] .flasks * { animation: none !important; }
 .vital-low .vital-track { animation: vital-low 0.9s ease-in-out infinite; }
 @keyframes vital-low { 50% { box-shadow: 0 0 0 1.5px rgb(var(--ui-danger)), 0 0 16px rgb(var(--ui-danger) / 0.9); } }
 .hud[data-hud='tall'] .vital-health .vital-track { width: 190px; }

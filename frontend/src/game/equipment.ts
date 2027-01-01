@@ -5,7 +5,7 @@ import type { Slot } from '../store/gameState.ts';
 import type { Stats } from './gearCompare.ts';
 import { computeEffective, deriveMaxStats, levelAttributes } from './progression.ts';
 import { STARTING_BLADE } from './startingBag.ts';
-import { ALL_WEAPONS, weaponBase } from './weapons.ts';
+import { ALL_WEAPONS, tempered, weaponBase } from './weapons.ts';
 
 const SLOT_ITEMS: Record<Slot, readonly ItemName[]> = {
   weapon: ['sword', 'Stone Sword', 'Iron Sword', 'Diamond Sword', ...ALL_WEAPONS.map((w) => w.name)],
@@ -25,11 +25,12 @@ export function getItemSlot(itemName: string | null | undefined): Slot | null {
 
 const WEAPON_BASE_DAMAGE: Record<string, number> = { 'Stone Sword': 12, 'Iron Sword': 20, 'Diamond Sword': 35, sword: 10 } satisfies Partial<Record<ItemName, number>>;
 
-/** Flat base melee damage for the equipped weapon name (default 5 = unarmed/unknown). `tempers` holds how far each giant
- *  has been tempered (store weaponTemper). */
+/** Flat base melee damage for the equipped weapon name (default 5 = unarmed/unknown). `tempers` holds how much stronger
+ *  each has been made (store weaponTemper, game/plus.ts). */
 export function getWeaponBaseDamage(weaponName: string | null | undefined, tempers: Record<string, number> | null = null): number {
   if (!weaponName) return 5;
-  return WEAPON_BASE_DAMAGE[weaponName] || weaponBase(weaponName, tempers?.[weaponName]) || 5;
+  const plus = tempers?.[weaponName];
+  return Object.hasOwn(WEAPON_BASE_DAMAGE, weaponName) ? tempered(WEAPON_BASE_DAMAGE[weaponName]!, plus) : weaponBase(weaponName, plus) || 5;
 }
 
 /** What each thing worn adds. */

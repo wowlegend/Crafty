@@ -49,6 +49,18 @@ it('one that was gone past pays its prize too, and the morning says nothing of a
   expect(morningWord(S())).toBeNull();
 });
 
+it('the weapon a step is held with is as strong as the step from then on, and its crate no plainer than was said', () => {
+  vi.useFakeTimers();
+  try {
+    night(3, 3);
+    set({ equipment: { ...S().equipment, weapon: 'Iron Sword' }, weaponTemper: { Reaver: 2 } });
+    set({ dark: heldNow(S().dark) });
+    expect(crate.mock.calls[0]![3]).toEqual({ least: 'rare', plus: 3 });
+    vi.advanceTimersByTime(6000);
+    expect(S().weaponTemper).toEqual({ 'Iron Sword': 3, Reaver: 2 });
+  } finally { vi.useRealTimers(); }
+});
+
 it('the first night held opens the choice and brings nothing else', () => {
   night(0, 0);
   set({ dark: heldNow(S().dark) });

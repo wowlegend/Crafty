@@ -19,6 +19,7 @@ import { choicesNow, stirOf, type Choice, type Stir } from '../book.ts';
 import { woken } from '../build.ts';
 import { reshaped } from '../form.ts';
 import { eye } from '../eye.ts';
+import { inviteIn, invited } from '../../store/invites.ts';
 import { S, me } from '../runes/kit.ts';
 import { floorAt } from '../spells.ts';
 import { show } from '../stage.ts';
@@ -146,7 +147,8 @@ export function stepStones() {
   if (!choicesNow(s.runeBook, s.level) || now < rests || !quiet(p)) { quietFrom = 0; return; }
   if (!quietFrom) quietFrom = now;
   if (now - quietFrom < QUIET_MS) return;
-  rise(p, chosen(s) && now - quietFrom > SETTLES_MS, mps); // with no room here, a few steps on there may be
+  if (inviteIn(s)) return; // somebody new has just been asked to something else
+  if (rise(p, chosen(s) && now - quietFrom > SETTLES_MS, mps)) invited(); // with no room here, a few steps on there may be
 }
 
 /** What the talk verb asks (input/talk.ts): whether a press would take a rune, and to take it. */

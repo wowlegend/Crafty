@@ -241,7 +241,7 @@ const HELD_SIZE = 1.15; // held things are made for the first-person hands; a he
 const _identity = new THREE.Matrix4();
 
 /** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty). */
-export function HeroBody({ hero, armour, weapon, away }: { hero: Hero; /** What armour is seen on it (game/armour.ts). */ armour: string; weapon?: () => unknown; /** Something else is in the hands. */ away?: () => boolean }) {
+export function HeroBody({ hero, armour, weapon, mark, away }: { hero: Hero; /** What armour is seen on it (game/armour.ts). */ armour: string; weapon?: () => unknown; /** How often the dark has marked it (game/plus.ts). */ mark?: () => number; /** Something else is in the hands. */ away?: () => boolean }) {
   const { worn, geometry } = useArmour(hero, armour);
   const body = useRef<THREE.SkinnedMesh>(null);
   useFrame(() => {
@@ -260,7 +260,7 @@ export function HeroBody({ hero, armour, weapon, away }: { hero: Hero; /** What 
         <MobRealMaterial like={hero.like} vertexColors emissiveIntensity={hero.glow} />
       </skinnedMesh>
       {worn && <ArmourWorn worn={worn} hero={hero} near={() => !hero.far} />}
-      {weapon && <HeldOutside weapon={weapon} away={away} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
+      {weapon && <HeldOutside weapon={weapon} mark={mark} away={away} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
     </>
   );
 }

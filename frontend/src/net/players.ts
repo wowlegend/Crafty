@@ -28,6 +28,8 @@ export interface Player extends Point {
   /** A friend's, as they last said. */
   level?: number;
   weapon?: string | null;
+  /** How much stronger it was made (game/plus.ts). */
+  plus?: number;
   name?: Card['name'];
   colour?: number;
   /** The colours they chose, a friend's as they last said (game/looks.ts lookCode). */

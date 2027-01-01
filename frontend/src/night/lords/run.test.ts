@@ -103,6 +103,23 @@ describe('beaten', () => {
     expect(moment.end).toBe('won');
   });
 
+  it('leaves a weapon as strong as the step of the dark that was picked, and none without one', () => {
+    for (const step of [0, 6]) {
+      const drop = GameMethods.dropCrate = vi.fn();
+      useGameStore.setState({ dark: { step, open: 6, held: [] } });
+      falls();
+      const e = comes();
+      e.health = 0; e.dyingUntil = 1;
+      night.fell(e);
+      ecs.remove(e);
+      go(600);
+      if (step) expect(drop).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.any(Number), 'lord', { least: 'rare', plus: 6 }); else expect(drop).not.toHaveBeenCalled();
+      useGameStore.setState({ isDay: true });
+      go(1000);
+    }
+    delete GameMethods.dropCrate;
+  });
+
   it('one that is in two is not beaten till both are', () => {
     useGameStore.setState({ lords: { coming: { ...book().coming!, natures: ['many'], type: 'spider' }, marks: [], tally: {} } });
     falls();
