@@ -1,6 +1,6 @@
 // press.ts: where the storybook's pages are made for the screen and for the PDF (book/page.ts draws one): each on a canvas of its own, on which its picture is painted stroke by stroke the
 // first time it is seen. The strokes are worked out ahead by a helper (book/brush.ts), for the pages about to be turned to.
-import { paintOf } from '../../book/brush.ts';
+import { laidOf, paintOf } from '../../book/brush.ts';
 import type { Kept } from '../../book/moments.ts';
 import { colourOf, drawPage, drawPicture, PAGE, type Blank, type Needs } from '../../book/page.ts';
 import { lay, type Painting } from '../../book/paint.ts';
@@ -19,6 +19,9 @@ const PRINT = 1600;
 const blank: Blank = (w, h) => { const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, w), height: Math.max(1, h) }); return { canvas, ctx: canvas.getContext('2d')! }; };
 /** Safari keeps a canvas's memory long after the last hand has let go of it. */
 const drop = (c: HTMLCanvasElement) => { c.width = c.height = 0; };
+/** The whole painting, laid by the helper; here where there is none to ask. */
+const wholeOf = (p: Painting): Promise<ImageBitmap | HTMLCanvasElement> => laidOf(p).catch((err) => { console.warn('the book has no helper', err); const { canvas, ctx } = blank(p.w, p.h); lay(ctx as CanvasRenderingContext2D, p); return canvas as HTMLCanvasElement; });
+const letGo = (it: ImageBitmap | HTMLCanvasElement) => { if ('close' in it) it.close(); else drop(it); };
 const frame = () => new Promise<number>((ok) => { requestAnimationFrame(ok); });
 /** The page as it is read out. */
 export const wordsOf = (p: Page) => [p.over, p.title, p.text, ...(p.names?.map((n) => n.name) ?? []), ...(p.lines ?? [])].filter(Boolean).join('\n');
@@ -86,18 +89,18 @@ export class Press {
     const on = blank(p.w, p.h), under = blank(canvas.width, canvas.height), whole = { ...needs, wash: colourOf(p), picture: { w: p.w, h: p.h, on: on.canvas } };
     under.ctx.setTransform(k, 0, 0, k, 0, 0);
     drawPage(under.ctx, page, { ...whole, picture: { w: p.w, h: p.h, on: null } });
-    const show = () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(under.canvas, 0, 0); ctx.setTransform(k, 0, 0, k, 0, 0); drawPicture(ctx, page, whole); };
+    const show = (picture: CanvasImageSource) => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(under.canvas, 0, 0); ctx.setTransform(k, 0, 0, k, 0, 0); drawPicture(ctx, page, { ...whole, picture: { w: p.w, h: p.h, on: picture } }); };
     if (!calm) for (let from = await frame(), laid = 0; laid < p.n;) {
       const now = await frame(), to = Math.min(p.n, Math.max(laid + 1, Math.round(p.n * ((now - from) / PAINT_MS) ** EASE)));
       if (!alive()) return;
       if (!canvas.isConnected) break; // turned away from: it is whole when it is next seen
       lay(on.ctx as CanvasRenderingContext2D, p, laid, to);
       laid = to;
-      show();
+      show(on.canvas as HTMLCanvasElement);
     }
-    on.ctx.clearRect(0, 0, p.w, p.h);
-    lay(on.ctx as CanvasRenderingContext2D, p);
-    show();
+    const all = await wholeOf(p);
+    if (alive()) show(all);
+    letGo(all);
     drop(under.canvas as HTMLCanvasElement); drop(on.canvas as HTMLCanvasElement);
   }
 
@@ -105,14 +108,13 @@ export class Press {
   async print(each: (page: { jpeg: Uint8Array; w: number; h: number; words: string }, i: number) => void) {
     const [, arts] = await Promise.all([this.#faces(), this.#portraits()]), k = PRINT / PAGE.w;
     for (const [i, page] of this.pages.entries()) {
-      const p = await this.#painting(i), { canvas, ctx } = blank(PRINT, Math.round(PAGE.h * k)), on = p && blank(p.w, p.h);
-      if (p && on) lay(on.ctx as CanvasRenderingContext2D, p);
+      const p = await this.#painting(i), on = p && await wholeOf(p), { canvas, ctx } = blank(PRINT, Math.round(PAGE.h * k));
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      drawPage(ctx, page, { ...this.#needs(i, k, arts, i % 2 ? 'left' : 'right'), ...(p && on && { wash: colourOf(p), picture: { w: p.w, h: p.h, on: on.canvas } }) });
+      drawPage(ctx, page, { ...this.#needs(i, k, arts, i % 2 ? 'left' : 'right'), ...(p && on && { wash: colourOf(p), picture: { w: p.w, h: p.h, on } }) });
       const blob = await new Promise<Blob | null>((ok) => { (canvas as HTMLCanvasElement).toBlob(ok, 'image/jpeg', 0.9); });
       if (!blob) throw new Error('no page came of it');
       each({ jpeg: new Uint8Array(await blob.arrayBuffer()), w: canvas.width, h: canvas.height, words: wordsOf(page) }, i);
-      drop(canvas as HTMLCanvasElement); if (on) drop(on.canvas as HTMLCanvasElement);
+      drop(canvas as HTMLCanvasElement); if (on) letGo(on);
       await frame();
       if (this.#shut) throw new Error('the book was closed');
     }
