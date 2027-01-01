@@ -412,13 +412,13 @@ function birds() {
 }
 
 // ---- lightning ----
-const SEGMENTS = 420;
+const SEGMENTS = 1600;
 /** A bolt as a path that forks: each piece between two points is broken at its middle and pushed aside, again and again. */
 function forge(rand: () => number, top: THREE.Vector3, foot: THREE.Vector3) {
   const out: [from: THREE.Vector3, to: THREE.Vector3, width: number][] = [];
   const limb = (a: THREE.Vector3, b: THREE.Vector3, depth: number, width: number, forks: number) => {
     let path = [a, b];
-    let push = a.distanceTo(b) * 0.16;
+    let push = a.distanceTo(b) * 0.13;
     for (let n = 0; n < depth; n++) {
       const next = [path[0]];
       for (let i = 1; i < path.length; i++) {
@@ -427,19 +427,19 @@ function forge(rand: () => number, top: THREE.Vector3, foot: THREE.Vector3) {
         next.push(mid, path[i]);
       }
       path = next;
-      push *= 0.52;
+      push *= 0.61; // it is as crooked near by as it is from afar: at a half it was a few straight strokes
     }
     for (let i = 1; i < path.length && out.length < SEGMENTS; i++) out.push([path[i - 1], path[i], width * (1 - 0.35 * (i / path.length))]);
     for (let n = 0; n < forks; n++) {
-      const i = Math.floor((0.12 + rand() * 0.6) * (path.length - 1));
+      const i = Math.floor((0.2 + rand() * 0.7) * (path.length - 1)); // low enough to be seen: most of a stroke is over one's head
       const from = path[i];
-      const run = b.clone().sub(a).multiplyScalar(0.18 + rand() * 0.28);
+      const run = b.clone().sub(a).multiplyScalar(0.12 + rand() * 0.26);
       const side = run.length() * 0.85;
       const end = from.clone().add(run).add(new THREE.Vector3((rand() - 0.5) * 2 * side, 0, (rand() - 0.5) * 2 * side));
-      limb(from, end, Math.max(2, depth - 2), width * 0.42, forks > 3 ? 2 : 0);
+      limb(from, end, Math.max(3, depth - 1), width * 0.5, forks > 3 ? 3 : forks > 1 ? 1 : 0);
     }
   };
-  limb(top, foot, 6, 1, 5);
+  limb(top, foot, 7, 1, 7);
   return out;
 }
 function bolt() {
@@ -457,13 +457,13 @@ function bolt() {
   const at = mix(a.xyz, b, positionGeometry.y);
   const away = at.sub(cameraPosition);
   const side = normalize(cross(b.sub(a.xyz), away));
-  const wide = length(away).mul(0.0085).mul(a.w.mul(0.7).add(0.3));
+  const wide = length(away).mul(0.014).mul(a.w.mul(0.7).add(0.3));
   const m = see({ blending: THREE.AdditiveBlending });
   m.vertexNode = project(at.add(side.mul(positionGeometry.x).mul(wide)));
   const x = varying(positionGeometry.x, 'vBoltX');
   const w = varying(a.w, 'vBoltW');
-  const core = exp(x.div(0.12).mul(x.div(0.12)).negate()).mul(9);
-  const glow = exp(abs(x).mul(-4.2)).sub(0.015).max(0).mul(0.9);
+  const core = exp(x.div(0.075).mul(x.div(0.075)).negate()).mul(9);
+  const glow = exp(abs(x).mul(-4.6)).sub(0.01).max(0).mul(0.75);
   m.colorNode = vec4(vec3(0.72, 0.8, 1.25).mul(core.add(glow)).mul(power).mul(w.mul(0.8).add(0.2)), 1);
   const line = mesh(g, m, 4);
   let drawn = 0;

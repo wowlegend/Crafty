@@ -24,6 +24,8 @@ export interface Member {
   side: number;
   /** Seconds after its wave's launch. */
   afterS: number;
+  /** One of those that a deeper step brings beside a group: there to be swept aside. */
+  many?: true;
 }
 export interface Wave { index: number; members: Member[] }
 /** `breath` and `wait` in seconds. */
@@ -354,12 +356,12 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0,
   };
 }
 
-/** `plan` for few, or for more than it was made for: this `share` of each group comes, one at least, and the captain, who is one. */
-export function thinned(plan: NightPlan, share: number): NightPlan {
+/** `plan` for few, or for more than it was made for: this `share` of each group comes, one at least, and the captain, who is one. Who comes beside a group is one of the `many`, when they are asked for as that. */
+export function thinned(plan: NightPlan, share: number, many = false): NightPlan {
   if (share === 1) return plan;
   const waves = plan.waves.map((w) => ({ ...w, members: w.members.filter((m, i) => w.members.findIndex((o) => o.group === m.group) === i).flatMap((first) => {
     const of = w.members.filter((o) => o.group === first.group), n = first.role === 'wave' ? Math.ceil(of.length * share) : of.length;
-    return Array.from({ length: n }, (_, i) => of[i] ?? { ...of[of.length - 1], elite: null });
+    return Array.from({ length: n }, (_, i) => of[i] ?? { ...of[of.length - 1], elite: null, ...(many ? { many } : null) });
   }) }));
   return { ...plan, waves, total: waves.reduce((s, w) => s + w.members.length, 0) };
 }

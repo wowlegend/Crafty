@@ -286,6 +286,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'second.pad': '旁边的人正在操控{name}：摇杆奔跑，{strike} 攻击，{power} 使出本领，{leap} 跳跃',
   'second.how': '身边有人想一起玩？让他来操控{name}：方向键奔跑，Enter 攻击，{leap} 跳跃，{power} 使出本领。也可以给他第二个手柄。',
   'little.come': '三个小家伙来到了你的火边。摸摸其中一个，它就会留下来陪你',
+  'little.found': '三个小家伙追上了你。摸摸其中一个，它就会留下来陪你',
   'friend.rides': '不打仗的时候它能驮着你跑：走到它身边，爬上去吧',
   'friend.name.title': '你想给{name}起什么名字？',
   'act.tansy': '和小艾说话',

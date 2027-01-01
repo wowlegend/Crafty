@@ -39,6 +39,7 @@ import { fightLine } from '../audio/fightLine.ts';
 import { showsBlow } from '../fight/friendFight.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
+import { tellOnce } from '../utils/tellOnce.ts';
 import { playerBlow } from '../combat/damage.js';
 import { HITSTOP } from '../game/trauma.ts';
 import { answersStorm, splits, throughTrait } from './traitFight.ts';
@@ -254,6 +255,8 @@ export const CombatSystem = () => {
       store.triggerCameraShake?.(2);
       if (fightLine.hear) fightLine.hear.stagger(at);
       store.playSpatialSound?.('slam', at, 0.7, 40);
+      // Somebody found out on a third evening what had been the best of every great fight.
+      if (tellOnce('crafty_saw_down')) store.addNotification?.('notice.itIsDown', 'quest');
     };
     GameMethods.toppled = (e: Mob) => toppled(e, [e.position.x, e.position.y + 1, e.position.z]);
 

@@ -133,8 +133,20 @@ describe('when it wins', () => {
     falls();
     comes();
     useGameStore.setState({ hearthFlame: 0 });
-    go(600);
+    go(13_000);
     expect(book().coming).toMatchObject({ beat: 1, how: 'fire' });
+  });
+
+  it('but the fire gone out takes it from nobody who is at blows with it', () => {
+    falls();
+    const e = comes(), night1 = book().coming!.night;
+    useGameStore.setState({ hearthFlame: 0 });
+    for (let i = 0; i < 6; i++) { e.health -= 1; go(5000); expect(door.lose, 'it was gone in the middle of the fight').not.toHaveBeenCalled(); }
+    e.health = 0;
+    night.fell(e); ecs.remove(e);
+    go(600);
+    expect(book().marks.at(-1)).toMatchObject({ night: night1 });
+    expect(s().dark.held, 'a night with the fire out is not one that was held').toEqual([]);
   });
 
   it('beating it then pays twice', () => {

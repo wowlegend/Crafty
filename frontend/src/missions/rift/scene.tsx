@@ -343,6 +343,8 @@ function Embers({ run }: RunProps) {
 }
 
 const STONE_W = 1.9, STONE_H = 2.85;
+/** One that stands nearer to the eye than this is between it and the hero, and was a black wall over the whole picture. */
+const IN_THE_EYE_M = 2.2;
 /** A power's stone as it is written: its picture, its name, and what it would do to whoever takes it now. */
 function writing(o: Offer, have: number, half: ReturnType<typeof pairOf>) {
   const { color } = BOONS[o.id], gold = isGold(o.id);
@@ -411,7 +413,7 @@ function Stone({ o, i, have, half, run }: { o: Offer; i: number; have: number; h
     root.current.position.set(o.x, o.y + 0.75 + STONE_H / 2 + (e - 1) * 3.4 + Math.sin(now / 700 + i) * 0.05, o.z);
     root.current.rotation.y = Math.atan2(camera.position.x - o.x, camera.position.z - o.z);
     root.current.scale.setScalar(1 + o.taking * 0.12 + seen.current * 0.07);
-    root.current.visible = k > 0;
+    root.current.visible = k > 0 && Math.hypot(camera.position.x - o.x, camera.position.z - o.z) > IN_THE_EYE_M;
     ring.current.position.set(o.x, o.y + 0.1, o.z);
     ring.current.scale.setScalar(2.5 + 0.2 * pulse(now, 900, i) - o.taking * 0.9);
     edge.opacity = e * (0.75 + o.taking + Math.max(0, seen.current) * 0.3);

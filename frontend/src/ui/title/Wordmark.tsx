@@ -11,8 +11,8 @@ export function Wordmark({ className }: { className?: string }) {
     <h1 className={`relative select-none ${className || ''}`} style={{ aspectRatio: '960 / 576' }}>
       <span className="sr-only">{BRAND.name}</span>
       <img src={shade} alt="" className="absolute max-w-none" style={{ left: '-10%', top: '-30%', width: '120%', height: '160%' }} draggable={false} />
-      <img src="/brand/wordmark-stone.webp" alt="" className="absolute inset-0 w-full h-full" draggable={false} fetchPriority="high" />
-      <img src="/brand/wordmark-fire.webp" alt="" className="absolute inset-0 w-full h-full fire-breath" draggable={false} />
+      <img src="/brand/last-fire-stone.webp" alt="" className="absolute inset-0 w-full h-full" draggable={false} fetchPriority="high" />
+      <img src="/brand/last-fire-glow.webp" alt="" className="absolute inset-0 w-full h-full fire-breath" draggable={false} />
       <div className="absolute" style={{ left: '29.6%', width: '12.3%', bottom: '36.2%', height: '32.7%' }}>
         <div className="absolute fire-breath" style={{ inset: '-70% -130%', background: 'radial-gradient(closest-side, rgb(255 190 110 / 0.42), rgb(255 190 120 / 0.1) 55%, transparent)' }} />
         <Flame className="absolute inset-0 w-full h-full" />

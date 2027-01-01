@@ -61,6 +61,7 @@ export const DarkPage = memo(({ onClose }: { onClose: () => void }) => {
               {at > 0 && <p className="deep-pays" data-held={held || undefined}><Icon name={held ? 'check' : 'chest'} size={18} />{t(held ? 'dark.held' : `dark.first.${prize}`)}</p>}
             </>
           )}
+          {day && dark.open > at + 1 && <Button variant="secondary" data-testid="dark-deepest" className="self-start" onClick={() => go(dark.open)}><Icon name="chevron" size={18} className="rotate-90" />{t('dark.down', { n: dark.open })}</Button>}
           {at > 1 && <ul className="deep-more scroll">{RULES.slice(0, at - 1).map(([id]) => <li key={id}>{t(`dark.rule.${id}` as Line)}</li>).reverse()}</ul>}
           <footer>
             {!day ? <small>{t('dark.late')}</small> : <small>{t('dark.any')}</small>}

@@ -12,7 +12,7 @@ import { STARTING_BLADE } from '../game/startingBag.ts';
 import { playerBlow } from '../combat/damage.js';
 import { eased } from '../game/greatOnes.ts';
 import { shareOf } from '../game/vigil.ts';
-import { depthOf } from '../game/dark.ts';
+import { depthOf, STEPS } from '../game/dark.ts';
 
 /** Times what a player has at level 1 with the sword they wake with: the blow they give, and the damage they stand up to. */
 export interface Might { hit: number; hold: number }
@@ -77,6 +77,13 @@ export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self'
     hold = Math.min(hold, (own ? s.maxHealth : deriveMaxStats(p.level ?? 1, stats).maxHealth) * (1 + (stats.armor || 0) / 100));
   }
   return here.length ? { hit: Math.max(1, blows / here.length / FIRST_BLOW), hold: Math.max(1, hold / FIRST_HEALTH) } : NOVICE;
+}
+
+/** The step of the dark on which a night is a fight again for whoever is here: each time that what they give and what they stand comes to twice as much, past what anything out there meets
+ *  (MET), five steps more. One came home from twenty lanterns with the strongest blade there is, to a dark that opened one step a night, and stood about in it. */
+export function suitsStep(s: GameState, here: Parameters<typeof mightOf>[1]): number {
+  const { hit, hold } = mightOf(s, here);
+  return Math.min(STEPS, Math.max(0, Math.floor(5 * Math.log2((hit / MET.hit) * (hold / MET.hold)) - 3)));
 }
 
 /** The same, as what is out there meets it. */

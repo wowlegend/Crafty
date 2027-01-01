@@ -100,9 +100,9 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
   const material = new FarTreeMaterial();
   material.positionNode = Fn(() => { positionPrevious.assign(world); return world; })();
   material.colorNode = vec4(inBlossom((capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, own2.x as unknown as Float) as unknown as Node<'vec3'>).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), sunkOwn(own2.x, own2.y)).mul(own2.y).mul(hue), 1);
-  // By night the mushrooms' gills, which look down, shine across the water.
+  // By night the mushrooms' gills, which look down, shine across the water, and through the cap above them as through a lamp's shade.
   const caps = varying(isCap, 'vTreeCap').setInterpolation('flat');
-  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6)
+  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y).mul(0.55).add(0.45)).mul(caps).mul(0.6)
     .add(treeGives(at.xz as unknown as Vec2).mul(smoothstep(-0.2, 0.9, n.y).mul(0.8).add(0.2)).mul(shape.a).mul(paint.g.add(paint.r).add(0.3)).mul(dead.oneMinus()).mul(0.62)); // in the night without end every crown shines
   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));

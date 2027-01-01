@@ -1,6 +1,7 @@
 // dark.ts: how deep the dark goes, which the player picks by day at the Hearth (ui/DarkPage.tsx). Nothing out there grows with whoever fights it past
 // their first days (night/might.ts MET), so a better sword is felt; what a night asks stands still on a step. Twenty of them, each one plain rule more on top
-// of all those before it. A night held on a step, its lord beaten with the fire still burning, opens the next one, and one that hardly touched the fire the next three; a step can be taken back on any day.
+// of all those before it. A night held on a step, its lord beaten with the fire still burning, opens the next one, and one that hardly touched the fire the next three; whoever
+// grows past the nights they hold has steps opened by their strength alone (night/deep.ts); a step can be taken back on any day.
 //
 // The world has one: its leader writes it, its friends are told, and a save keeps it.
 
@@ -17,6 +18,10 @@ export interface Depth {
   fierce: number; tough: number; gifts: number;
   /** How fast they take the fire, the breath between two waves, and groups more in them. */
   drains: number; breath: number; more: number;
+  /** How many come of each group, times what would: every step brings more of them, for what a strong hero wants of a night is a crowd. */
+  crowd: number;
+  /** How many more of them may strike at one player at a time (systems/AIWorkerSystem.tsx): a crowd that waits its turn is none. */
+  turns: number;
   /** One in ember at the head of each wave; captains more in the middle of the night; captains that come with its lord. */
   heads: boolean; captains: number; guards: number;
   /** Its lord: how long it stands, how hard it hits, and natures more. */
@@ -30,7 +35,7 @@ export interface Depth {
 }
 /** The share of them who have an answer of their own, with no step taken. */
 export const GIFTS = 0.24;
-const FLAT: Depth = Object.freeze({ fierce: 1, tough: 1, gifts: GIFTS, drains: 1, breath: 1, more: 0, heads: false, captains: 0, guards: 0, lordTough: 1, lordFierce: 1, natures: 0, flasks: 1, wild: false, fall: false });
+const FLAT: Depth = Object.freeze({ fierce: 1, tough: 1, gifts: GIFTS, drains: 1, breath: 1, more: 0, crowd: 1, turns: 0, heads: false, captains: 0, guards: 0, lordTough: 1, lordFierce: 1, natures: 0, flasks: 1, wild: false, fall: false });
 
 /** The steps in order: a word for each, by which its line is known (night/deepWords.ts), and what it does. */
 export const RULES = Object.freeze([
@@ -57,8 +62,9 @@ export const RULES = Object.freeze([
 ] as const satisfies readonly (readonly [string, (d: Depth) => void])[]);
 export type Rule = (typeof RULES)[number][0];
 
+const CROWD_A_STEP = 0.12, TURN_EVERY = 6;
 const DEPTHS: readonly Depth[] = Array.from({ length: STEPS + 1 }, (_, n) => {
-  const d = { ...FLAT };
+  const d = { ...FLAT, crowd: 1 + CROWD_A_STEP * n, turns: Math.min(2, Math.floor(n / TURN_EVERY)) };
   for (const [, does] of RULES.slice(0, n)) does(d);
   return Object.freeze(d);
 });

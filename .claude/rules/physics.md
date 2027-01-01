@@ -11,16 +11,13 @@ paths:
 ---
 # Physics and movement
 
-The world steps at a fixed 60 Hz, so on a faster screen some frames take no step. Test movement at 120 Hz as well as 60.
+The world steps at a fixed 60 Hz, so on a faster screen some frames take no step. Test movement at 120 Hz as well as 60. Lint sends you to
+`moveKinematic`, `groundUnder`, `worldDelta` and `realDelta`, and says why. What it cannot see:
 
-- **Move the player only through `moveKinematic`** (`game/kinematicMove.ts`; lint). A bare `setNextKinematicTranslation`
-  loses the move of every frame without a step: half speed at 120 Hz (`kinematic-move-rapier.test.js`).
-- **Teleport the player with `placeBody`** (same file). After a bare `setTranslation` the next sweep can start from the old
-  spot and push the player into rock (`player-placement-gates`).
-- **"On the ground" is `groundUnder`** (`game/grounding.ts`; lint). Rapier's own flag counts a wall, so a held jump
-  climbs any cliff (`player-wall-ground-gates`).
-- **A `useFrame` passes its delta only to `worldDelta`** (stops for pauses and hitstops) **or `realDelta`** (does not), from
-  `game/worldClock.ts` (lint). Both cap a long frame, so nobody outruns a mob by stalling.
+- **Teleport the player with `placeBody`** (`game/kinematicMove.ts`). After a bare `setTranslation` the next sweep can start from the old
+  spot and push the player into rock.
 - **What is seen on the player stands at `nextTranslation()`** (the view, a beast, what a hand holds): `translation()` moves on
-  one frame and not on the next above 60 Hz (`player-motion-gates`).
-- The player's gravity is `GRAVITY` in `game/locomotion.ts`. The one on `<Physics>` moves only loose debris.
+  one frame and not on the next above 60 Hz. Only the view has a test.
+- **Where a hero comes back** (a reload, a visit's end, a fall) was fixed six times: on a roof, a ship's deck, a stair, inside what has been built since.
+  Try yours from there, and walk away from it in every direction.
+- The player's gravity is `GRAVITY` in `game/locomotion.ts`, times the land's law. The one on `<Physics>` moves nothing of theirs.

@@ -2,6 +2,8 @@
 // which form is worn (enterBeastForm, exitBeastForm); here the body changes its shape to fit.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
+import { givePress } from '../input/inputState.ts';
+import { aloft } from '../powers/soar.ts';
 import { FORM_DURATION_SEC, decideTransform } from '../game/beastTransform.ts';
 import { BASE_CAPSULE, BEAST_FORMS, elementForSpell } from '../game/beasts.ts';
 import { ROAR_COST, canAfford } from '../game/ember.ts';
@@ -21,9 +23,11 @@ import type { Frame, Self } from './self.ts';
 /** A stinger repeats no sooner than this. */
 const MOTIF_COOLDOWN_SEC = 10;
 let lastMotif = -Infinity;
-/** So long before a form ends they are told, so that nobody on wings falls out of the sky with no word of it; and the form that was told of. */
+/** So long before a form ends they are told, so that nobody on wings falls out of the sky with no word of it; and whether they were. */
 const ENDING_SEC = 4.5;
-let toldOf = -Infinity;
+let told = false;
+/** A form on the wing with nobody to fight lasts so many times as long: it was told that it ends while one was still on the way up. */
+const ON_THE_WING = 2;
 
 const formLasts = (s: GameState) => FORM_DURATION_SEC + wornAdds(s, 'roarSec'); // Ember Fang
 /** How much of the beast's time is left, 1 to 0. */
@@ -42,7 +46,8 @@ export function stepRoar(p: Self, f: Frame) {
   const roarEdge = roar && !p.prevRoar;
   p.prevRoar = roar;
   const st = useGameStore.getState();
-  const lasts = formLasts(st);
+  const lasts = formLasts(st), wings = st.beastFormActive && aloft();
+  if (wings && !st.fightSize) p.roar = { ...p.roar, activeSince: p.roar.activeSince + f.bodyDt * (1 - 1 / ON_THE_WING) };
   const { sm, action } = decideTransform(p.roar, {
     isBeast: st.beastFormActive,
     roar,
@@ -56,10 +61,9 @@ export function stepRoar(p: Self, f: Frame) {
   });
   p.roar = sm;
   if (!sm.charging) p.roarAsked = false;
-  if (st.beastFormActive && toldOf !== sm.activeSince && f.verbNow - sm.activeSince > lasts - ENDING_SEC) {
-    toldOf = sm.activeSince;
-    st.addNotification?.('notice.formEnding', 'warning');
-  }
+  const ends = st.beastFormActive && f.verbNow - sm.activeSince > lasts - ENDING_SEC;
+  if (ends && !told) st.addNotification?.('notice.formEnding', 'warning');
+  told = ends;
   if (action === 'startCharge') {
     // The camera draws back round the way they look now, so the mouse does not shake it.
     const way = new THREE.Vector3();
@@ -96,6 +100,7 @@ export function stepRoar(p: Self, f: Frame) {
     notifyDenied('no-ember');
   } else if (action === 'exitTimer' || action === 'exitManual') {
     st.exitBeastForm();
+    if (wings) givePress('kite');
   }
 }
 
