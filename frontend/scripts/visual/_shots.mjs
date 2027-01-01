@@ -601,9 +601,9 @@ const wonders = async ({ S, store, use, clock }) => {
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
   useWonderNews.setState({ waiting: [], up: null });
   store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 12, equipment: { ...s.equipment, weapon: 'Everfrost' }, maxHealth: 400, playerHealth: 400, mana: s.maxMana, controlsSeen: true, controlsCardDone: true }));
-  const at = { x: -26, z: 44 }, rb = S().playerRigidBodyRef.current;
+  const at = { x: 90, z: -64 }, rb = S().playerRigidBodyRef.current;
   rb.setTranslation({ x: at.x, y: S().getMobGroundLevel(at.x, at.z) + 1.6, z: at.z }, true);
-  const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.14, -0.46, 0);
+  const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.14, 0.08, 0);
   for (let i = 0; i < 20; i++) await clock.step(33);
   const acts = window.__wonders ?? ['moonfall:last', 'riptide:great', 'smallwonder:great', 'longarm:last', 'bellringer:great', 'dragonbreath:great', 'bubble:parry', 'porcupine:parry', 'shackle:last', 'broadside:great', 'firework:kill', 'irongarden:kill'];
   window.__act = { ms: 0, at, acts: acts.map((a) => a.split(':')), i: -1, foes: [], mobs: mobsQuery, ecs, said: [], GameMethods };
@@ -620,9 +620,9 @@ const wondering = ({ S, store, ms }) => {
     for (const e of [...A.mobs.entities]) if (!e.isNPC) A.ecs.remove(e);
     store.setState({ wonders: { known: { [A.acts[i][0]]: 3 }, on: { Everfrost: [A.acts[i][0]] } } });
     rb.setTranslation({ x: A.at.x, y: s.getMobGroundLevel(A.at.x, A.at.z) + 1.2, z: A.at.z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
-    cam.rotation.set(-0.14, -0.46, 0);
+    cam.rotation.set(-0.14, 0.08, 0);
     A.foes = [[0, 2.7], [-1.5, 3.9], [1.5, 3.7], [0.4, 5.4]].map(([side, far]) => {
-      const a = -0.46, x = A.at.x - Math.sin(a) * far + Math.cos(a) * side, z = A.at.z - Math.cos(a) * far - Math.sin(a) * side;
+      const a = 0.08, x = A.at.x - Math.sin(a) * far + Math.cos(a) * side, z = A.at.z - Math.cos(a) * far - Math.sin(a) * side;
       const id = s.spawnMob(x, z, side ? 'zombie' : 'skeleton'), e = [...A.mobs.entities].find((m) => m.id === id);
       if (e) { e.health = e.maxHealth = A.acts[i][1] === 'kill' ? 30 : 4000; Object.assign(e, { speed: 0, damage: 0, readyAt: 1e15, againAt: 1e15 }); }
       return e;
@@ -638,6 +638,7 @@ const wondering = ({ S, store, ms }) => {
 /** Every element held, before four who stand still: the ridge of ice, the stone torn out of an empty field and thrown, the fire and the storm. */
 const spells = `async (o) => {
   const P = await o.use('/src/powers/spells.ts');
+  o.store.setState((s) => ({ runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'] } }));
   await (${wonders})(o);
   Object.assign(window.__act, { P, acts: [['frost', 'foes', 900], ['void', 'none', 2200], ['fire', 'foes', 900], ['storm', 'foes', 900], ['frost', 'foes', 900]] });
 }`;
@@ -649,9 +650,9 @@ const spelling = ({ S, store, ms }) => {
     A.i = i; A.held = A.done = false;
     for (const e of [...A.mobs.entities]) if (!e.isNPC) A.ecs.remove(e);
     s.playerRigidBodyRef.current.setTranslation({ x: A.at.x, y: s.getMobGroundLevel(A.at.x, A.at.z) + 1.2, z: A.at.z }, true);
-    s.gameCamera.rotation.set(-0.14, -0.46, 0);
+    s.gameCamera.rotation.set(-0.14, 0.08, 0);
     if (act[1] === 'foes') for (const [side, far] of [[0, 6], [-1.6, 7.4], [1.7, 7.2], [0.3, 9.5]]) {
-      const a = -0.46, id = s.spawnMob(A.at.x - Math.sin(a) * far + Math.cos(a) * side, A.at.z - Math.cos(a) * far - Math.sin(a) * side, side ? 'zombie' : 'skeleton'), e = [...A.mobs.entities].find((m) => m.id === id);
+      const a = 0.08, id = s.spawnMob(A.at.x - Math.sin(a) * far + Math.cos(a) * side, A.at.z - Math.cos(a) * far - Math.sin(a) * side, side ? 'zombie' : 'skeleton'), e = [...A.mobs.entities].find((m) => m.id === id);
       if (e) { e.health = e.maxHealth = 260; Object.assign(e, { speed: 0, damage: 0, readyAt: 1e15, againAt: 1e15 }); }
     }
   }
