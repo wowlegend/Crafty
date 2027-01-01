@@ -1,0 +1,9 @@
+ok   title (6 s played in 15 s) {} {"steps":186,"films":1}
+  ... first fight, 45 s: 868 steps, {"at":[-7.7,53.8,-3.5],"health":"210/210","alive":true,"level":3,"coins":48,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 4.3 m"],"panel":[]}
+ok   first fight (31 s played in 52 s) {"weapon":"Emberbrand","dug":0} {"steps":930,"swings":17,"casts":14,"dodges":5,"roars":2,"jumps":1,"metres":181}
+ok   first errand (66 s played in 5 s) {"level":3,"coins":65,"at":"12","left":17} {"steps":191,"metres":42}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":196,"metres":32}
+ok   works (23 s played in 15 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":693,"jumps":1,"metres":31}
+ok   watchtower (12 s played in 9 s) {"metres":116,"seconds":4.7,"health":245} {"steps":359,"metres":162}
+  ... powers, 45 s: 6314 steps, {"at":[0.7,53,3.8],"health":"245/245","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
