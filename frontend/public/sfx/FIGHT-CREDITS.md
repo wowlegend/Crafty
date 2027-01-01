@@ -1,7 +1,8 @@
 # The recordings in The Last Fire's fights
 
 `src/audio/fight.bin` is mixed by `frontend/scripts/audio/bake-fight.py` from these. They are in the public domain (CC0) and ask for no
-credit, but for earshot's, which are MIT (its text is in CREDITS.md), and the husk's voices, which Woosh made (for non-commercial use). It is given anyway, with thanks.
+credit, but for earshot's, which are MIT (its text is in CREDITS.md). It is given anyway, with thanks. The husk's own voice is cut from CC0
+recordings too: those are in CREDITS.md.
 
 - **@zaisma/sound 1.8.1**: [twig_snaps](https://www.npmjs.com/package/@zaisma/sound), [break_glass_3](https://www.npmjs.com/package/@zaisma/sound), [break_glass_4](https://www.npmjs.com/package/@zaisma/sound), [break_glass_1](https://www.npmjs.com/package/@zaisma/sound), [rocks_dropping](https://www.npmjs.com/package/@zaisma/sound), [campfire_crackle](https://www.npmjs.com/package/@zaisma/sound), [step_stone](https://www.npmjs.com/package/@zaisma/sound), [step_wood](https://www.npmjs.com/package/@zaisma/sound)
 - **alan3809**: [Anvil Strikes 5](https://freesound.org/s/103071/)
@@ -53,6 +54,5 @@ credit, but for earshot's, which are MIT (its text is in CREDITS.md), and the hu
 - **Vehicle**: [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library)
 - **Volonda**: [Female Battle Cries v1 wav](https://freesound.org/s/439515/)
 - **wavecal22**: [wood crackling-29](https://freesound.org/s/537454/), [wood crackling-48](https://freesound.org/s/537426/), [wood crackling-52](https://freesound.org/s/537450/), [wood crackling-34](https://freesound.org/s/537445/), [wood crackling-13](https://freesound.org/s/537437/), [wood crackling-44](https://freesound.org/s/537422/)
-- **Woosh, Sony AI (made, not recorded)**: [woosh_huskwindup-7](https://github.com/SonyResearch/Woosh), [woosh_huskwindup-1](https://github.com/SonyResearch/Woosh), [woosh_huskwindup-6](https://github.com/SonyResearch/Woosh), [woosh_huskwindup-5](https://github.com/SonyResearch/Woosh), [woosh_huskstruck-8](https://github.com/SonyResearch/Woosh), [woosh_huskstruck-6](https://github.com/SonyResearch/Woosh), [woosh_huskstruck-2](https://github.com/SonyResearch/Woosh), [woosh_huskstruck-4](https://github.com/SonyResearch/Woosh), [woosh_huskfalls-3](https://github.com/SonyResearch/Woosh), [woosh_huskfalls-8](https://github.com/SonyResearch/Woosh), [woosh_huskfalls-6](https://github.com/SonyResearch/Woosh)
 - **wormletter**: [Body falls](https://freesound.org/s/568799/)
 - **Zane Little Music**: [Deep Bone Crack/Break SFX](https://opengameart.org/content/deep-bone-crackbreak-sfx)

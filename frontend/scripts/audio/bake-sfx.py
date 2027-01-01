@@ -7,8 +7,8 @@ an optional material after a colon (audio/voicePick.ts picks it), a level, a cou
 
 Source: npm @storytype/sounds-earshot 1.6.1 (MIT, Leon Lin's earshot; made from CC0 recordings). Read as data:
   mkdir -p /tmp/ear && curl -s "$(npm view @storytype/sounds-earshot@1.6.1 dist.tarball)" | tar xz -C /tmp/ear
-  python3 -I scripts/audio/bake-sfx.py /tmp/ear/package/files .        (from frontend/; numpy, scipy, ffmpeg)
-The voices under MADE come from a model instead, for what nobody has recorded: a dragon, a stone giant, a dead man's groan.
+  python3 scripts/audio/bake-sfx.py /tmp/ear/package/files .        (from frontend/; numpy, scipy, ffmpeg)
+The voices under MADE are cut elsewhere (cut-voices.py), for what nobody has recorded whole: a dragon, a stone giant, a dead man's groan.
 
 A level is the loudest 100 ms, K-weighted, in dB: the ear hears a short sound by its loudest moment, and an integrated
 loudness would rank a click with a long quiet tail below its tail. The levels were set beside the synth voices they replace
@@ -84,9 +84,8 @@ V = {
     'uiClose': (-25, 2, [('book-shut', dict()), ('paper-page', dict(gain=-9, start=.05, len=.25))]),
 }
 
-# Voices made by a model (Sony's Woosh) and not mixed from recordings: level and count of takes. The takes are in made/, as
-# picked from eight or more by two scorers that never saw each other (made/made.json has each one's words and seed), cut to
-# start on the sound. To redo one: scripts/audio/made/README.md.
+# Voices that nobody recorded whole: level and count of takes. cut-voices.py cuts each out of real recordings, by the layers in made/made.json, and
+# scripts/audio/made/README.md says how they were found.
 MADE = {
     'roar': (-12, 2),
     'aggroGrowl:zombie': (-18, 2),
@@ -243,9 +242,12 @@ def credits(root, used, path):
     with open(path, 'w', encoding='utf-8') as f:
         f.write('# Crafty\'s recorded sounds\n\n`src/audio/bank.bin` and `bankLater.bin` are mixed by `frontend/scripts/audio/bake-sfx.py` from the sounds of earshot 1.0.0 '
                 'by Leon Lin\n(<https://github.com/Leonxlnx/earshot>, MIT, below), taken from the npm package `@storytype/sounds-earshot` 1.6.1.\n\n'
-                'The monsters\' voices, the weather, the magic and the metal (the list is `scripts/audio/made/made.json`) were generated with\n'
-                'Woosh by Sony AI (<https://github.com/SonyResearch/Woosh>), whose weights are for non-commercial use: Crafty is free.\n\n'
-                'Some of those sounds were made from recordings in the public domain, which ask for no credit. It is given anyway:\n\n')
+                'The monsters\' voices, the weather, the magic and the metal are cut by `frontend/scripts/audio/cut-voices.py` from recordings on Freesound that\n'
+                'are in the public domain (CC0), as FSD50K holds them (Fonseca, Favory, Pons, Font, Serra). They ask for no credit. It is given anyway, with thanks:\n\n')
+        by = {}
+        for i, o in json.load(open(os.path.join(MADE_DIR, 'made.json'), encoding='utf-8'))['sources'].items(): by.setdefault(o['by'], []).append(f"[{o['title']}]({o['url']})")
+        f.write('\n'.join(f'- **{who}**: ' + ', '.join(what) for who, what in sorted(by.items(), key=lambda kv: kv[0].lower())) + '\n\n'
+                'Some of earshot\'s sounds were made from recordings in the public domain, which ask for no credit. It is given anyway:\n\n')
         f.write('\n'.join(kept) + '\n\n## The earshot licence\n\n' + mit + '\n')
 
 

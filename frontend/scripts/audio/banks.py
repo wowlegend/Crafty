@@ -28,14 +28,17 @@ def lay(app, file, blob, voices):
         print(f'{file}{tail}.bin: {len(out)} bytes, {len(index)} voices')
 
 
+def lies(app, file):
+    """A bank as it lies there: both its files as one, and where each take is in that."""
+    name, blob, voices = BANKS[file][0], b'', {}
+    for tail in ('', 'Later'):
+        at = os.path.join(app, f'src/audio/{file}{tail}.bin')
+        if not os.path.exists(at): continue
+        base = len(blob)
+        blob += open(at, 'rb').read()
+        voices |= {k: [[base + a, n] for a, n in v] for k, v in json.load(open(os.path.join(app, f'src/audio/{name}{tail}.json')))['voices'].items()}
+    return blob, voices
+
+
 if __name__ == '__main__':
-    app = sys.argv[1]
-    for file, (name, _) in BANKS.items():
-        blob, voices = bytearray(), {}
-        for tail in ('', 'Later'):
-            at = os.path.join(app, f'src/audio/{file}{tail}.bin')
-            if not os.path.exists(at): continue
-            base = len(blob)
-            blob += open(at, 'rb').read()
-            voices |= {k: [[base + a, n] for a, n in v] for k, v in json.load(open(os.path.join(app, f'src/audio/{name}{tail}.json')))['voices'].items()}
-        lay(app, file, blob, voices)
+    for file in BANKS: lay(sys.argv[1], file, *lies(sys.argv[1], file))
