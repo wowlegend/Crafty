@@ -171,6 +171,16 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
         colour.mulAssign(mix(vec3(1), tone, close.mul(0.75)));
         bend.assign(before.add(bend.mul(close)));
       });
+      // THE BARK OF A TRUNK AS WIDE AS A HOUSE: ridges as thick as an arm, that part and join again as they go up, with deep furrows between.
+      // (A trunk's p is turned: its x goes up.)
+      const furrow = float(0).toVar();
+      If(bark.and(far.lessThan(260)), () => {
+        const deep = (h: Float) => { const c = texture(cloths.cloth, vec2(h.div(15).add(p.x.mul(0.11).add(h.mul(0.2)).sin().mul(0.012)), p.x.div(84).add(h.div(61)))); const wide = texture(cloths.cloth, vec2(h.div(37).add(p.x.mul(0.07).add(h.mul(0.13)).sin().mul(0.01)), p.x.div(175).add(h.div(97)))).b; return smoothstep(0.15, 0, abs(c.b.sub(0.5))).mul(0.55).max(smoothstep(0.17, 0, abs(wide.sub(0.5)))).add(smoothstep(0.16, 0.03, abs(c.r.sub(0.52))).mul(0.3)).min(1); };
+        const side = abs(facetUp.xz).pow(vec2(4)).add(1e-4).toVar();
+        furrow.assign(mix(deep(p.y), deep(p.z), side.x.div(side.x.add(side.y))).mul(smoothstep(0.95, 0.7, abs(facetUp.y))).mul(smoothstep(260, 110, far)));
+        colour.mulAssign(mix(vec3(1.16, 1.12, 1.04), vec3(0.22, 0.2, 0.19), furrow));
+        glint.assign(mix(glint, float(1), furrow));
+      });
       // WALLS LAID IN COURSES, each stone of its own tone, its edges worn round and the joint between two dark.
       const gap = float(0).toVar();
       // (A colossus is built of blocks as great as a cart, or it is a toy that stands near.)
@@ -191,7 +201,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
         const no = hash3(vec3(select(round, stoneNo.add(laidUp.x.mul(4)).mod(max(laidUp.x, 1)), stoneNo), row, 1));
         colour.mulAssign(mix(vec3(1), mix(vec3(0.8, 0.81, 0.86), vec3(1.16, 1.12, 1.03), no), wall.mul(float(1).sub(smoothstep(300, 700, far)))).mul(gap.mul(gap).mul(0.62).oneMinus()));
       });
-      bend.addAssign(along(dFdx(gap), dFdy(gap)).mul(0.07));
+      bend.addAssign(along(dFdx(gap), dFdy(gap)).mul(0.07).add(along(dFdx(furrow), dFdy(furrow)).mul(mix(float(0.05), float(0.16), smoothstep(6, 30, far)))));
     }
     return mat3(colour, normalize(n.add(bend)), vec3(glint, 0, 0));
   })();
