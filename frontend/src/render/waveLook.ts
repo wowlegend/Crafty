@@ -29,7 +29,9 @@ export function waveIce(tier: Tier) {
   const at = vec2(across.add(run.mul(0.06)), run), broad = texture(cloths.cloth, at.div(vec2(23, 61))).toVar(), fine = texture(cloths.cloth, at.div(vec2(5.3, 17)).add(broad.rb.mul(0.12))).toVar(), grain = texture(cloths.cloth, at.div(vec2(1.7, 3.9))).toVar();
   // By arm's reach there is more in it: bubbles in strings, and its skin is not smooth.
   const reach = smoothstep(15, 3, far).toVar(), tiny = texture(cloths.cloth, at.div(vec2(0.41, 0.73)).add(grain.rb.mul(0.2))).toVar(), beads = smoothstep(0.6, 0.74, tiny.a).mul(fine.b.add(0.2)).mul(reach);
-  const snow = smoothstep(0.5, 0.78, faces.y.add(broad.b.sub(0.5).mul(0.6)).add(grain.r.sub(0.5).mul(0.2))).mul(smoothstep(0.95, 0.6, thin))
+  // Close by it lies in patches; from afar those were white speckles all over its back, and there it lies in the long furrows that the water ran down.
+  const wide = smoothstep(35, 130, far).toVar(), furrow = texture(cloths.cloth, at.div(vec2(61, 410)).add(broad.rg.mul(0.03))).toVar();
+  const snow = smoothstep(wide.mul(0.19).add(0.5), wide.mul(0.05).add(0.78), faces.y.add(mix(broad.b.sub(0.5).mul(0.6).add(grain.r.sub(0.5).mul(0.2)), furrow.b.sub(0.5).mul(1.1).add(broad.b.sub(0.5).mul(0.1)), wide))).mul(smoothstep(0.95, 0.6, thin))
     .mul(float(1).sub(smoothstep(0.95, 0.99, faces.y).mul(smoothstep(0.54, 0.44, broad.b.mul(0.55).add(fine.r.mul(0.3)).add(grain.b.mul(0.15)))))).toVar(); // the wind has swept its floor bare here and there
   const n = normalize(faces.add(vec3(fine.r.sub(0.5), grain.b.sub(0.5).mul(0.6), fine.b.sub(0.5)).mul(mix(float(0.42), float(0.2), snow))).add(vec3(tiny.r.sub(0.5), tiny.g.sub(0.5), tiny.b.sub(0.5)).mul(reach.mul(0.5)))).toVar() as Vec3;
   // Lace: what is left of foam between round holes that the water pulled open, thick at the crest and torn farther down.
