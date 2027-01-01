@@ -1,0 +1,117 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.831,
+   "real": 14.267,
+   "did": {
+    "steps": 207,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 0
+   },
+   "game": 26.202,
+   "real": 43.474,
+   "did": {
+    "steps": 794,
+    "swings": 15,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 175
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 341,
+       "card": 427,
+       "cardMost": 435,
+       "models": 58
+      },
+      "dawn": {
+       "page": 352,
+       "card": 479,
+       "cardMost": 479,
+       "models": 64
+      }
+     },
+     {
+      "minutes": 11,
+      "crowd": 9,
+      "run": {
+       "page": 408,
+       "card": 546,
+       "cardMost": 552,
+       "models": 81
+      },
+      "dawn": {
+       "page": 393,
+       "card": 557,
+       "cardMost": 561,
+       "models": 84
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 5,
+      "run": {
+       "page": 400,
+       "card": 571,
+       "cardMost": 572,
+       "models": 86
+      },
+      "dawn": {
+       "page": 399,
+       "card": 578,
+       "cardMost": 581,
+       "models": 89
+      }
+     }
+    ],
+    "most": 581,
+    "mobs": 16
+   },
+   "game": 1351.68,
+   "real": 908.4293,
+   "did": {
+    "steps": 40960,
+    "swings": 659,
+    "casts": 161,
+    "dodges": 130,
+    "heavies": 16,
+    "roars": 11,
+    "jumps": 72,
+    "drinks": 3,
+    "films": 5,
+    "metres": 7847
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
