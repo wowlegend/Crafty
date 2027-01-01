@@ -1,0 +1,22 @@
+[6s] starting iPhone 17 Pro Max, iOS 26.5
+[283s] iPhone 17 Pro Max simulator, iOS 26.5
+[364s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[510s] in the world
+[511s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[561s] turned sideways
+[571s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[612s] bag-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[658s] before: WebContent 5150 (543 MB), MobileSafari 3264 (114 MB), GPU 3309 (60 MB), WebContent 3305 (56 MB), WebContent 5979 (52 MB)
+[658s] the page is dropped, and loaded again
+[675s] it answers 14 s later: WebContent 5150 (1023 MB), MobileSafari 3264 (157 MB), GPU 3309 (129 MB), WebContent 3305 (53 MB), WebContent 5979 (49 MB)
+[697s] Safari dropped the page, and the game went on 0.0 m from where the hero stood
+[704s] dropped-and-on: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[1119s] another app is in front for 20 s
+[1148s] it answers 1 s later: WebContent 5150 (654 MB), MobileSafari 3264 (215 MB), GPU 3309 (63 MB), WebContent 3305 (34 MB), WebContent 5979 (27 MB)
+[1148s] it was out of sight, and the hero stands 0.0 m from where they did
+[1151s] the card was taken back, and the picture came again
+[1156s] back-again: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[1194s] turned upright
+[1200s] play-upright-again: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+
+nothing wrong in an iPhone's Safari
