@@ -8,7 +8,7 @@ import { flatBonesOf } from './flatBones.ts';
 import { makeFire } from './puffFire.tsx';
 
 /** The embers of every body that burns, drawn in one (systems/SimplifiedNPCSystem.tsx). */
-export const embers = makeFire(600);
+export const embers = makeFire(900);
 /** A second, from a body of a common size. */
 const RATE = 75, MOST = 4;
 
@@ -43,9 +43,11 @@ function burnt(body: THREE.Object3D, k: number, ash: THREE.Color, falls: boolean
   });
   return skin;
 }
+/** A whole number that is `want` over many frames. */
+const several = (want: number) => Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
 /** Embers and small flames off its skin, `rate` a second. */
 function sheds(skin: THREE.SkinnedMesh, rate: number, dt: number, ember: Triple, flame: Triple) {
-  const want = rate * dt, n = Math.min(MOST, Math.floor(want) + (Math.random() < want % 1 ? 1 : 0)), side = () => (Math.random() - 0.5) * 0.9;
+  const n = Math.min(MOST, several(rate * dt)), side = () => (Math.random() - 0.5) * 0.9;
   for (let i = 0; i < n; i++) {
     somewhereOn(skin, _at);
     embers.spark(_at.x, _at.y, _at.z, side(), 0.5 + Math.random() * 1.3, side(), 0.05 + Math.random() * 0.07, 0.7 + Math.random() * 0.9, 'ember', 0.7, ember);
@@ -66,18 +68,20 @@ export function burnAway(body: THREE.Object3D, k: number, kind: keyof typeof COL
 
 /** How long one of the night's takes to be all there, ms of the world. */
 export const COMES_MS = 950;
-const DARK = new THREE.Color('#5A12FF'), DARK_FIRE: Triple = [0.42, 0.12, 1];
+const DARK = new THREE.Color('#5A12FF'), DARK_FIRE: Triple = [0.36, 0.07, 1];
+/** Flames a second in what it comes out of. */
+const WOUND = 130;
 /** The same the other way: what the night sends comes together out of a dark fire where it stands. `left`, how much of it is still to come; `tall`, metres. */
 export function comesOut(body: THREE.Object3D, left: number, dt: number, tall: number) {
   const skin = burnt(body, Math.max(0, left), DARK, false), { x, y, z } = body.position;
   if (!(left > 0) || !(dt > 0)) return;
-  if (!body.userData.came) {
-    body.userData.came = true;
-    fightLine.hear?.dark([x, y, z]);
-    for (let i = 0; i < 11; i++) {
-      const a = (i + Math.random()) / 11 * 6.283, c = Math.cos(a), s = Math.sin(a), big = Math.min(3, Math.max(0.7, tall / 1.9)), size = (0.7 + Math.random() * 0.5) * big;
-      embers.spark(x + c * 0.45 * big, y - 0.5 + size * 0.36, z + s * 0.45 * big, c * 0.5, (1.5 + Math.random() * 1.2) * Math.sqrt(big), s * 0.5, size, 0.45 + Math.random() * 0.2, 'flame', 2, DARK_FIRE);
-    }
+  if (!body.userData.came) { body.userData.came = true; fightLine.hear?.dark([x, y, z]); }
+  // Two arms of it wind up about where it will stand, from a ring at its feet, and are gone before it is whole.
+  const big = Math.min(3, Math.max(0.7, tall / 1.9)), foot = y - 0.5, up = (1 - left) / 0.8;
+  for (let n = up < 1 ? several(WOUND * dt) : 0; n > 0; n--) {
+    const low = Math.random() < 0.4, k = Math.min(1, up + Math.random() * 0.12), wide = (low ? 0.5 : 0.52 - k * 0.3) * big;
+    const a = low ? Math.random() * 6.283 : k * 8 + (n % 2) * 3.14 + Math.random() * 0.3, c = Math.cos(a), s = Math.sin(a), size = (low ? 0.26 : 0.25) * (0.7 + Math.random() * 0.7) * big;
+    embers.spark(x + c * wide, foot + size * 0.4 + (low ? 0 : k * tall * 0.82), z + s * wide, -s * 1.1, low ? 0.3 : 0.7, c * 1.1, size, 0.24 + Math.random() * 0.22, 'flame', 1.2, DARK_FIRE);
   }
   if (skin) sheds(skin, RATE * left, dt, DARK_FIRE, DARK_FIRE);
 }

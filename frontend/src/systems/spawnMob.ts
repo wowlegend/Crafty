@@ -60,9 +60,9 @@ const LOG_SIZE = 64;
 export type SpawnSource = 'ambient' | 'boot' | 'siege' | 'kindle' | 'dungeon' | 'shrine' | 'mission' | 'legend';
 const NATURAL: ReadonlySet<SpawnSource | null> = new Set<SpawnSource>(['ambient', 'boot']);
 const UNBUDGETED: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['boot', 'mission', 'kindle', 'legend']);
-/** Who is placed where a mission or a sealed room has made a floor, whatever the land over it is. */
 /** Who comes out of the dark where the player may see it, and was not there before. */
 const COMES: ReadonlySet<SpawnSource | null> = new Set<SpawnSource>(['siege', 'kindle', 'shrine', 'ambient']);
+/** Who is placed where a mission or a sealed room has made a floor, whatever the land over it is. */
 const INDOORS: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['mission', 'dungeon']);
 /** Whether a beast put down here would stand in more water than it wades. The mirror land (world/law.ts) is all a hand deep, and lived in. */
 const drowns = (x: number, z: number) => { const s = surfaceBlockAt(x, z); return s.isWater && isDeep(lawHere(), s.surfaceY); };
