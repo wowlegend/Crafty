@@ -448,7 +448,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const come = plan.waves.slice(0, wave);
     lent = come.length >= LEND_WAVE;
     pace = { ...hornPace(now()), launched: come.length };
-    press = 1 + (press - 1) * PRESS.kept;
+    press = Math.min(PRESS.most + PRESS.deep * step(), 1 + (press - 1) * PRESS.kept);
     low = 1;
     setState({ siege: {
       night, theme: plan.theme, blood: plan.blood,
