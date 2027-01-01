@@ -1,13 +1,13 @@
 // bag.ts: what the player owns: the bag, the chests, the coins, what they wear, and what the forge, the merchant and the crates do to it.
 import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
-import { copiesOf, CRATE, CRATE_PRICE, EMPTY_CRATES, forgeCopies, rollCrate, sellSpare, type Crates } from '../game/crates.ts';
+import { copiesOf, CRATE, CRATE_PRICE, EMPTY_CRATES, forgeCopies, rollCrate, sellSpare, type Crates, type Sure } from '../game/crates.ts';
 import { statsWith } from '../game/equipment.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
 import { sellLoot } from '../game/merchant.ts';
 import { deriveMaxStats } from '../game/progression.ts';
 import { RELIC_PLACES, relicPlaces, type RelicName, type RelicPlace } from '../game/relics.ts';
 import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
-import { giantOf, type WeaponName, type Rarity } from '../game/weapons.ts';
+import { giantOf, type WeaponName } from '../game/weapons.ts';
 import { madeAtLeast, nextPlus, type Tempers } from '../game/plus.ts';
 import { NO_WONDERS, SETS_FOR, found, put, wonderFrom, type Source, type Wonder, type Wonders } from '../game/wonders.ts';
 import { resolvePlacement } from '../world/placementEconomy.ts';
@@ -29,6 +29,8 @@ export interface BagFields {
   equipment: Record<Slot, ItemName | null> & { [P in Exclude<RelicPlace, 'relic'>]?: ItemName | null };
   relicTiers: Partial<Record<RelicName, number>>;
   crates: Crates;
+  /** What the next ones out of the bag are sure to hold, the first first: crates that lay in the world as their page went (ecs/lying.ts). */
+  sureCrates: readonly Sure[];
   /** How much stronger each weapon has been made (game/plus.ts). */
   weaponTemper: Tempers;
   /** The wonders found, and those in each weapon (game/wonders.ts). */
@@ -171,6 +173,7 @@ export const bag = (set: SetState, get: GetState) => ({
 
   // The weapon crates (game/crates.ts): what this player has opened, and how much stronger each weapon has been made.
   crates: EMPTY_CRATES,
+  sureCrates: [],
   weaponTemper: {},
   wonders: NO_WONDERS,
   // The merchant's first is a present. True when one went in the bag.
@@ -183,9 +186,9 @@ export const bag = (set: SetState, get: GetState) => ({
     return true;
   },
   // The weapon is in the bag before the reel turns, so nothing that stops the reel loses it. `copies` counts this one; null with no crate.
-  // `lies`: one that lies in the world, and not in the bag; `plus`: how strong the dark has made what is in it.
-  openCrate: (lies = false, least?: Rarity, plus = 0) => {
-    const s = get();
+  // `lies`: one that lies in the world, and not in the bag, and what that one is sure to hold; the bag's own have it from `sureCrates`.
+  openCrate: (lies = false, inIt: Sure = {}) => {
+    const s = get(), [next = {}, ...sureCrates] = s.sureCrates, { least, plus } = lies ? inIt : next;
     const have = lies ? s.cratesOut : Math.floor(s.inventory.blocks[CRATE] || 0);
     if (have < 1) return null;
     const { weapon, crates } = rollCrate(s.crates, Math.random(), Math.random(), least);
@@ -196,7 +199,7 @@ export const bag = (set: SetState, get: GetState) => ({
       const blocks = { ...s.inventory.blocks };
       delete blocks[CRATE];
       if (have > 1) blocks[CRATE] = have - 1;
-      set({ crates, inventory: { ...s.inventory, blocks } });
+      set({ crates, sureCrates, inventory: { ...s.inventory, blocks } });
     }
     get().addToInventory(weapon.name);
     if (plus) set((now) => ({ weaponTemper: madeAtLeast(now.weaponTemper, weapon.name, plus) }));

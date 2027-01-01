@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CRATE_WEAPONS, ALL_WEAPONS, CRATE_RARITIES, SWORD_MOVES, weaponMoves, weaponBase, giantOf, TEMPER_MAX } from './weapons.js';
-import { ODDS, GUARANTEE, EMPTY_CRATES, liveCrates, owePrize, rollCrate, reelStrip, forgeable, forgeCopies, copiesOf, sellSpare, cratesUntil } from './crates.js';
+import { ODDS, GUARANTEE, EMPTY_CRATES, liveCrates, liveSure, owePrize, rollCrate, reelStrip, forgeable, forgeCopies, copiesOf, sellSpare, cratesUntil } from './crates.js';
 import { makeSeededRandom } from './seededRandom.ts';
 import { getItemSlot, getWeaponBaseDamage } from './equipment.js';
 import { getItemRarity, getItemIcon } from '../data/items.js';
@@ -65,6 +65,9 @@ describe('the crate', () => {
   it('reads a broken save as a fresh record', () => {
     expect(liveCrates(null)).toEqual(EMPTY_CRATES);
     expect(liveCrates({ opened: 3.7, gift: false, rare: -2, mythic: 'x' })).toEqual({ opened: 3, gift: false, rare: 0, legendary: 0, mythic: 0 });
+    expect([undefined, { 0: { plus: 3 } }].map(liveSure)).toEqual([[], []]);
+    expect(liveSure([null, 7, { least: 'golden', plus: -3 }, { least: 'rare', plus: 1e9 }, { plus: 2.5, item: 'x' }])).toEqual([{ least: 'rare', plus: TEMPER_MAX }, { plus: 2 }]);
+    expect(liveSure(Array(5000).fill({ plus: 1 })).length).toBeLessThan(100);
   });
 });
 
