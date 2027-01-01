@@ -1,0 +1,117 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.897,
+   "real": 14.277300000000047,
+   "did": {
+    "steps": 209,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 25.773,
+   "real": 35.349,
+   "did": {
+    "steps": 781,
+    "swings": 17,
+    "casts": 8,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 148
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 357,
+       "card": 430,
+       "cardMost": 434,
+       "models": 60
+      },
+      "dawn": {
+       "page": 357,
+       "card": 478,
+       "cardMost": 478,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 371,
+       "card": 512,
+       "cardMost": 517,
+       "models": 78
+      },
+      "dawn": {
+       "page": 379,
+       "card": 542,
+       "cardMost": 544,
+       "models": 81
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 392,
+       "card": 555,
+       "cardMost": 560,
+       "models": 85
+      },
+      "dawn": {
+       "page": 394,
+       "card": 558,
+       "cardMost": 566,
+       "models": 86
+      }
+     }
+    ],
+    "most": 566,
+    "mobs": 16
+   },
+   "game": 1085.799,
+   "real": 652.2962,
+   "did": {
+    "steps": 32903,
+    "swings": 792,
+    "casts": 112,
+    "dodges": 112,
+    "heavies": 12,
+    "roars": 11,
+    "jumps": 13,
+    "drinks": 3,
+    "films": 3,
+    "metres": 7149
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
