@@ -1,0 +1,44 @@
+diff --git a/frontend/src/render/airLight.test.ts b/frontend/src/render/airLight.test.ts
+index 024da35856..63111330e1 100644
+--- a/frontend/src/render/airLight.test.ts
++++ b/frontend/src/render/airLight.test.ts
+@@ -17,7 +17,7 @@ describe('the light on the air', () => {
+   });
+   it('falls in shafts only through a thick roof, from a light high enough to come through it', () => {
+     expect(roofed(noon, 30, 0)).toBeGreaterThan(0.9);
+-    expect(roofed(noon, 2, 0)).toBe(0);
++    expect(roofed(noon, 1, 0)).toBe(0);
+     expect(roofed(dawn, 30, 0)).toBe(0);
+     expect(roofed({ ...noon, storm: 1 }, 30, 0)).toBe(0);
+   });
+diff --git a/frontend/src/render/airLight.ts b/frontend/src/render/airLight.ts
+index 82790adcc1..fc53ccc07d 100644
+--- a/frontend/src/render/airLight.ts
++++ b/frontend/src/render/airLight.ts
+@@ -170,6 +170,7 @@ export class AirLightNode extends Node {
+         const k: N = float(i).add(first).div(STEPS).toConst(), t: N = pow(k, NEARER).mul(reach).toConst(), lit = litAt(there3(t).toConst());
+         sum.addAssign(vec2(lit, 1).mul(pow(k, NEARER - 1)).mul(exp(t.mul(-THINS))));
+       });
++      const bare: N = (mix(1, SKY, step(this._far.mul(0.98) as N, there.z.negate() as N) as N) as N).toConst();
+       const spot: N = float(0).toVar(), beams: N = float(0).toVar();
+       If(this._shafts.greaterThan(0.01), () => {
+         // Along the light every shaft is one round hole in the leaves' plane, so there the look is a straight line past round holes: how long it is in each is known exactly.
+@@ -199,10 +200,10 @@ export class AirLightNode extends Node {
+         });
+         const ground: N = over(there3(far)).toConst(), h = hole(ground.div(HOLES).floor(), ground);
+         spot.assign(max(float(1).sub(dot(h.in, h.in).div(max(h.wide.mul(h.wide), 0.001))), 0).mul(low(there3(far).y)).mul(shaded(there3(far.sub(0.15)))).mul(smoothstep(REACH, REACH * 0.4, far)).mul(this._shafts));
+-        beams.mulAssign(float(this._shafts as N).mul(SHAFT));
++        beams.mulAssign(float(this._shafts as N).mul(SHAFT).mul(bare));
+       });
+       const glow: N = pow(max(dot(way, this._to as N), 0), NARROW).mul(TOWARD).add(1);
+-      const all: N = vec2(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(mix(1, FAR_SHARE, smoothstep(REACH, FAR_M, far) as N) as N).mul(glow).mul(mix(1, SKY, step(this._far.mul(0.98) as N, there.z.negate() as N) as N) as N)).toConst();
++      const all: N = vec2(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(mix(1, FAR_SHARE, smoothstep(REACH, FAR_M, far) as N) as N).mul(glow).mul(bare as N)).toConst();
+       return vec4(all, spot, beams);
+     })();
+     this._walk.contextNode = context((builder as N).getSharedContext()) as N;
+@@ -227,4 +228,4 @@ export function airThick({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' |
+ /** How much of a wood's roof is over the eye: how many trees spread their crowns there (world/roofOver.ts), by a light high enough to come through it. In a clearing, or before a cliff, there is none:
+  *  the shade there is not one with holes in it. */
+ export const roofed = ({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 'storm' | 'daylight'>, over: number, under: number): number =>
+-  MathUtils.smoothstep(over, 2.5, 5) * MathUtils.smoothstep(keyDir[1]!, 0.18, 0.4) * MathUtils.lerp(0.5, 1, daylight) * (1 - storm) * (1 - under);
++  MathUtils.smoothstep(over, 1.4, 3.4) * MathUtils.smoothstep(keyDir[1]!, 0.18, 0.4) * MathUtils.lerp(0.5, 1, daylight) * (1 - storm) * (1 - under);
