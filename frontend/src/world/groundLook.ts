@@ -136,6 +136,8 @@ export const SURFACE = {
 export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
 
 const MACRO = 1 / 14, GRAND = 1 / 61, CRAG = 1 / LAYER_ROWS[LAYER.crag]!.tile;
+/** And of a cave's roof, whose stones are hollows. */
+const HOLLOW = 1 / 9;
 /** How far a cliff's picture has grown from its size close by to the size of a mountainside: its tile is never seen side by side with itself. */
 export const grandAt = (far: N) => smoothstep(40, 105, far);
 /** Where the mountainside's picture is read: its rows bend with the slow noise (`drift`, the cloth at a place over 31 m), or they would lie like tiles on a roof. */
@@ -291,7 +293,12 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
       If(on.greaterThan(0), () => {
         const uv: N = seen(p), ux: N = seen(dx), uy: N = seen(dy);
         const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
-        If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
+        // A roof is the underside of one bed: hollows that water has licked out, as wide as a shield. The beds of a wall, read from below, were combed hair.
+        const roof = alongY.and(n.y.lessThan(0)).toVar();
+        If(roof, () => {
+          const f = (q: N) => vec2(q.x, q.y.negate()).mul(HOLLOW), m = read(f(uv).add(warp.mul(0.12)), f(ux), f(uy), float(LAYER.gravel));
+          mrel.assign(mix(vec3(1), m.c.rgb.mul(4), 0.6)); mlean.assign(m.d.xy.mul(2).sub(1).mul(1.3)); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
+        }).ElseIf(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
           const m = cliffMacro(uv, ux, uy, broad, grand);
           mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
         }).Else(() => {
@@ -301,11 +308,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
         });
         If(close.greaterThan(0.01), () => {
           const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
-          const s = read(f(uv).add(warp), f(ux), f(uy), grit);
+          const kind: N = select(roof, float(LAYER.dirt), grit).toVar(), s = read(f(uv).add(select(roof, warp.mul(0.3), warp)), f(ux), f(uy), kind);
           mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
           mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
           If(grain.greaterThan(0.02), () => {
-            const t = (q: N) => turn(q).mul(GRAIN), g = read(t(f(uv)), t(f(ux)), t(f(uy)), grit);
+            const t = (q: N) => turn(q).mul(GRAIN), g = read(t(f(uv)), t(f(ux)), t(f(uy)), kind);
             mrel.mulAssign(mix(vec3(1), g.c.rgb.mul(4), grain.mul(0.75)));
             mlean.addAssign(g.d.xy.mul(2).sub(1).mul(grain.mul(0.8)));
           });
