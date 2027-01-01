@@ -774,7 +774,7 @@ function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
   t.H = top * 1.3;
   const girth = big ? 0.42 + wide * 0.06 : wide * 0.3, lean = [(r() - 0.5) * top * 0.09, (r() - 0.5) * top * 0.09], [cx, cz] = lean as [number, number], under = top - deep, off = r() * TAU, wave = r() * TAU;
   const dark = times(skin, 0.42);
-  t.tube([[0, -0.35, 0], [cx * 0.1 + 0.05, top * 0.3, cz * 0.1], [cx * 0.55, top * 0.62, cz * 0.55], [cx, top - deep * 0.42, cz]], (u) => girth * (1.5 - 0.75 * smooth(0, 1, u * 2.4) + 0.12 * smooth(0, 1, u * 3 - 2)), { sides: big ? 22 : 9, rings: big ? 12 : 8, colour: (p) => mix3(mix3(hex('#A98F66'), STEM.colour, smooth(0, 1, p[1]! / Math.max(1, top * 0.4))), gill, smooth(0.02, 0.4, p[1]! / under)) });
+  t.tube([[0, -0.35, 0], [cx * 0.1 + 0.05, top * 0.3, cz * 0.1], [cx * 0.55, top * 0.62, cz * 0.55], [cx, top - deep * 0.3, cz]], (u) => girth * (1.5 - 0.75 * smooth(0, 1, u * 2.4) + 0.12 * smooth(0, 1, u * 3 - 2) + (big ? 0.3 : 0) * smooth(0.84, 1, u)), { sides: big ? 22 : 9, rings: big ? 12 : 8, colour: (p) => mix3(mix3(hex('#A98F66'), STEM.colour, smooth(0, 1, p[1]! / Math.max(1, top * 0.4))), gill, smooth(0.02, 0.4, p[1]! / under)) });
   // Its gills light the stem under them, and light runs up it in a few veins.
   for (let i = 0; i < m.count; i++) {
     const x = m.p[i * 3]!, y = m.p[i * 3 + 1]!, z = m.p[i * 3 + 2]!, h = clamp01(y / under), vein = Math.max(0, Math.sin(Math.atan2(z - cz * h, x - cx * h) * 4 + y * 0.9 + wave)) ** 3;
@@ -789,10 +789,10 @@ function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
     const thin = smooth(0.62, 1, u), line = level ? 1 : lerp(1, streaks[s]!, smooth(0.08, 0.4, u)) * (s % 2 ? 1 - thin * 0.16 : 1);
     return [times(mix3(mix3(dark, skin, smooth(0, 0.42, u)), rim, thin), line), lerp(1, 0.86, u), thin * thin * (s % 2 && !level ? 0.24 : 0.46)];
   }, S, R, { tile: 0.8 });
-  // Its gills, from the rim in to the stem: every other one is short, and between two it is deep and dark.
+  // Its gills, from the rim in to the stem and a little way down it, all to one height: every other one is short, and between two it is deep and dark.
   const n = [big ? 176 : 104, big ? 72 : 40, 16][level]!, from = dome(1, 0), hang = level === 2 ? 0 : wide * 0.05, rise = (under + deep * 0.62 - from[1] + 0.12 * deep) * 0.8;
   const edge = (u: number, s: number) => (level === 2 ? (s % 2 ? 0.25 : 0.75) : s % 2 ? 0 : s % 4 ? 1 - smooth(0.3, 0.55, u) : 1);
-  turned(t, cx, cz, (u, a, s) => { const [r0, y0] = dome(1, a); return [lerp(r0 * 0.985, girth * 0.78, u), y0 + smooth(0, 1, u * 1.6) * rise + hang * (0.45 - edge(u, s)) * smooth(0, 0.16, u)]; }, (u, s) => {
+  turned(t, cx, cz, (u, a, s) => { const [r0, y0] = dome(1, a); return [lerp(r0 * 0.985, girth * 0.78, u), lerp(y0, from[1], u) + (smooth(0, 1, u * 1.6) - 0.3 * smooth(0.66, 1, u)) * rise + hang * (0.45 - edge(u, s)) * smooth(0, 0.16, u)]; }, (u, s) => {
     const e = edge(u, s);
     return [mix3(times(gill, 0.42), gill, e), lerp(0.42, 0.92, e) * lerp(1, 0.7, u), lerp(0.3, lerp(0.66, 1, u * u), e)];
   }, n, [6, 4, 1][level]!, { inside: true, v: [(under + wide) / RUN, under / RUN] });
@@ -824,7 +824,7 @@ function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
 
 /** Threads that hang from the rim of a cap at `from(angle)`, up to `longest` metres of them, each a strip that is seen from every side and a drop of light at its end. They go with the wind. */
 function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, colour: V3, v: number) {
-  const { m, r, level } = t, wide = level ? 0.034 : 0.015, parts = level ? 2 : 4;
+  const { m, r, level } = t, wide = level ? 0.034 : 0.015, parts = level ? 2 : 3;
   let a = r() * TAU;
   for (let i = 0; i < n; i++) {
     // They come in companies, long in their middle.
@@ -835,8 +835,9 @@ function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, c
       for (let k = 0; k <= parts; k++) { const u = k / parts, p: V3 = [top[0], top[1] - long * u, top[2]]; for (const d of [-1, 1]) m.vert(add(p, side, d), out, d, u * long, colour, 0.9, sway(u), LAYER.barkSmooth, 0, 0, lerp(0.25, 0.6, u)); }
       for (let k = 0; k < parts; k++) { const o = first + k * 2; m.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
     }
-    const size = (level ? 0.07 : 0.045) * (0.7 + 0.7 * r()), y = top[1] - long, first = m.count, ring = 4;
-    m.vert([top[0], y + size * 1.7, top[2]], [0, 1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
+    // The drop at its end, round from below: of four sides it was a small cube of light.
+    const size = (level ? 0.07 : 0.045) * (0.7 + 0.7 * r()), y = top[1] - long, first = m.count, ring = 6;
+    m.vert([top[0], y + size * 1.9, top[2]], [0, 1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
     for (let s = 0; s < ring; s++) { const b = (s / ring) * TAU; m.vert([top[0] + Math.cos(b) * size, y, top[2] + Math.sin(b) * size], [Math.cos(b), 0, Math.sin(b)], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1); }
     m.vert([top[0], y - size, top[2]], [0, -1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
     for (let s = 0; s < ring; s++) { const o = first + 1 + s, e = first + 1 + ((s + 1) % ring); m.i.push(first, e, o, first + ring + 1, o, e); }
