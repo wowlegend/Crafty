@@ -6,6 +6,8 @@ import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
 import { airOf, makeAir, AIR_BETA, CLEAR, HAZE_RISE, MIST_FLOOR, MIST_RISE } from './air.ts';
 import { skyFrameRef, moodRef } from './mood.ts';
 import { cloudLive } from './cloudShape.ts';
+import { skyWeather } from './skyWeather.ts';
+import { countryNow } from './countryAir.ts';
 import { horizonAirNode, throughGap } from './skyDomeNodeMaterial.ts';
 import { skyShareNode } from './skyLightNode.ts';
 import { skyInDark, throughDark } from './theDark.ts';
@@ -31,9 +33,12 @@ const u = {
   color: each(air.color, () => air.color),
   leeward: each(air.leeward, () => air.leeward),
   sunward: each(air.sunward, () => air.sunward),
+  lid: each(0, () => Math.min(1, skyWeather.deck * 1.1) * skyFrameRef.current.storm * (1 - skyWeather.dust * 0.6)),
   warmth: each(0, () => air.warmth),
   mistColor: each(air.mistColor, () => air.mistColor),
   sunDir: each(air.sunDir, () => air.sunDir),
+  /** How much of its mushrooms' light hangs in a swamp's mist: by night alone, and not in the rain. */
+  spores: each(0, () => countryNow.wisps * Math.max(0, 1 - skyFrameRef.current.daylight * 2.5) * (1 - skyWeather.deck) * (1 - Math.min(1, moodRef.current))),
 };
 
 const FAIR = CLEAR[3];
@@ -89,12 +94,20 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
     const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
     const { glow, air: near } = airAlong(dir);
     // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
-    const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open));
+    // Under a deck of cloud the sky overhead is darker than the air along the land: a hill that hangs there, lost in the horizon's colour, was a pale hole in it.
+    const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open)).mul(mix(vec3(1), vec3(0.28, 0.32, 0.39), u.lid.mul(smoothstep(0.1, 0.42, dir.y))));
     // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
     const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
     const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
     const veil = float(1).sub(exp(mist.negate()));
-    seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
+    const lying = vec3(mix(u.mistColor, u.sunward, glow.mul(0.8))).toVar();
+    // A swamp's mist by night has pools of light in it, sea-blue and violet, where its mushrooms stand close.
+    If(u.spores.greaterThan(0.01), () => {
+      const a = sin(point.x.mul(0.041).add(sin(point.z.mul(0.029)).mul(2.1))), b = sin(point.z.mul(0.037).add(sin(point.x.mul(0.023)).mul(2.3)));
+      const pool = smoothstep(-0.25, 1, a.mul(b)).mul(exp(max(point.y.sub(u.floor).sub(4), 0).div(-7))).mul(u.spores);
+      lying.addAssign(mix(vec3(0.02, 0.26, 0.32), vec3(0.2, 0.08, 0.4), smoothstep(-0.3, 0.6, a)).mul(pool));
+    });
+    seen.assign(mix(hazed, lying, veil.mul(0.94)));
   });
   return throughDark(seen, eye, to.div(max(d, 0.001)), d);
 });
