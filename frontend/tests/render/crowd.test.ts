@@ -13,7 +13,7 @@ const { without } = await import('../../src/speedTest/card.ts');
 const shape = new THREE.BufferGeometry();
 shape.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1, 0, 0.4, 1.8, 0], 3));
 shape.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-shape.setAttribute('skinIndex', new THREE.Uint32BufferAttribute([0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0], 4));
+shape.setAttribute('skinIndex', new THREE.Uint8BufferAttribute([0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0], 4));
 shape.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0], 4));
 shape.setIndex([0, 1, 2, 0, 1, 2, 0, 2, 1]);
 shape.userData.ranges = { near: [0, 6], far: [6, 3] };
