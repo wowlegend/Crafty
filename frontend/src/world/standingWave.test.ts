@@ -4,18 +4,20 @@ import { missionHold } from '../missions/sites.ts';
 import { seaAt } from '../sea/seaColumn.ts';
 import { columnSurface } from './columnSurface.ts';
 import { climateNoise, seedClimate, surfaceBlockAt, surfaceBlockUnderfoot } from './climate.ts';
+import { chunkTrees, FAR_TREE_STRIDE, tileTrees, TREE_TILE, without } from './farTrees.ts';
 import { bayIn } from './frozenBays.ts';
 import { grottoIn } from './grottos.ts';
 import { landBeforeMissions, waveOf } from './heightAt.ts';
 import { underLaw } from './law.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
-import { curlAt, fromWave, HALF, HIGH, inWave, SIZE, TALL, toWave, underWave, waveShape, type Wave } from './standingWave.ts';
+import { curlAt, fromWave, HALF, HIGH, inWave, SIZE, TALL, toWave, underWave, WAVE_REACH, waveShape, type Wave } from './standingWave.ts';
+import { job, type FoundWave } from './standingWave.job.ts';
 import { onWave, waveOver, waveStands } from './standingWaveHere.ts';
 import { inStone } from './structureColliders.ts';
 import { walkHere } from './wandererWalk.job.ts';
 import { makeWorldNoise } from './worldNoise.ts';
 import { WRECK_SQUARE_M, wreckIn } from './wrecks.ts';
-import { FIRST_WORLD_SEED, FROZEN } from './worldSeed.ts';
+import { FIRST_WORLD_SEED, FROZEN, TERRACED } from './worldSeed.ts';
 
 const SEEDS = [FIRST_WORLD_SEED, ...Array.from({ length: 14 }, (_, i) => FIRST_WORLD_SEED - 12345 + (Math.imul(i + 31, 2654435761) >>> 0))], shape = waveShape();
 
@@ -96,6 +98,34 @@ describe('the wave that never fell', () => {
       for (let i = -2; i < 2; i++) for (let j = -2; j < 2; j++) for (const it of [grottoIn(i, j, surfaceBlockUnderfoot, climateNoise()), bayIn(i, j, surfaceBlockUnderfoot, w)]) if (it) { some++; expect(underWave(w, it.x, it.z, 10), `${seed}: ${it.x}, ${it.z}`).toBe(false); }
     }
     expect(some).toBeGreaterThan(2);
+  });
+
+  it('gives way to the trail of the lost pup', () => {
+    const found = (seed: number) => { let it: FoundWave | null = null; job({ seed }, (told) => { it = told as FoundWave; }); return it!.wave; };
+    expect(found(FIRST_WORLD_SEED)).not.toBeNull();
+    for (const seed of [32830257696, 204258155997, 203008044997]) expect(found(seed), `${seed}`).toBeNull();
+  });
+
+  it('has no tree in it in a world that was made since there is one, and moves none in one from before', () => {
+    const shut = (seed: number) => {
+      const { noise2D } = makeWorldNoise(seed), w = waveOf(noise2D)!, from = (v: number) => Math.floor((v - WAVE_REACH) / 16), to = (v: number) => Math.floor((v + WAVE_REACH) / 16);
+      let n = 0;
+      for (let cx = from(w.x); cx <= to(w.x); cx++) for (let cz = from(w.z); cz <= to(w.z); cz++) chunkTrees(noise2D, seed, cx, cz, (x, y, z) => { if (inWave(w, x, y + 0.15, z)) n++; });
+      return n;
+    };
+    expect(shut(FIRST_WORLD_SEED)).toBe(0); expect(shut(FIRST_WORLD_SEED - FROZEN - TERRACED)).toBeGreaterThan(0);
+  });
+
+  it('leaves those that stand in it in an old world out of the far woods', () => {
+    const seed = FIRST_WORLD_SEED - FROZEN - TERRACED, { noise2D } = makeWorldNoise(seed), w = waveOf(noise2D)!, inIt = (x: number, y: number, z: number) => inWave(w, x, y, z);
+    let gone = 0;
+    for (let tx = -4; tx < 0; tx++) for (let tz = -3; tz < 1; tz++) {
+      if (Math.hypot((tx + 0.5) * TREE_TILE - w.x, (tz + 0.5) * TREE_TILE - w.z) > WAVE_REACH) continue;
+      const all = tileTrees(noise2D, seed, tx, tz), left = without(all, inIt);
+      gone += all.count - left.count;
+      expect(left.data).toHaveLength(left.count * FAR_TREE_STRIDE); expect(all.kept - left.kept).toBeLessThanOrEqual(all.count - left.count); expect(without(left, inIt)).toBe(left);
+    }
+    expect(gone).toBeGreaterThan(0);
   });
 
   it('has no wreck under it, and the giant goes round it', () => {
