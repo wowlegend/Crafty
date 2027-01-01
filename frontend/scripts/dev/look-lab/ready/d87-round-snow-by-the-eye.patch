@@ -304,11 +304,40 @@ index 7dd5edb14e..91be91e5ec 100644
        // Near, each leaf has a facing of its own; afar they are one soft mass.
        return normalize(mix(own, mix(crown, own, mix(0.75, 0.3, smoothstep(8, 55, eye))), leaf));
      })();
+diff --git a/frontend/src/world/farTreeAtlas.ts b/frontend/src/world/farTreeAtlas.ts
+index 2ec94f9f25..211d3850ee 100644
+--- a/frontend/src/world/farTreeAtlas.ts
++++ b/frontend/src/world/farTreeAtlas.ts
+@@ -47,10 +47,11 @@ function sheetOf(renderer: WebGPURenderer, drawn: RenderTarget): Sheet {
+   return { picture, dispose() { worn?.dispose(); worn = null; } };
+ }
+ 
+-/** A grown tree's arrays as a plain geometry: the vertex layout is render/trees/treeGeometry.ts treeGeometry's. */
+-function geometryOf(grown: GrownTree) {
+-  const g = new THREE.BufferGeometry();
+-  const place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16);
++/** A grown tree's arrays as a plain geometry: the vertex layout is render/trees/treeGeometry.ts treeGeometry's. Its root ends at `low`: what goes deeper hung over the crown of the picture below. */
++function geometryOf(grown: GrownTree, low: number) {
++  const g = new THREE.BufferGeometry(), cut = grown.place.slice();
++  for (let y = 1; y < cut.length; y += 5) cut[y] = Math.max(low, cut[y]);
++  const place = new THREE.InterleavedBuffer(cut, 5), look = new THREE.InterleavedBuffer(grown.look, 16);
+   g.setAttribute('position', new THREE.InterleavedBufferAttribute(place, 3, 0));
+   g.setAttribute('uv', new THREE.InterleavedBufferAttribute(place, 2, 3));
+   g.setAttribute('facing', new THREE.InterleavedBufferAttribute(look, 4, 0, true));
+@@ -126,7 +127,7 @@ export async function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMa
+       bounds.push(new THREE.Vector2(middle, half));
+       const tone = crownTone(grown);
+       if (s === 0) tones[kind] = tone;
+-      const geometry = geometryOf(grown);
++      const geometry = geometryOf(grown, middle - half * 0.98);
+       trash.push(geometry);
+       const trees = { colour: new THREE.InstancedMesh(geometry, treePaint.colour, n), shape: new THREE.InstancedMesh(geometry, treePaint.shape, n) };
+       for (let i = 0; i < n; i++) {
 diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
-index 0fafe2c6fb..849c0604cf 100644
+index b92244494a..c9064eb374 100644
 --- a/frontend/tests/render/trees.test.js
 +++ b/frontend/tests/render/trees.test.js
-@@ -224,7 +224,7 @@ const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: n
+@@ -227,7 +227,7 @@ const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: n
  describe('a tree without its leaves', () => {
    it('is whole where all its wood faces outward, and then its back is never drawn', () => {
      const whole = Object.keys(VARIANTS).filter((kind) => [0, 1].every((level) => growTree(kind, 0, level, true).whole));

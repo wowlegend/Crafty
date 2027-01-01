@@ -252,10 +252,10 @@ index 87c839a3de..3f19886855 100644
  }
 diff --git a/frontend/src/render/trees/bamboo.ts b/frontend/src/render/trees/bamboo.ts
 new file mode 100644
-index 0000000000..1273cc430a
+index 0000000000..3e73c86703
 --- /dev/null
 +++ b/frontend/src/render/trees/bamboo.ts
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,75 @@
 +// A stool of bamboo: a handful of canes as tall as an oak and no thicker than an arm, ringed at every joint, that lean apart, bow over at their
 +// tops and carry their leaves in light plumes from half their height up. PURE and seeded, grown by growTree.ts.
 +import { BAMBOO } from '../sward/twigs.ts';
@@ -272,16 +272,17 @@ index 0000000000..1273cc430a
 +
 +interface Cane { line: V3[]; girth: number; skin: V3; phase: number }
 +
-+/** The rings of a cane, from under the ground to its tip: at each joint a dark lip with a pale bloom below it, near by; from afar only its bow. */
++/** The rings of a cane, from under the ground to its tip: at each joint a dark lip with a pale bloom below it, near by, and the one skin all the way to the next; higher up and from afar only its bow. */
 +function cane(t: Tree, { line, girth, skin, phase }: Cane) {
-+  const { m, level } = t, long = line.slice(1).reduce((l, p, i) => l + len(sub(p, line[i]!)), 0), sides = [6, 4, 3][level]!;
++  const { m, level } = t, sides = [6, 4, 3][level]!, run = [0];
++  for (let i = 1; i <= 24; i++) run.push(run[i - 1]! + len(sub(along(line, i / 24), along(line, (i - 1) / 24))));
++  const long = run[24]!, of = (up: number) => { const i = Math.max(1, run.findIndex((l) => l >= up)); return (i - 1 + (up - run[i - 1]!) / (run[i]! - run[i - 1]!)) / 24; };
 +  const rings: [at: number, wide: number, colour: V3][] = [[0, 1.05, skin]];
 +  if (level === 2) for (const u of [0.35, 0.6, 0.82]) rings.push([u, 1, skin]);
-+  else for (let up = 0.55, i = 0; up < long * 0.94; i++) {
-+    const u = up / long, close = level === 0 && up < 5;
-+    if (close) rings.push([u - 0.055 / long, 0.99, skin], [u - 0.022 / long, 1, mix3(skin, BLOOM, 0.75)]);
-+    if (i % (level === 0 ? (up < 9 ? 1 : 2) : 3) === 0) rings.push([u, 1.17, mix3(JOINT, skin, 0.15)]);
-+    up += lerp(0.27, 0.5, smooth(0, 3.5, up)) * lerp(1, 0.7, smooth(0.5, 1, u));
++  else for (let up = 0.62, i = 0; up < long * 0.94; i++) {
++    if (level === 0 && up < 4.4) rings.push([of(up - 0.055), 0.99, skin], [of(up - 0.022), 1, mix3(skin, BLOOM, 0.75)], [of(up), 1.17, mix3(JOINT, skin, 0.15)], [of(up + 0.03), 1, mix3(JOINT, skin, 0.85)]);
++    else if (i % (level === 0 ? (up < 9 ? 1 : 2) : 4) === 0) rings.push([of(up), level ? 1 : 1.1, mix3(JOINT, skin, 0.88)]); // where the joints alone are drawn they would darken all between them
++    up += lerp(0.3, 0.52, smooth(0.5, 3.5, up)) * lerp(1, 0.7, smooth(0.5, 1, up / long));
 +  }
 +  rings.push([1, 1, skin]);
 +  const first = m.count;
@@ -765,7 +766,7 @@ index a6529fb42f..781321af23 100644
  type Offset = [dx: number, dy: number, dz: number];
  /** The cells of a tree of `kind`, offsets from the cell its trunk stands on. A titan's stem is as thick as a great tree's, up to under its cap. */
 diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
-index 236d9dd531..78e27304dc 100644
+index 9bae33fea6..9bf2a2fb2a 100644
 --- a/frontend/src/world/worldMint.ts
 +++ b/frontend/src/world/worldMint.ts
 @@ -7,6 +7,7 @@
@@ -777,7 +778,7 @@ index 236d9dd531..78e27304dc 100644
  import { WATCHTOWER } from './hubLayout.ts';
  import { landBeforeMissions } from './heightAt.js';
 @@ -139,17 +140,19 @@ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null
-   for (const word of words) if (had.includes(word) || (!land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
+   for (const word of words) if (had.includes(word) || (word !== TERRACED && !land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
    return { ...land, worldSeed };
  }
 -/** Whether what `word` raises out of a world's seas would stand where nobody's boat, house or feet are. */

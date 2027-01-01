@@ -213,6 +213,9 @@ const byBrook = async ({ use }) => { const { surfaceBlockAt } = await use('/src/
 const onIsle = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-48, 855]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
 const onTrail = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [12, -130]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: 0 }; };
 const onFields = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [520, 6]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: 0 }; };
+const onWave = async () => ({ x: -140, y: 30, z: -8, yaw: 0 });
+/** In the frame of the wave that never fell (world/standingWave.ts) in the first world: along its crest, over the water, toward the village. */
+const byWave = ([a, y, b]) => { const fx = 0.92388, fz = 0.38268, k = 1.5; return [-222 + k * (fz * a + fx * b), 28 + k * y, -92 + k * (fz * b - fx * a)]; };
 const inWorld = (p, [x, y, z]) => inPlace(p, [x - p.x, y - p.y, z - p.z]);
 /** Before the warm springs of the first world (world/hotspring.ts), where one walks up to them. */
 const bySpring = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [1099.8, 474.7]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -2.4 }; };
@@ -324,6 +327,13 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inWorld(p, along([[-26, 31.4, 756], [-14, 30.6, 856], [-18, 60, 874]], t)), look: inWorld(p, along([[-14, 50, 920], [-12, 46, 955], [-9, 78, 962]], t)), fov: 66 }) },
   'isle-top': { size: [1280, 720], at: 0.478, weather: 'fair', seconds: 18, where: onIsle, each: calm, wait: 16000,
     camera: (t, p) => ({ eye: inWorld(p, along([[10, 96.6, 975], [0, 97.2, 966], [-12, 101, 951]], t)), look: inWorld(p, along([[-14, 60, 920], [-14, 50, 860], [-14, 96, 700]], t)), fov: 66 }) },
+  // Over the lake to the wave that never fell, under its lip and through its hall; from the hill by the village as the sun goes down behind it; and by night.
+  wave: { size: [1280, 720], at: 0.17, weather: 'fair', seconds: 24, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-62, 5, 92], [-30, 2.2, 62], [8, 2, 34], [34, 2.4, 17], [60, 3, 20]], t))), look: inWorld(p, byWave(along([[-8, 20, 0], [-10, 24, 0], [14, 26, 2], [66, 14, 16], [90, 12, 24]], t))), fov: 66 }) },
+  'wave-dusk': { size: [1280, 720], at: 0.474, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-14, 21, 150], [-10, 16, 120], [-4, 4, 84]], t))), look: inWorld(p, byWave(along([[0, 22, 0], [0, 24, 0], [-4, 26, 0]], t))), fov: 60 }) },
+  'wave-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, byWave(along([[44, 2.2, 60], [34, 2.2, 42], [22, 3, 26]], t))), look: inWorld(p, byWave(along([[-10, 20, 0], [-12, 22, 0], [-18, 28, -4]], t))), fov: 66 }) },
   // Low along a bank of the terraced fields (world/terraces.ts) in the morning, and from the top of them as the day ends.
   terraces: { size: [1280, 720], at: 0.05, weather: 'fair', seconds: 20, where: onFields, each: calm, wait: 14000,
     camera: (t, p) => ({ eye: inWorld(p, along([[556, 62.6, 34], [543, 61.4, 16], [528, 66, -8]], t)), look: inWorld(p, along([[520, 64, -40], [500, 66, -60], [470, 66, -80]], t)), fov: 66 }) },

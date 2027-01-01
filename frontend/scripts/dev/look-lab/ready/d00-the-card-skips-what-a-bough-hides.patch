@@ -321,10 +321,10 @@ index 044c21de88..f8acc45269 100644
    });
  });
 diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
-index 4eb7c9f718..0fafe2c6fb 100644
+index 78fb3a64e2..b92244494a 100644
 --- a/frontend/tests/render/trees.test.js
 +++ b/frontend/tests/render/trees.test.js
-@@ -221,6 +221,14 @@ it('the great trees in sight are looked for once: whoever flies over the land as
+@@ -224,6 +224,14 @@ it('the great trees in sight are looked for once: whoever flies over the land as
  });
  
  const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: new Uint8Array(4 * 4 * 4), width: 4, height: 4 }]]));
@@ -339,7 +339,7 @@ index 4eb7c9f718..0fafe2c6fb 100644
  describe('the stage', () => {
    /** The worker's answer to an ask for a shape. */
    const grows = ({ kind, variant, level }) => (level === LEAFLESS
-@@ -240,7 +248,7 @@ describe('the stage', () => {
+@@ -243,7 +251,7 @@ describe('the stage', () => {
      stage.told({ type: 'layers', layers: LEAVES });
      shapes.forEach((m) => stage.told(grows(m)));
      frame(3);

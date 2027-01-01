@@ -871,7 +871,7 @@ index 388797e9eb..76913710b9 100644
  describe('the world a New World is', () => {
    it('the first world everyone plays is one it would accept', () => expect(isPlayableSeed(FIRST_WORLD_SEED)).toBe(true));
 diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
-index 3be655250c..236d9dd531 100644
+index 3be655250c..9bae33fea6 100644
 --- a/frontend/src/world/worldMint.ts
 +++ b/frontend/src/world/worldMint.ts
 @@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
@@ -879,7 +879,7 @@ index 3be655250c..236d9dd531 100644
  import { landBeforeMissions } from './heightAt.js';
  import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
 -import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
-+import { CARVED, FIRST_WORLD_SEED, HOLLOWED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, HOLLOWED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED, TERRACED } from './worldSeed.ts';
  import { columnSurface } from './columnSurface.ts';
  import { missionSites } from '../missions/sites.ts';
  import { seaPlace } from '../sea/seaColumn.js';
@@ -903,11 +903,11 @@ index 3be655250c..236d9dd531 100644
 -  if (had && says(land.worldSeed, CARVED)) return { ...land, worldSeed: land.worldSeed + STACKED };
 -  if (had || land.landKept) return land;
 -  const seed = land.worldSeed + STACKED, was = makeWorldNoise(land.worldSeed).noise2D, now = makeWorldNoise(seed).noise2D, seen = new Set<string>();
-+  const whole = resolveWorldSeed(saved?.worldSeed), words = [STACKED, HOLLOWED], had = words.filter((word) => says(whole, word));
++  const whole = resolveWorldSeed(saved?.worldSeed), words = [STACKED, HOLLOWED, TERRACED], had = words.filter((word) => says(whole, word));
 +  const land = carvedSeed({ ...saved, worldSeed: had.reduce((seed, word) => seed - word, whole) }, blocks, stood, begun);
 +  if (!says(land.worldSeed, CARVED)) return land;
 +  let worldSeed = land.worldSeed;
-+  for (const word of words) if (had.includes(word) || (!land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
++  for (const word of words) if (had.includes(word) || (word !== TERRACED && !land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
 +  return { ...land, worldSeed };
 +}
 +/** Whether what `word` raises out of a world's seas would stand where nobody's boat, house or feet are. */
@@ -965,19 +965,26 @@ index 2355fe87fe..5e8dc01c9a 100644
    const noise3D = createNoise3D(rng);
    return { noise2D, noise3D };
 diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
-index 07ccbe0c78..2f9599f291 100644
+index 07ccbe0c78..906ca1a0e3 100644
 --- a/frontend/src/world/worldSeed.ts
 +++ b/frontend/src/world/worldSeed.ts
-@@ -5,7 +5,7 @@
+@@ -5,7 +5,8 @@
   * CARVED, its mountains are carved (carve.ts): a world made before that keeps its ground;
   * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
   * STACKED, rocks stand in its seas (seaStacks.ts). The game before this one read the word already and showed the land without them.
 - * HOLLOWED, an island with a ring of waterfalls lies in them. No game says it yet: this one reads it and shows the land without.
 + * HOLLOWED, an island with a ring of waterfalls lies in them (fallsIsle.ts): the same.
++ * TERRACED, hillsides in it are cut into fields. No game says it yet: this one reads it and shows the land without.
   * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one (law.ts): a later game's too. Under a law it does not know this one shows the land as it is without.
   */
  export const DEFAULT_WORLD_SEED = 12345;
-@@ -18,7 +18,7 @@ export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
+@@ -13,12 +14,13 @@ export const CARVED = 0x100000000;
+ export const SPRINGS = 2 * CARVED;
+ export const STACKED = 4 * CARVED;
+ export const HOLLOWED = 8 * CARVED;
++export const TERRACED = 16 * CARVED;
+ /** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. Asked once, too (`springsAsked`). */
+ export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
  /** What one law more adds to a seed, and how many there may be. */
  export const LAW_STEP = 2 ** 40, LAWS_MOST = 1000;
  /** The world a first visit plays: the one the opening was tuned on. */
@@ -986,6 +993,13 @@ index 07ccbe0c78..2f9599f291 100644
  
  /** The seed with only the words that lots were drawn by before there were more: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
  export const landOf = (seed: number) => seed % STACKED;
+@@ -28,5 +30,5 @@ export const says = (seed: number, word: number) => Math.floor(seed / word) % 2
+ export function resolveWorldSeed(seed: unknown): number {
+   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed >= LAWS_MOST * LAW_STEP) return DEFAULT_WORLD_SEED;
+   const land = seed % LAW_STEP;
+-  return land < 2 * HOLLOWED && (land < CARVED || says(land, CARVED)) ? seed : DEFAULT_WORLD_SEED;
++  return land < 2 * TERRACED && (land < CARVED || says(land, CARVED)) ? seed : DEFAULT_WORLD_SEED;
+ }
 diff --git a/frontend/tests/gates/context-loss-gates.test.jsx b/frontend/tests/gates/context-loss-gates.test.jsx
 index 283db7c8ed..b9f99d6881 100644
 --- a/frontend/tests/gates/context-loss-gates.test.jsx
