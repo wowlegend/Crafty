@@ -204,11 +204,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // And where somebody has turfed it: grass stands as thick there as it can, and holds the bank of a terraced field (world/coverTile.ts).
   const sod = smoothstep(0.94, 0.995, turf.w).oneMinus().toVar();
   const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06))).mul(sod);
-  // On a cliff's ledges turf holds in clumps, thick where the ledge is broad, with the stone between them: whole, each ledge was a strip of green carpet with a cut edge.
+  // On a cliff's ledges turf holds in clumps, thick where the ledge is broad, with the stone between them: whole, each ledge was a strip of green carpet with a cut edge. Sand lies whole on them: in clumps it was lichen as wide as a cart.
   const clumps: N = float(0).toVar();
   If(ledge.greaterThan(0.01), () => {
     const sharp = point.mul(512 / 2.3).log2().max(0), patch: N = texture(cloths.cloth, p.xz.div(2.3).add(p.y.div(9))).level(sharp), fine: N = texture(cloths.cloth, p.zx.div(0.83)).level(sharp.add(1.5));
-    clumps.assign(smoothstep(0.41, 0.53, patch.a.mul(0.55).add(fine.r.mul(0.3)).add(small.r.mul(0.15))).mul(0.96).mul(ledge));
+    clumps.assign(smoothstep(0.41, 0.53, patch.a.mul(0.55).add(fine.r.mul(0.3)).add(small.r.mul(0.15))).mul(0.96).mul(ledge).mul(sand.mul(0.9).oneMinus()));
   });
   const bare = max(max(steep, clumps), stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
 
