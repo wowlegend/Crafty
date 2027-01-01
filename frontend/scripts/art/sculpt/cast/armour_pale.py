@@ -2,7 +2,6 @@
 in them. A skull for a helm with a crown of ice, a cage of ribs over a heart of ice, shards standing on the shoulders, and a sheet of the lake held in a hand's bones."""
 from _armour import *  # noqa: F403
 from _bones import curved
-from form_golem import crystal
 
 BONE, OLD, PIT, CLOTH, CLOTH2, ICE, DEEP, FROST, STRAP, HIDE = '#DCD3BE', '#A08C6C', '#1B1A22', '#3A4356', '#262C3B', '#A9DCF2', '#5CA6D6', '#EAF7FF', '#4A3B38', '#56607A'
 CORE, HEART = '#6FD6FF', '#D8F6FF'

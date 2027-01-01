@@ -5,8 +5,28 @@ own with its helmet, cuirass, boots and shield; the game puts on what is worn, t
 from _wear import *  # noqa: F403
 from build import Character  # noqa: F401
 from sdf import Shell  # noqa: F401
+from siltwarden import solid
 
 SHIELD = V(0.62, 1.00, 0.30)  # where the shield is made: clear of the body, its face to +X; the game hangs it on an arm or a back
+
+
+def crystal(a, d, ln, w, turn=0.0):
+    """Six long sides and a point, standing on `a` along d."""
+    a, d = V(a), V(d) / np.linalg.norm(d)
+    x = np.cross(d, V(.31, .2, 1))
+    x /= np.linalg.norm(x)
+    y = np.cross(d, x)
+    q = np.radians(np.arange(6) * 60 + turn)
+    side = np.outer(np.cos(q), x) + np.outer(np.sin(q), y)
+    side += np.outer(.10 * np.cos(q * 2 + turn), d)
+    tip = side * .78 + d * np.array([.55, .72, .60, .80, .52, .68])[:, None]
+    N = np.vstack([side, tip, -d[None]])
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    c = a + d * ln * .5
+    s = np.r_[np.full(6, w), (d * ln * .5) @ tip.T / np.linalg.norm(tip, axis=1), ln * .5]
+    out = solid(c, N, s, .004)
+    out.radius = ln * .5 + w
+    return out
 
 
 def body():

@@ -64,18 +64,24 @@ export function arrowGeometry() {
 /** Added to what is behind it, so where it is black it is not there. The soft disc across the head is what a player sees of
  *  an arrow that comes straight at them; from the side it is a line. */
 export function streakGeometry() {
-  const glint = new THREE.CircleGeometry(0.2, 12).toNonIndexed();
+  const glint = new THREE.RingGeometry(0.001, 0.2, 14, 5).toNonIndexed();
   const p = glint.attributes.position, lit = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getY(i)) < 0.01) lit.set([0.85, 0.56, 0.24], i * 3);
+  for (let i = 0; i < p.count; i++) { const e = Math.max(0, 1 - Math.hypot(p.getX(i), p.getY(i)) / 0.196) ** 3; lit.set([0.85 * e, 0.56 * e, 0.24 * e], i * 3); }
   glint.setAttribute('color', new THREE.BufferAttribute(lit, 3));
   glint.deleteAttribute('uv');
   const parts = [glint.translate(0, 0, -0.1)];
-  for (const turn of [0, Math.PI / 2]) {
-    const blade = new THREE.BufferGeometry();
-    const w = 0.075, a = -0.2;
-    blade.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, a, w, 0, a, 0, 0, -STREAK], 3));
-    blade.computeVertexNormals();
-    parts.push(tint(blade.rotateZ(turn + Math.PI / 4), '#e8c48a', '#000000'));
+  // One ribbon, turned to the lens by whoever draws it, brightest along its middle and gone at its edges and its end. It begins at the feathers: round the shaft it made that a black bar.
+  const at: number[] = [], hue: number[] = [], N = 10;
+  const put = (x: number, k: number, lit: number) => { const e = (1 - k) ** 2.2; at.push(x, 0, -0.9 - k * (STREAK - 0.9)); hue.push(0.8 * e * lit, 0.57 * e ** 1.15 * lit, 0.3 * e ** 1.4 * lit); };
+  const half = (k: number) => 0.052 * (1 - k) ** 0.8 * (0.45 + 0.9 * Math.sin(Math.min(1, k * 7) * Math.PI / 2));
+  for (let i = 0; i < N; i++) {
+    const k = (i / N) ** 1.4, q = ((i + 1) / N) ** 1.4;
+    for (const s of [-1, 1]) { put(0, k, 1); put(s * half(k), k, 0); put(s * half(q), q, 0); put(0, k, 1); put(s * half(q), q, 0); put(0, q, 1); }
   }
+  const ribbon = new THREE.BufferGeometry();
+  ribbon.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  ribbon.setAttribute('color', new THREE.Float32BufferAttribute(hue, 3));
+  ribbon.computeVertexNormals();
+  parts.push(ribbon);
   return mergeGeometries(parts);
 }

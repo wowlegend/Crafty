@@ -5,18 +5,20 @@ import fur
 import numpy as np
 
 from _beast import Beast
+from _ice import Ice
 from build import Character
-from form_golem import Gem, crystal
 from ox import along, lock, pelt
-from sdf import Shell, V, ball, cone, curve, ell, plane, rot
+from sdf import Prim, Shell, V, ball, cone, curve, ell, noise, plane, rot
 
 HIDE, DEEP, LIT = '#2B5C9E', '#173868', '#5C93CC'
 SNOW, SNOW2, SNOW3 = '#F4FBFF', '#C9E4F7', '#8FBCE2'
 NOSE, HOOF = '#22314F', '#9BDCF5'
+DEEP_ICE, CLEAR, PALE_ICE, FROST = '#1F6FE8', '#55A4FF', '#B4D6FF', '#F4F6FF'     # the ice, from its root to its point
 ICE, ICE2, HOT = '#35B4F2', '#A6EBFF', '#F4FEFF'
-MATTER = {HIDE: 'fur', DEEP: 'fur', LIT: 'fur', SNOW: 'fur', SNOW2: 'fur', SNOW3: 'fur', NOSE: 'leather', HOOF: 'smooth', '*': 'fur'}
+MATTER = {HIDE: 'fur', DEEP: 'fur', LIT: 'fur', SNOW: 'fur', SNOW2: 'fur', SNOW3: 'fur', NOSE: 'leather', HOOF: 'smooth', DEEP_ICE: 'ice', CLEAR: 'ice', PALE_ICE: 'ice', FROST: 'ice', '*': 'fur'}
 APART, DEPTH = True, .50
 STRANDS, COAT_EVEN = fur.LOCKS, True
+COAT_ROUGH, SHINE, GLOW_FINE = .86, 2.4, 2
 WALK_MPS, RUN_MPS = 1.3, 6.0
 
 
@@ -121,38 +123,60 @@ def make():
         lock(hair, (x, .95, z - .03), (x * 1.2, .95 - L * .5, z), (x * .6, .95 - L, z - .06), w, SNOW2, 'jaw', None, .014, n=5)
     sh.append(hair)
 
-    t = Shell('tail', .014, 320, soft=.05)
+    t = Shell('tail', .012, 620, soft=.03)
     for i, (a, c, w0, w1) in enumerate(((A('tail0') + V(0, -.04, .11), A('tail1'), .082, .052), (A('tail1'), A('tail2'), .052, .040), (A('tail2'), V(0, .64, -1.30), .040, .036))):
         t.add(cone(a, c, w0, w1), HIDE, f'tail{i}', .02)
-    for a in (0, 120, 240):
-        q = V(np.sin(np.radians(a)), 0, np.cos(np.radians(a))) * .045
-        lock(t, V(0, .70, -1.30) + q * .4, V(0, .50, -1.30) + q * 1.7, V(0, .24, -1.30) + q * .6, .070, SNOW if a else SNOW2, {'tuft0': .6, 'tuft1': .4}, None, .018)
+    for i in range(11):
+        a, out = np.radians(i * 137.5), .35 + .65 * (i % 3) / 2
+        q = V(np.sin(a), 0, np.cos(a)) * .046
+        low = .24 + .035 * (i % 4) + .05 * out
+        lock(t, V(0, .72 - .01 * i, -1.30) + q * .3, V(0, .48, -1.30) + q * 1.7 * out, V(0, low, -1.30) + q * 1.1 * out, .040, (SNOW, SNOW2, SNOW)[i % 3], {'tuft0': .6, 'tuft1': .4}, None, .010, n=5)
     sh.append(t)
 
-    # --- Ice, with the light in it.
-    horn = Gem('horns', .014, 1500, 'glow', edge=.01)
+    # --- Ice: cloudy blue where it leaves the beast, clear along its length, white at the points, and the cold's own light in its cracks.
+    light = Shell('light', .0085, 900, 'glow', ao=0, edge=.006)
+    horn = Ice('horns', .011, 2100, edge=.006, soft=.01)
     for s in (1, -1):
-        way = [(s * .15, 1.46, 1.16), (s * .46, 1.50, 1.12), (s * .80, 1.50, 1.24), (s * .98, 1.72, 1.50), (s * .94, 2.02, 1.68)]
-        horn.add(curve(way, (.135, .128, .105, .070, .010), 7), ICE, 'head', 0)
-        horn.paint(cone(way[2], way[3], .16, .20), ICE2, .22)
-        horn.paint(ball(way[4], .20), HOT, .22)
-        for a, dd, l in (((s * .58, 1.60, 1.12), (s * .3, 1, -.3), .24), ((s * .80, 1.62, 1.20), (s * .35, 1, -.45), .20), ((s * .40, 1.60, 1.12), (s * .1, 1, -.35), .17)):
-            horn.add(crystal(a, dd, l, .040, 20), ICE2, 'head', .004)
+        way = [V(s * .13, 1.46, 1.16), V(s * .46, 1.50, 1.12), V(s * .80, 1.50, 1.24), V(s * .98, 1.72, 1.50), V(s * .94, 2.02, 1.68)]
+        w = (.135, .128, .105, .070, .010)
+        rough = curve(way, w, 7)
+        horn.add(Prim(lambda p, q=rough, s=s: q(p) + .010 * np.abs(noise(p * [1, .7, 1], .085, 90 + s)) - .006 * noise(p, .05, 92), rough.centre, rough.radius), CLEAR, 'head', 0)
+        for q, c, k in ((ball(way[0], .22), DEEP_ICE, .30), (ball(way[2], .12), DEEP_ICE, .22), (ball(way[3], .14), PALE_ICE, .22), (ball(way[4], .16), FROST, .20)):
+            horn.paint(q, c, k, .9)
+        for a, dd, l in (((s * .58, 1.58, 1.12), (s * .3, 1, -.3), .28), ((s * .80, 1.58, 1.20), (s * .35, 1, -.45), .24), ((s * .40, 1.58, 1.12), (s * .1, 1, -.35), .20), ((s * .93, 1.66, 1.36), (s * .7, .8, -.5), .18)):
+            horn.grow('head', a, dd, l, .046, 20, base=DEEP_ICE, mid=CLEAR, end=FROST)
+        rng, on = np.random.default_rng(5), []
+        for t in np.linspace(.06, .86, 15):                                 # one crack along the front of each, which breaks at every step
+            i = min(int(t * 4), 3)
+            mid, r0 = way[i] + (way[i + 1] - way[i]) * (t * 4 - i), w[i] + (w[i + 1] - w[i]) * (t * 4 - i)
+            face = V(-s * .2, .25 + rng.uniform(-.55, .55), 1)
+            face /= np.linalg.norm(face)
+            ray = mid + face * np.linspace(r0 * 1.5, 0, 200)[:, None]
+            on.append(ray[int(np.argmax(horn.field(ray) < 0))] - face * .004)
+        for i, (q0, q1) in enumerate(zip(on, on[1:])):
+            k = .012 * (1 - i / 16) * rng.uniform(.5, 1.2)
+            light.add(cone(q0, q1, k, k * .8), ICE2, 'head', .002)
+            if i % 4 == 1:
+                light.add(cone(q0, q0 + V(rng.uniform(-.06, .06), rng.choice((-.07, .07)), .0), k * .7, .002), ICE, 'head', .002)
     sh.append(horn)
-    gem = Gem('ridge', .015, 2300, 'glow', edge=.01)
-    for bone, a, dd, l, w in ((('chest'), (0, 1.94, .52), (0, 1, -.35), .42, .080), ('chest', (.10, 1.93, .30), (.22, 1, -.45), .50, .088), ('chest', (-.11, 1.93, .22), (-.24, 1, -.5), .46, .082),
+    gem = Ice('ridge', .012, 2500, edge=.006, soft=.008)
+    for bone, a, dd, l, w in ((('chest'), (0, 1.94, .52), (0, 1, -.35), .42, .080), ('chest', (.10, 1.93, .30), (.22, 1, -.45), .54, .092), ('chest', (-.11, 1.93, .22), (-.24, 1, -.5), .48, .084),
+                              ('chest', (.19, 1.86, .44), (.55, 1, -.3), .28, .056), ('chest', (-.20, 1.86, .40), (-.6, 1, -.3), .30, .056), ('chest', (.01, 1.92, .12), (.0, .9, -.9), .34, .062),
                               ('spine', (.02, 1.80, .00), (.05, 1, -.6), .46, .084), ('spine', (.02, 1.52, -.26), (-.04, 1, -.6), .36, .072), ('spine', (-.02, 1.45, -.48), (.05, 1, -.65), .31, .064),
-                              ('hips', (.01, 1.43, -.70), (-.04, 1, -.7), .28, .058), ('hips', (0, 1.38, -.90), (.04, .9, -.8), .23, .050),
+                              ('spine', (.10, 1.50, -.20), (.5, 1, -.5), .20, .044), ('spine', (-.10, 1.46, -.36), (-.5, 1, -.5), .20, .044), ('hips', (.09, 1.42, -.60), (.5, 1, -.6), .17, .040),
+                              ('hips', (.01, 1.43, -.70), (-.04, 1, -.7), .28, .058), ('hips', (0, 1.38, -.90), (.04, .9, -.8), .23, .050), ('hips', (-.09, 1.40, -.80), (-.5, 1, -.6), .16, .038),
                               ('arm_L', (.52, 1.30, .40), (1, .75, -.35), .30, .060), ('arm_L', (.54, 1.16, .52), (1, .35, .1), .22, .048), ('arm_R', (-.52, 1.30, .40), (-1, .75, -.35), .32, .062), ('arm_R', (-.54, 1.16, .52), (-1, .35, .1), .21, .046),
                               ('thigh_L', (.40, 1.22, -.80), (.8, .9, -.6), .20, .046), ('thigh_R', (-.40, 1.22, -.80), (-.8, .9, -.6), .21, .046)):
-        u = V(dd) / np.linalg.norm(dd)
-        gem.add(crystal(V(a) - u * .16, dd, l + .16, w, 100 * a[2]), ICE, bone, .003)
-        gem.paint(ball(V(a) + u * l, l * .5), ICE2, l * .6)
-        gem.paint(ball(V(a) + u * l, l * .12), HOT, l * .3)
-    sh.append(gem)
+        gem.grow(bone, a, dd, l, w, 100 * a[2], base=DEEP_ICE, mid=CLEAR, end=FROST, sink=.16 / l)
+        if l > .25:                                                         # a shard of light beside its root
+            u = V(dd) / np.linalg.norm(dd)
+            side = np.cross(u, (1, 0, 0) if abs(u[0]) < .6 else (0, 0, 1))
+            light.add(cone(V(a) + side * w * 1.25, V(a) + side * w * .9 + u * l * .34, w * .24, .003), ICE2, bone, .002)
+            light.paint(ball(V(a) + side * w, w * .6), HOT, w)
+    sh += [gem, light]
     e = Shell('eyes', .009, 160, 'glow', ao=0)
     e.add(ell(EYE_AT + V(.014, .002, .016), (.019, .015, .034), rot(-14, 35, -16)), ICE2, 'head', 0, sym=True)
     sh.append(e)
 
-    sh += fur.over(sh, {'hide': (2600, .086), 'head': (340, .042), 'mantle': (2700, .15), 'forelock': (300, .08)}, grain, width=.42, lift=20, droop=14, sunk=.003, outer=True)
+    sh += fur.over(sh, {'hide': (2600, .086), 'head': (340, .042), 'mantle': (2700, .15), 'forelock': (300, .08), 'tail': (200, .09)}, grain, width=.42, lift=20, droop=14, sunk=.003, outer=True)
     return Character('form-bull', r, sh, scale=.92, lift=0, size=1.7, extras={'walkMps': WALK_MPS * .92, 'runMps': RUN_MPS * .92})

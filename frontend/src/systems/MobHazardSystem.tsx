@@ -22,6 +22,8 @@ import { groundUnderfoot } from '../world/underfoot.ts';
 import { DECAL_LIFT, SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.ts';
 import { makeHazardMarkMaterial, MARK_SLOTS, MARK_LOOK } from '../render/hazardMarkMaterial.ts';
 import { lightOnPuffs, makeHazardPuffMaterial, PUFF, puffSheet, thick, writePuffAt } from '../render/hazardPuffMaterial.ts';
+import { flungStoneLook } from '../render/flungStone.ts';
+import { stone } from '../powers/fx/solids.ts';
 import { rockLook, rockShape, trailLook, trailShape } from '../render/molten.ts';
 import { makeWarmUp } from '../render/warmUp.ts';
 import { debrisLaunch, debrisPose } from '../render/impactGrammar.js';
@@ -97,7 +99,7 @@ function makeStage() {
   return {
     marks, place, cell, puffs, attr, attrs: Object.values(attr),
     markMat: makeHazardMarkMaterial(), puffMat: makeHazardPuffMaterial(),
-    chip: new THREE.DodecahedronGeometry(0.62, 0), chipMat: new THREE.MeshLambertMaterial({ color: '#ffffff' }),
+    chip: stone(2).scale(1.3, 1.3, 1.3), chipMat: flungStoneLook(),
     slots: Array.from({ length: MARK_SLOTS }, (): Slot => ({ glare: 1, state: FREE, h: null, t: 0, fill: 0, length: 0, seed: 0 })),
     lights: Array.from({ length: MARK_SLOTS }, () => ({ ...makeLightRequest(), anchor: new THREE.Object3D() })),
     chips: Array.from({ length: CHIPS }, (): Chip => ({ d: null, born: 0, life: 0, x: 0, y: 0, z: 0, floor: 0 })),
