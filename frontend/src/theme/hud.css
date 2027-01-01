@@ -39,6 +39,8 @@
 .fire-lit > .flame { width: 100%; height: 100%; }
 .fire[data-full='true']::before { content: ''; position: absolute; inset: -22px -26px -24px; background: radial-gradient(closest-side, rgb(var(--ui-ember) / 0.7), rgb(var(--ui-ember) / 0.36) 50%, rgb(var(--ui-ember) / 0.1) 78%, transparent); }
 .vital { display: flex; align-items: center; gap: 9px; height: 13px; }
+.hurt-by { position: absolute; left: 2px; bottom: calc(100% + 6px); white-space: nowrap; font-size: 17px; font-weight: 600; color: rgb(var(--ui-danger)); animation: hurt-by 2000ms ease-out both; }
+.hud:not([data-hud='keys']) .hurt-by { bottom: auto; top: calc(100% + 4px); font-size: 14px; } @keyframes hurt-by { from { opacity: 0; transform: translateX(-10px); } 8%, 78% { opacity: 1; transform: none; } to { opacity: 0; } }
 .vital-track { position: relative; height: 100%; overflow: hidden; background: rgb(var(--ui-ink) / 0.62); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.72), 0 2px 7px rgb(var(--ui-ink) / 0.5);
   clip-path: polygon(-4px -4px, calc(100% - 5px) -4px, calc(100% + 4px) 5px, calc(100% + 4px) calc(100% + 4px), -4px calc(100% + 4px)); }
 .vital-fill, .vital-lost { position: absolute; inset: 0; transform-origin: 0 50%; }

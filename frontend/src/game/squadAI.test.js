@@ -24,6 +24,13 @@ describe('each fights for the player as it fought against them', () => {
 });
 
 describe('the squad brain (pure)', () => {
+  it('one that is called walks to the hand before their eyes and turns to them, where the others keep out of the picture', () => {
+    const a = ally(), look = { x: 0, z: -1 }, hand = { id: a.id, x: P.x, z: P.z - 1.4 };
+    for (let i = 0; i < 90; i++) for (const m of stepSquad([a], [], P, 10, true, { look, hand }).moves) { a.position.x = m.x; a.position.z = m.z; }
+    expect(Math.hypot(a.position.x - hand.x, a.position.z - hand.z)).toBeLessThan(0.3);
+    expect(stepSquad([a], [], P, 10, true, { look, hand }).faces).toEqual([{ id: a.id, x: P.x, z: P.z }]);
+  });
+
   it('no hostiles near the player -> FOLLOW: moves toward the ring, never inside it', () => {
     const { moves, attacks } = stepSquad([ally()], [], P, 10, true);
     expect(attacks).toEqual([]);

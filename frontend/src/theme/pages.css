@@ -60,7 +60,7 @@
 .guide-card[data-state='unseen'] .build-name { color: rgb(var(--ui-text-muted)); } .guide-card[data-state='seen'] .build-name, .guide-card[data-state='bound'] .build-name { color: rgb(var(--ui-text)); font-size: 16px; }
 .guide-bound { position: absolute; right: 8px; top: 8px; }
 .guide-side { overflow-y: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
-.creature-look .look-art { width: 210px; height: 190px; } .creature-look .look-kind { flex-wrap: wrap; justify-content: center; }
+.creature-look .look-art { width: 210px; height: 190px; } @media (max-height: 640px) and (min-width: 761px) { .creature-look .look-art { width: 130px; height: 116px; } .creature-look .look-art > :is(svg, img) { width: 130px; height: 130px; } } .creature-look .look-kind { flex-wrap: wrap; justify-content: center; }
 .squad { display: grid; gap: 18px; } .squad .guide-card .slot svg { width: 44%; height: 44%; } .guide-card[data-state='ready'] .build-name { color: rgb(var(--ui-accent-raise)); font-size: 16px; } .squad-half { text-decoration: underline; text-underline-offset: 3px; }
 .starters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 .starter { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 10px 12px; text-align: center; } .starter > b { font: 600 20px/1.15 theme('fontFamily.display'); color: rgb(var(--ui-text)); } .starter > small { flex: 1; font-size: 15px; line-height: 1.3; color: rgb(var(--ui-text-muted)); } .starter > .btn { width: 100%; margin-top: 4px; }

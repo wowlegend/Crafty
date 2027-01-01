@@ -123,7 +123,6 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
       {one.name && <div className="look-kind text-accent-raise">{kind}</div>}
       <p className="look-text">{t((c ? `creature.${c.id}.skill` : `squad.is.${one.type}`) as Line)}</p>
       {there < 0 && carries(one.type) && <p className="look-text text-accent-raise">{t('friend.rides')}</p>}
-      {there < 0 && !touch && <p className="look-text text-text-muted" data-testid="squad-second">{t('second.how', { name, ...secondKeys() })}</p>}
       {c?.evolvesTo && <p className="look-text text-text-muted">{t('squad.wins', { n: Math.min(one.wins ?? 0, c.evolveWins ?? 0), all: c.evolveWins ?? 0, name: t(nameOf(c.evolvesTo)) })}</p>}
       {halves.map((h) => (
         <button key={h.id} type="button" className="look-text text-accent-raise squad-half" onClick={() => onPick(h.id)}>
@@ -136,6 +135,7 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
           {stays && <p className="look-text text-text-muted">{t('squad.along.for', { name: stays.name ?? t(nameOf(stays.type)) })}</p>}</>
         : <Button data-testid="squad-stay" onClick={() => { stayHome(useGameStore, at, one.type); }}>{t('squad.stay')}</Button>}
       <Ask id="squad-let-go" label={t('squad.letGo')} ask={t('squad.letGo.ask', { name })} no={t('squad.keep')} yes={t('squad.letGo')} onYes={() => { if (there >= 0) letGoFromHome(useGameStore, there); else letGo(useGameStore, at, one.type); }} />
+      {there < 0 && !touch && <p className="look-text text-text-muted" data-testid="squad-second">{t('second.how', { name, ...secondKeys() })}</p>}
     </Panel>
   );
 }

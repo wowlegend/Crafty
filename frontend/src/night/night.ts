@@ -60,6 +60,7 @@ import { makeQuestSpine } from './questSpineRun.ts';
 import { SpineCard } from './questSpineViews.tsx';
 import { STORY_STRINGS } from './storyWords.ts';
 import { opening } from './opening.ts';
+import { watchDodge } from './dodgeWord.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { cratesQuery, mobsQuery } from '../ecs/world.ts';
@@ -103,6 +104,7 @@ export function installNight() {
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
   installBloodSky();
+  watchDodge();
   startBloodPay({
     on,
     added: (cb) => mobsQuery.onEntityAdded.subscribe(cb),

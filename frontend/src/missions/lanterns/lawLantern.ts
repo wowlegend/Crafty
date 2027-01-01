@@ -107,7 +107,7 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
     swing(at: Point, dir: Point) {
       if (!near(STRIKES_M)) return false;
       const dx = LAW_POST.x - at.x, dz = LAW_POST.z - at.z, d = Math.hypot(dx, dz) || 1;
-      if ((dx * dir.x + dz * dir.z) / (d * (Math.hypot(dir.x, dir.z) || 1)) < 0.8) return false;
+      if ((dx * dir.x + dz * dir.z) / (d * (Math.hypot(dir.x, dir.z) || 1)) < 0.3) return false; // whoever stands at its sign with the post to one side means it too
       turned += 1; aglow = now();
       sound('bowNote', [LAW_POST.x, post().y + 3, LAW_POST.z], 1 + 0.12 * (turned % 5), 40);
       return true;

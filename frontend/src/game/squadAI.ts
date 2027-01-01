@@ -82,8 +82,10 @@ export interface SquadGround {
   look?: Flat | null;
   /** Whether one can stand there and see the player: no wall between, and no drop. */
   clear?: ((at: Flat) => boolean) | null;
+  /** One that the player stands and looks at comes to their hand, and where that is (pets/creaturePat.ts). */
+  hand?: (Flat & { id: Ally['id'] }) | null;
 }
-export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean, { feet = null, beside = null, reaches = null, spares = null, tickSec = 1 / 15, look = null, clear = null }: SquadGround = {}): SquadOrders {
+export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean, { feet = null, beside = null, reaches = null, spares = null, tickSec = 1 / 15, look = null, clear = null, hand = null }: SquadGround = {}): SquadOrders {
   const moves: Step[] = [], attacks: SquadOrders['attacks'] = [], teleports: SquadOrders['teleports'] = [], faces: Step[] = [];
   const orders = { moves, attacks, teleports, faces };
   if (!playerAlive) return orders;
@@ -102,7 +104,7 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
         return;
       }
     }
-    const blocks = look ? inTheWay(a.position, playerPos, look, halfOf(a), i % 2 ? -1 : 1) : 0;
+    const comes = hand?.id === a.id ? hand : null, blocks = look && !comes ? inTheWay(a.position, playerPos, look, halfOf(a), i % 2 ? -1 : 1) : 0;
     /** A step out of the picture; from a foe it strikes only round it, or it would walk out of reach and back in all through the fight. */
     const aside = (foe?: Target) => {
       if (!look) return;
@@ -137,6 +139,12 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
         const k = step / dist;
         moves.push({ id: a.id, x: a.position.x + (target.position.x - a.position.x) * k, z: a.position.z + (target.position.z - a.position.z) * k });
       }
+      return;
+    }
+    if (comes) {
+      const left = Math.sqrt(d2(a.position.x, a.position.z, comes.x, comes.z)), k = Math.min(1, step / Math.max(left, 1e-6));
+      if (left < 0.25) faces.push({ id: a.id, x: playerPos.x, z: playerPos.z });
+      else moves.push({ id: a.id, x: a.position.x + (comes.x - a.position.x) * k, z: a.position.z + (comes.z - a.position.z) * k });
       return;
     }
     // Beside them, not behind: there it stands before the lens. On the other side where a wall is in the way, and in a passage with neither, after them.

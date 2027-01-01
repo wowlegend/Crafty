@@ -3,6 +3,8 @@
 // was opened over it: what Mara said once lay over a fight four minutes later and forty metres away from her.
 import { useEffect, useLayoutEffect } from 'react';
 import { create } from 'zustand';
+import { GameMethods } from '../GameMethods.ts';
+import { useCratesWon } from './crateWon.ts';
 import { useGameStore } from './useGameStore';
 import type { GameState } from './gameState.ts';
 import { bossCombat } from '../game/bossCombat.ts';
@@ -52,6 +54,11 @@ const fighting = (s: GameState, here: Flat | null) => stance.engaged || useWords
 /** The same, for whatever else waits for a calm moment (ui/hud/Prize.tsx). */
 export const inTrouble = () => fighting(useGameStore.getState(), playerPoint(null));
 
+/** For the other cards of the same place: they are not seen, and wait, in a fight and while the crates' is up. */
+export const standsBack = () => inTrouble() || !!useCratesWon.getState().all.length;
+/** Whether the middle of the screen has somebody's words, a film, a fish or a choice: what was won comes after it, one thing at a time. */
+export const spokenTo = (s: GameState) => !!s.missionCard || !!s.spineCard || !!s.missionShot || !!s.coach || s.fishing || !!GameMethods.stones?.here();
+
 const told = new WeakMap<object, Told>(), lengths = new WeakMap<object, number>();
 /** A card tells the keeper how much there is to read on it: hand this to its element's `ref`. */
 export const measured = (card: object | null) => (el: HTMLElement | null) => { if (card && el) lengths.set(card, readingTime(el.textContent ?? '')); };
@@ -65,8 +72,9 @@ function look(dt: number) {
     told.set(card, t);
     return stands(kind, t, lengths.get(card) ?? 9, fighting(s, here), here, dt);
   };
-  // A card waits for what somebody says, read at the same place, and for a film, which hides it.
-  const says = s.missionShot ? 'waits' : one('says', s.spineCard), card = s.spineCard || s.missionShot ? 'waits' : one('card', s.missionCard);
+  // A card waits for what somebody says, read at the same place, and for a film, which hides it; and both for what has just come out of a crate.
+  const held = !!s.missionShot || (useCratesWon.getState().all.length > 0 && !inTrouble());
+  const says = held ? 'waits' : one('says', s.spineCard), card = s.spineCard || held ? 'waits' : one('card', s.missionCard);
   if (says === null) useGameStore.setState({ spineCard: null });
   if (card === null) useGameStore.setState({ missionCard: null });
   const next = { says: says ?? 'whole', card: card ?? 'whole' };

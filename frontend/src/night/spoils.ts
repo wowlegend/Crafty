@@ -14,7 +14,8 @@ import { simStream } from '../game/simRandom.js';
 import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.js';
 import { nextSpawnId } from '../systems/_npcShared.js';
 import { spillPurse } from '../drops/spill.ts';
-import { layCrates, stepBroken, tellCrate } from './crateBreak.ts';
+import { hunted, layCrates, stepBroken, tellCrate } from './crateBreak.ts';
+import { EAGER, stepHops } from './crateHops.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { thunders } from '../render/skyWeather.ts';
 import { isBiter, stepBites } from './crateBites.ts';
@@ -70,6 +71,11 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
   if (broken) return broken;
   const pp = ctx.playerPos;
   if (crate.bites) stepBites(crate, delta, pp, (x, z) => { const y = floor(x, z); return y !== null && Math.abs(y - p.y) < 0.7 && !walled(x, z); });
+  else if (!crate.strike) {
+    const did = stepHops(crate, delta, pp, before(pp), { floor: (x, z, y) => { const g = ctx.groundYAt(x, z, y); return g !== null && Number.isFinite(g) ? g : null; }, walled: (x, z, y) => !!ctx.wallAt?.(x, z, y) }, () => Math.abs(pp.y - 1 - p.y) < EAGER.downM && !hunted());
+    if (did === 'lands') useGameStore.getState().playSpatialSound?.('crateThud', [p.x, p.y, p.z], 1.7, 16);
+    if (did) return { collected: false };
+  }
   const away = Math.hypot(pp.x - p.x, pp.z - p.z);
   if (away > NEAR_M && (crate.age >= PICKUP_LIFETIME_S || away > PICKUP_CULL_RANGE)) return BANKED;
   if (walled(p.x, p.z)) outOfTheHouse(p, floor, walled); // the village's houses come a few seconds into a visit
@@ -77,6 +83,12 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
   if (gy !== null) p.y = gy;
   return { collected: false };
 };
+
+/** A step and a half before the player's eyes. */
+function before(p: Flat): Flat {
+  const e = useGameStore.getState().gameCamera?.matrixWorld?.elements, l = e ? Math.hypot(e[8], e[10]) || 1 : 1;
+  return e ? { x: p.x - (e[8] / l) * 2, z: p.z - (e[10] / l) * 2 } : p;
+}
 
 /** It comes down: heard and seen where it lands, and felt underfoot by whoever stands near. */
 function landed({ position: p }: LootDrop, playerPos: Flat) {

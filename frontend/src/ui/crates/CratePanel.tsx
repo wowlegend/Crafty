@@ -210,9 +210,10 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
     setTurning(true);
   };
   /** Down before the player, to be broken open: the bag's, or one bought for it. */
+  const [noRoom, setNoRoom] = useState(false);
   const lay = () => {
     if (s.have < 1 && !s.buyCrate()) return;
-    if (GameMethods.layCrates?.()) onClose(); else useGameStore.getState().addNotification?.('crate.noRoom', 'warning');
+    if (GameMethods.layCrates?.()) onClose(); else setNoRoom(true); // said here: a line beside the game is not seen behind a page, and the button seemed dead
   };
   const lidUp = useCallback(() => setLid(false), []);
   const landed = useCallback(() => {
@@ -243,6 +244,7 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
         {shown && !held && <Button size="lg" autoFocus onClick={() => { s.equipItem('weapon', shown.weapon.name); atTheEar('grab'); if (first) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
         {!first && !turning && <Button size="lg" variant={shown ? 'secondary' : 'primary'} disabled={s.have < 1 && short > 0} onClick={lay} data-testid="crate-lay">{s.have > 0 ? t(s.have > 1 ? 'crate.lay.all' : 'crate.lay') : price ? t('crate.lay.buy', { price }) : t('crate.lay.gift')}</Button>}
         {s.have > 0 && <span className="crate-have" data-testid="crate-have">{t('crate.have', { n: s.have })}</span>}
+        {noRoom && !turning && <p className="text-danger" role="status">{t('crate.noRoom')}</p>}
         {!first && short > 0 && s.have < 1 && !turning && <p className="text-danger" data-testid="crate-short">{t('crate.short', { n: short })}</p>}
       </div>
     </Counter>

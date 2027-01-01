@@ -50,10 +50,10 @@ export function SquadAISystem() {
     if (alliesQuery.entities.length === 0 || (store.riftPowers && store.missionHere === 'lanterns')) return; // they wait by the gate: up there two great ones filled the picture and won the fights
     const p = me();
     const now = state.clock.elapsedTime;
-    const { getMobFloor } = store;
+    const { getMobFloor } = store, look = looks(store.gameCamera), hand = GameMethods.mission?.pat?.comes(look);
     const feet = { x: p.x, y: feetUnderEye(p.y), z: p.z };
     const { moves, attacks, teleports, faces } = squadOrders(alliesQuery.entities.filter((a) => !a.carries && !a.played), mobsQuery.entities, p, now, store.isAlive, undefined, {
-      tickSec, feet, look: looks(store.gameCamera), clear: (at) => standsClear(getMobFloor, feet, at),
+      tickSec, feet, look, hand: hand && standsClear(getMobFloor, feet, hand) ? hand : null, clear: (at) => standsClear(getMobFloor, feet, at),
       beside: settled(p.y, worldNow()) ? (a) => besidePlayer(getMobFloor, feet, Math.atan2(a.position.x - p.x, a.position.z - p.z)) : null,
       spares: leftAlone,
       reaches: (a, foe) => blowLands(getMobFloor, a.position, feetOf(a), foe.position, feetOf(foe)),

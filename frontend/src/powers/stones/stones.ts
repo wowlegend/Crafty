@@ -40,7 +40,9 @@ export const standing: { stones: readonly Stone[]; from: number; sinks: number; 
 /** What the words on the screen show: the stone that is looked at, null for none. */
 export const useStones = create<{ looked: Stone | null }>()(() => ({ looked: null }));
 
-let quietFrom = 0, rests = 0, asked = 0, look = -1;
+let quietFrom = 0, rests = 0, asked = 0, look = -1, lookFrom = 0;
+/** Looked at for so long, a press is for it: one meant for a crate once took a rune that nobody had read (playtest, 31 Dec 2026). */
+const READ_MS = 350;
 /** Quiet for so long with no room before their eyes, they come up where there is any; but the first of all, which nobody knows to look for, never behind them. */
 const SETTLES_MS = 9000;
 const UP = { x: 0, y: 1, z: 0 };
@@ -78,7 +80,7 @@ function quiet(p: Point): boolean {
   return isInputLive(s, getInput().active) && !s.coach && !s.missionCard && !s.spineCard && !s.missionShot && !onMission(p) && !s.fishing && s.hearthLit !== false && !hasOffer()
     && !s.beastFormActive && !s.beastCharging && !reshaped() && !woken() && !riding() && !GameMethods.ship?.steering() && feet.grounded && !playerFight.doing
     && !(bossCombat.active && bossCombat.health > 0) && isCalm(getStance(), s.lastHurtAt, worldNow()) && !chestInReach(s.treasureChestsList, s.playerPosition) && !foeWithin(p, QUIET_M)
-    && (chosen(s) || !GameMethods.telling?.()); // the first choice of all comes when everything else has been said
+    && !GameMethods.telling?.() && !GameMethods.crateNear?.(true); // a choice comes when everything else has been said, and never under a hand that reaches for something
 }
 
 /** The rune's own three notes, each a little higher than the last: nothing else in the game climbs like that. */
@@ -109,6 +111,7 @@ function sink() {
 function setLook(i: number) {
   if (i === look) return;
   look = i;
+  lookFrom = worldNow();
   useStones.setState({ looked: i < 0 ? null : standing.stones[i] });
   if (i >= 0) sound('rune', standing.stones[i], 1.7 + i * 0.12, 10);
 }
@@ -148,7 +151,7 @@ export function stepStones() {
 
 /** What the talk verb asks (input/talk.ts): whether a press would take a rune, and to take it. */
 export const stoneDoor = {
-  here: () => look >= 0 && !standing.sinks,
+  here: () => look >= 0 && !standing.sinks && worldNow() - lookFrom >= READ_MS,
   looked: () => (look < 0 ? null : standing.stones[look]),
   take(): boolean {
     if (!this.here()) return false;
