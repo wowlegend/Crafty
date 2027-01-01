@@ -1,0 +1,54 @@
+diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
+index a128dd9c26..74331009f7 100644
+--- a/frontend/src/render/placeNodeMaterial.ts
++++ b/frontend/src/render/placeNodeMaterial.ts
+@@ -209,6 +209,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+     return vec4(n, pool);
+   })();
+ 
++  /** The pits and the worn places of an inlay, about 0.9 in the middle. */
++  const pitted = (p: Vec3) => dot(photo.sample(vec2(p.x.add(p.z.mul(0.6)), p.y.add(p.z.mul(0.8))).div(1.9)).depth(int(ROCK)).rgb, vec3(0.6));
+   const surface = Fn(() => {
+     const p = rest;
+     const near = float(1).sub(smoothstep(24, 70, far)).toVar();
+@@ -243,7 +245,13 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+     // An inlay by day is amber glass in its groove, not a painted line; in old stone it is dull bronze until the place is
+     // woken, and then the gold of its seams.
+     const inlay = paint.rgb.mul(paint.rgb);
+-    const set = lamps ? inlay.mul(mix(vec3(0.62, 0.42, 0.3), vec3(1), night)) : mix(inlay.mul(0.16).add(vec3(0.05, 0.04, 0.03)), vec3(1, 0.66, 0.24), lit);
++    // The bronze is as old as the stone: rubbed bright where hands and weather reach it, green with age out of its pits, and darkest in them.
++    const aged = vec3(0.2, 0.105, 0.04).toVar();
++    if (!lamps) If(glow.greaterThan(0.05).and(lit.lessThan(1)), () => {
++      const pits = pitted(p).toVar();
++      aged.assign(mix(mix(vec3(0.2, 0.1, 0.036), vec3(0.86, 0.52, 0.2), smoothstep(0.55, 1.15, pits.add(brush.mul(0.3)))), vec3(0.12, 0.31, 0.2), smoothstep(0.08, 0.4, broad.mul(0.35).add(0.85).sub(pits).add(up.mul(0.1)))));
++    });
++    const set = lamps ? inlay.mul(mix(vec3(0.62, 0.42, 0.3), vec3(1), night)) : mix(aged, vec3(1, 0.66, 0.24), lit);
+     col.assign(mix(col, set, smoothstep(0.05, 0.3, glow)));
+     // A light that sleeps is cold glass; relit, it takes its own colour.
+     const soul = clamp(fx.w.sub(0.75).mul(8), 0, 1).mul(step(0.05, glow));
+@@ -264,8 +272,11 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+     const burns = lamps ? varying(burnsAt(worldRest.xz), 'vBurns') : float(1);
+     // Laid in stone it is a hollow full of light: hottest where one looks into it, and it goes up the lines as slowly as one breathes.
+     const hot = lamps ? float(1) : pow(abs(dot(normalize(normalViewGeometry), normalize(positionView))), 3).mul(2.2).add(0.8).mul(sin(time.mul(0.9).sub(height.mul(0.7))).mul(0.3).add(1));
++    // Its light comes out of the metal's worn places and hardly out of its pits: lit all alike it was a painted line.
++    const pits = float(1).toVar();
++    if (!lamps) If(glow.greaterThan(0.05).and(whenNight.greaterThan(0)).and(max(night, lit).greaterThan(0)), () => { pits.assign(smoothstep(0.5, 1.2, pitted(rest)).mul(0.95).add(0.38)); });
+     const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(hot)), vec3(0.95, 0.6, 0.23), lit);
+-    const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
++    const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight).mul(pits)).toVar();
+     // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike. A star sleeps in it, and every
+     // facet bends it to a place of its own; its rays reach the edges once it is woken.
+     const facet = normalize(cross(dFdx(rest), dFdy(rest))).toVar(), eye = normalize(rest.sub(cameraPosition)).toVar(), into = abs(dot(facet, eye)), cut = sin(dot(facet, vec3(9.1, 14.3, 7.7))).mul(0.5).add(0.5);
+@@ -307,8 +318,10 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+   material.colorNode = vec4(surface, 1);
+   material.emissiveNode = glowing;
+   material.normalNode = wetted.xyz;
+-  material.roughnessNode = mix(look.element(2).x, mix(float(0.3), float(0.07), wetted.w).max(veiled), wet.mul(0.85));
+-  material.metalnessNode = select(layer.equal(IRON), float(0.35), float(0));
++  /** How much of a point is bronze that sleeps in old stone. */
++  const bronze = lamps ? float(0) : smoothstep(0.05, 0.3, fx.y).mul(float(1).sub(clamp(abs(fx.w.sub(0.5)).mul(8), 0, 1))).mul(float(1).sub(lit));
++  material.roughnessNode = mix(mix(look.element(2).x, float(0.42), bronze), mix(float(0.3), float(0.07), wetted.w).max(veiled), wet.mul(0.85));
++  material.metalnessNode = max(select(layer.equal(IRON), float(0.35), float(0)), bronze.mul(0.5));
+   material.aoNode = mix(float(0.7), float(1), paint.a);
+   const shade = cloudShadeNode(rest, sunDir);
+   material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
