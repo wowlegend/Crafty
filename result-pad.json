@@ -1,0 +1,534 @@
+{
+ "area": "foes",
+ "hands": "pad",
+ "results": [
+  {
+   "id": "foes-light-goes-home",
+   "does": "the light that was in a Husk rises out of it as it falls, and is gone into the last fire some seconds later",
+   "proves": [
+    "foes-light-goes-home"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "6s fell: {\"at\":[10.5,53,10.5],\"health\":\"310/315\",\"alive\":false,\"level\":8,\"coins\":596,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.521,
+   "real": 12.094800000000047
+  },
+  {
+   "id": "foes-bind",
+   "does": "a weak Husk is bound by holding Bind on it, follows and fights",
+   "proves": [
+    "foes-bind-pad-hold"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "11s fell: {\"at\":[2.5,53,5.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":3,\"day\":false,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.653,
+   "real": 12.068300000000047
+  },
+  {
+   "id": "foes-bind-says-healthy",
+   "does": "Bind on a monster that is too healthy says why nothing comes of it",
+   "proves": [
+    "foes-bind-too-healthy"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "16s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 6.1 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     ": Too strong still: strike it until its bar turns green",
+     "notice.achievementUnlocked: New feat: Rising Star"
+    ]
+   },
+   "game": 3.993,
+   "real": 7.240200000000186
+  },
+  {
+   "id": "foes-fuse-unasked",
+   "does": "a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are",
+   "proves": [
+    "foes-fuse-by-accident",
+    "foes-mix-fuse-in-siege"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "20s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3 m\"],\"panel\":[]}"
+   ],
+   "game": 3.993,
+   "real": 5.504300000000047
+  },
+  {
+   "id": "foes-skill-frostkit",
+   "does": "a frostkit in the squad goes at who is near and slows whom it bites",
+   "proves": [
+    "foes-frostkit-skill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "24s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.4 m\"],\"panel\":[]}"
+   ],
+   "game": 1.023,
+   "real": 3.3230999999998603
+  },
+  {
+   "id": "foes-squad-spares-the-catch",
+   "does": "a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad",
+   "proves": [
+    "foes-mix-squad-calm-creature"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "25s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3 m\",\"zombie 3.7 m\"],\"panel\":[]}"
+   ],
+   "game": 7.095,
+   "real": 13.434300000000047
+  },
+  {
+   "id": "foes-settler-trade",
+   "does": "a settler met in the wild trades",
+   "proves": [
+    "foes-settler-trade",
+    "world-village-settler-talk"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "32s fell: {\"at\":[131.4,47.7,82.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"frostkit 2.2 m\"],\"panel\":[]}"
+   ],
+   "game": 2.97,
+   "real": 7.93959999999986
+  },
+  {
+   "id": "foes-pup-swims",
+   "does": "the pup is ridden into the sea and out again without losing its rider",
+   "proves": [
+    "foes-mix-pup-water"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "35s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 14.982,
+   "real": 22.538700000000187
+  },
+  {
+   "id": "foes-dragon-one-ball",
+   "does": "the dragon wakes for who comes to the lair, and a fireball hurts it once, as an ice spear does",
+   "proves": [
+    "powers-who-dragon-runes",
+    "foes-dragon-balance"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "50s fell: {\"at\":[-338.7,38.2,-157.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "fire": [
+     [
+      2.3700000000000045
+     ],
+     [
+      2.3700000000000045
+     ],
+     [
+      2.3700000000000045
+     ],
+     [
+      2.3700000000000045
+     ],
+     [
+      2.3700000000000045
+     ]
+    ],
+    "frost": [
+     [
+      2.0599999999999454
+     ],
+     [
+      2.060000000000059
+     ],
+     [
+      2.0599999999999454
+     ],
+     [
+      2.060000000000059
+     ],
+     [
+      2.0599999999999454
+     ]
+    ]
+   },
+   "game": 23.925,
+   "real": 29.637300000000046
+  },
+  {
+   "id": "foes-dragon-behind-stone",
+   "does": "an old stone between them stops the great blow of every kind of weapon, and in the open each hurts the dragon",
+   "proves": [
+    "foes-dragon-stones"
+   ],
+   "limit": 330,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "74s fell: {\"at\":[709.6,32.4,694.2],\"health\":\"366/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 2.4 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "Militia Sword": {
+     "open": 8,
+     "behind": 0
+    },
+    "Hunting Spear": {
+     "open": 7,
+     "behind": 0
+    },
+    "Wood Axe": {
+     "open": 5,
+     "behind": 0
+    },
+    "Mason's Maul": {
+     "open": 8,
+     "behind": 0
+    },
+    "Sunsplitter": {
+     "open": 12,
+     "behind": 0
+    },
+    "Everfrost": {
+     "open": 5,
+     "behind": 0
+    }
+   },
+   "game": 44.517,
+   "real": 28.315699999999953
+  },
+  {
+   "id": "foes-dragon-behind-stone-stream",
+   "does": "an old stone between them stops a stream of fire, and in the open it hurts the dragon",
+   "proves": [
+    "foes-dragon-stones"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "118s fell: {\"at\":[689.3,42.2,718.9],\"health\":\"455/455\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 4.9 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "open": 5,
+    "behind": 0
+   },
+   "game": 7.524,
+   "real": 8.141600000000093
+  },
+  {
+   "id": "foes-dragon-behind-stone-golem",
+   "does": "an old stone between them stops what a golem's blow sends out, and in the open it hurts the dragon",
+   "proves": [
+    "foes-dragon-stones"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "126s fell: {\"at\":[690.9,42.2,719.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 4.7 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "open": 12,
+    "behind": 0
+   },
+   "game": 12.441,
+   "real": 11.530899999999907
+  },
+  {
+   "id": "foes-dusk",
+   "does": "dusk falls, the night comes with its monsters, and one of them that is weak can be bound",
+   "proves": [
+    "foes-bind-marcher"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "138s fell: {\"at\":[690.9,42.2,719.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 4.7 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "came": 3
+   },
+   "game": 8.217,
+   "real": 9.16740000000014
+  },
+  {
+   "id": "foes-boxed-in",
+   "does": "a closed box of blocks keeps monsters and arrows out",
+   "proves": [
+    "world-build-monsters-wall"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "146s fell: {\"at\":[-15.6,45.2,25.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"duskhound 6.1 m\"],\"panel\":[]}"
+   ],
+   "game": 20.955,
+   "real": 16.728800000000046
+  },
+  {
+   "id": "foes-two-made-one",
+   "does": "the Squad page says that a Husk and a Spider can become one, asks once more, and then one creature follows in place of two",
+   "proves": [
+    "foes-fuse-taught"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "167s fell: {\"at\":[131.5,102,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"spider 1.1 m\",\"skeleton 2.6 m\",\"zombie 2.6 m\",\"zombie 2.7 m\"],\"panel\":[]}"
+   ],
+   "game": 6.204,
+   "real": 5.593
+  },
+  {
+   "id": "foes-first-day-waits",
+   "does": "the first day waits for a player who takes their time: no night falls on a Hearth never lit, and once it burns the day goes on",
+   "proves": [
+    "foes-mix-first-night-first-fight"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": true,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 23.694,
+   "real": 28.23409999999986
+  },
+  {
+   "id": "foes-dusk-at-the-dragon",
+   "does": "night falls on a fight with the dragon: it fights on with the wounds it has, and the night's monsters come as on any night",
+   "proves": [
+    "foes-mix-siege-dragon"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "37s fell: {\"at\":[3.5,52.7,8.9],\"health\":\"190/190\",\"alive\":false,\"level\":1,\"coins\":3,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"zombie 4.5 m\",\"zombie 8.1 m\",\"zombie 14.5 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "came": 7
+   },
+   "game": 24.288,
+   "real": 31.917
+  },
+  {
+   "id": "foes-night-at-sea",
+   "does": "a night out at sea sends nobody after the ship: nobody is put on the sea bed under the ship, and its monsters come once the hero is ashore",
+   "proves": [
+    "foes-mix-siege-sea",
+    "world-mix-night-at-sea"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "61s fell: {\"at\":[719.8,42.2,703.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"skitterling 2.8 m\",\"skitterling 2.8 m\",\"skitterling 3.2 m\",\"skitterling 3.5 m\"],\"panel\":[]}"
+   ],
+   "game": 16.698,
+   "real": 25.45609999999986
+  },
+  {
+   "id": "foes-hold-at-night",
+   "does": "a shrine fought for in the middle of a night, with the night's own monsters in the ring as well, lights when its keeper falls, and its own go",
+   "proves": [
+    "foes-mix-hold-at-night",
+    "foes-mix-hold-lit-marchers"
+   ],
+   "limit": 330,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "78s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "both": 4
+   },
+   "game": 80.553,
+   "real": 92.97459999999987
+  },
+  {
+   "id": "foes-lockjaw-bites",
+   "does": "a chest that is none snaps at the hand that opens it, comes after the hero, and when it falls lets go of all it ate",
+   "proves": [
+    "foes-lockjaw"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "158s fell: {\"at\":[47.3,47.3,-99.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":119,\"day\":false,\"night\":2,\"story\":{\"index\":3},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[\"duskhound 5.1 m\"],\"panel\":[]}"
+   ],
+   "game": 5.379,
+   "real": 6.751100000000093
+  },
+  {
+   "id": "foes-dark-hour",
+   "does": "when a lord of the dark has drunk the last of the fire, the night waits: the brazier cannot be struck, and a light from a shrine brings the fire and the morning",
+   "proves": [
+    "foes-hearth-dark-hour"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "164s fell: {\"at\":[128.5,47.5,82.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"lockjaw 2.2 m\"],\"panel\":[]}"
+   ],
+   "game": 42.141,
+   "real": 37.98
+  },
+  {
+   "id": "foes-dark-held",
+   "does": "a lord beaten while the fire burns opens the next step, and the fifth one held leaves a weapon crate and a new flame",
+   "proves": [
+    "foes-dark-opens"
+   ],
+   "limit": 290,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ODD",
+   "bad": [],
+   "notes": [],
+   "game": 21.417,
+   "real": 47.09829999999982,
+   "first": [
+    "nothing says that the fire burns otherwise: notice.hearthHeld: The Hearth held through the night. | notice.dawn: Dawn breaks! You survived the night!"
+   ]
+  },
+  {
+   "id": "foes-lantern-lures",
+   "does": "a lantern holds those who go for the fire for some twenty seconds, and then they go on to it: it buys the Hearth time and no more",
+   "proves": [
+    "foes-mix-lantern-mid-siege",
+    "foes-night-lantern-draws"
+   ],
+   "limit": 290,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "29s fell: {\"at\":[3.6,53.1,7.5],\"health\":\"350/350\",\"alive\":false,\"level\":9,\"coins\":128,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 33.825,
+   "real": 18.82890000000014
+  },
+  {
+   "id": "foes-legend-walks",
+   "does": "whoever waits out in an element's lands by night, as the Guide says, sees its legendary come by, calm, and is told",
+   "proves": [
+    "foes-mix-guide-legend-night"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "63s fell: {\"at\":[-47.5,51.7,-3.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "it": "thunderstilt",
+    "said": [
+     "notice.legend: Thunderstilt walks near. Follow the paw on your compass"
+    ]
+   },
+   "game": 42.405,
+   "real": 17.110600000000094
+  }
+ ]
+}
