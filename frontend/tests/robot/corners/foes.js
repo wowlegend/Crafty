@@ -742,7 +742,8 @@ export const foes = [
       const lord = () => mobs().find((m) => m.missionLord && m.health > 0);
       if (!t.ok(await t.soon(() => { whole(t); return lord(); }, 40), 'no lord came')) return;
       t.set({ hearthFlame: 0 });
-      t.ok(await t.soon(() => !lord() && S().siege?.broken, 4), 'the lord that put the fire out is still there');
+      // It stays for twelve seconds after the last blow, for whoever is at it (FINISH_MS, night/lords/run.ts).
+      t.ok(await t.soon(() => { whole(t); return !lord() && S().siege?.broken; }, 16), 'the lord that put the fire out is still there');
       await t.watch(() => whole(t), 12);
       t.is([S().isDay, S().dawnRush], [false, null], 'whether it is day, or about to be');
       await t.put({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 2.4 }); // a fight pushes

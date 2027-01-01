@@ -9,13 +9,14 @@ import { bayOf } from '../../world/bayHere.ts';
 import { BAY_SQUARE_M } from '../../world/frozenBays.ts';
 import { GROTTO_SQUARE_M, grottoIn } from '../../world/grottos.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
+import { waveHere } from '../../world/standingWaveHere.ts';
 import { WRECK_SQUARE_M, wreckIn } from '../../world/wrecks.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statuesNear } from './statues.ts';
 import type { Teller } from './tales.ts';
 
 /** Who has heard of each, and it says which words are theirs (words.ts `rumour.*`). */
-export const HEARD = { bay: 'healer', grotto: 'guide', wreck: 'guide', loft: 'merchant', whale: 'merchant', hotspring: 'healer', spirit: 'healer', skull: 'smith', gate: 'smith' } as const satisfies Record<string, Teller>;
+export const HEARD = { bay: 'healer', grotto: 'guide', wreck: 'guide', loft: 'merchant', whale: 'merchant', hotspring: 'healer', spirit: 'healer', skull: 'smith', gate: 'smith', icebound: 'guide' } as const satisfies Record<string, Teller>;
 export type Rumour = keyof typeof HEARD;
 interface Wonder extends Flat { kind: Rumour; key: string }
 /** In the water: how large its squares are, and what lies in one. What it is called in what was paid (travel/gear.ts) is its kind and its key. */
@@ -25,6 +26,9 @@ const WET = {
 } as const;
 const STONE = ['loft', 'whale', 'hotspring', 'spirit', 'skull', 'gate'] as const satisfies readonly (Rumour & LandmarkKind)[];
 const FAR_M = 1500, HOME_M = 45, THERE_M = 75;
+/** The great wave, which there is one of, is found by a helper in its own time; and one is there as one stands before it. */
+const wave = (): Wonder[] => { const w = waveHere(); return w ? [{ kind: 'icebound', key: 'wave', x: w.x, z: w.z }] : []; };
+const WAVE_M = 150;
 /** Between one and the next, ms of the world's clock. */
 const AGAIN_MS = 5 * 60_000;
 
@@ -46,17 +50,17 @@ export function makeRumours({ found, say, away }: Shared, now: () => number) {
   }
   const name = (w: Wonder) => `${w.kind} ${w.key}`;
   /** Solved, or stood before: what it wants of them it says there, and the village has others to tell of. */
-  const known = (w: Wonder) => hasStood(useGameStore.getState().travelGear, getClimateSeed(), name(w)) || (w.kind in WET ? wasPaid(useGameStore.getState().travelGear, getClimateSeed(), name(w)) : found(w.key) >= OPEN);
+  const known = (w: Wonder) => hasStood(useGameStore.getState().travelGear, getClimateSeed(), name(w)) || (w.kind in WET || w.kind === 'icebound' ? wasPaid(useGameStore.getState().travelGear, getClimateSeed(), name(w)) : found(w.key) >= OPEN);
   return {
     /** Where the one they are after is, and who told them. */
     leads: (): (Flat & { of: Teller; to: null }) | null => (on ? { x: on.x, z: on.z, of: HEARD[on.kind], to: null } : null),
     /** Four times a second; `quiet`: the village has nothing of more weight to say. */
     tick(quiet: boolean) {
       const p = me(), s = useGameStore.getState();
-      if (on && away(p, on) < THERE_M) useGameStore.setState({ travelGear: withStood(s.travelGear, getClimateSeed(), name(on)) });
+      if (on && away(p, on) < (on.kind === 'icebound' ? WAVE_M : THERE_M)) useGameStore.setState({ travelGear: withStood(s.travelGear, getClimateSeed(), name(on)) });
       if (on && known(on)) { on = null; next = now() + AGAIN_MS; }
       if (on || !quiet || now() < next || s.isDay === false || Math.hypot(p.x, p.z) > HOME_M || !gather()) return;
-      const by = all!.filter((w) => Math.hypot(w.x, w.z) < FAR_M && !known(w)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
+      const by = [...all!, ...wave()].filter((w) => Math.hypot(w.x, w.z) < FAR_M && !known(w)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
       if (!by) { next = Infinity; return; }
       on = by;
       say(`rumour.${by.kind}`, { far: Math.round(Math.hypot(by.x - p.x, by.z - p.z) / 10) * 10 });

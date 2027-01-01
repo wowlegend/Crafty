@@ -36,7 +36,7 @@ export function shotEnd(camera: THREE.Camera) {
   borrowed = true;
   opens = cut.opens ?? 0;
   camera.position.lerpVectors(put(a, cut.from), put(b, cut.to ?? cut.from), k);
-  target.lerpVectors(put(a, cut.look), put(b, cut.lookTo ?? cut.look), k);
+  if (cut.follow) put(target, cut.follow()); else target.lerpVectors(put(a, cut.look), put(b, cut.lookTo ?? cut.look), k);
   // A hillside rises between a creature and the place its film is taken from: one grew up under the grass, seen from inside the earth.
   const ground = s.getMobGroundLevel?.(camera.position.x, camera.position.z) ?? NaN;
   if (shot.hero && ground - target.y < A_BANK_M) camera.position.y = Math.max(camera.position.y, ground + LOW_M);

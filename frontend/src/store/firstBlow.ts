@@ -26,3 +26,9 @@ export function kindsYet(s: GameState): ReadonlySet<string> | null {
   void firstBlow();
   return !over && untouched() ? LONE_KINDS : FIRST_KINDS;
 }
+/** Whether this is a land where a new player has yet to strike. */
+export function quiet(): boolean {
+  if (over || !untouched()) return false;
+  void firstBlow();
+  return true;
+}

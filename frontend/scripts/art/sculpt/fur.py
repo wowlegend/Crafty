@@ -5,6 +5,8 @@ material, on any renderer. Tufts are coloured where they grow, lit by the skin's
     Fur('coat', skin, count=2600, length=lambda p, w: ..., comb=lambda p, w: ...)
 
 length and comb are asked at points on the skin with `w`, {bone: weight there}: metres, and a direction (0 length: bare)."""
+from functools import partial
+
 import numpy as np
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
@@ -13,7 +15,7 @@ from sdf import Shell, noise
 
 VARIANTS = 4
 # STRANDS of a coat of locks, that lie over each other like shingles and hide the skin; a loose tuft here and there.
-LOCKS = {'hairs': 40, 'wide': (0.007, 0.018), 'spread': 0.90, 'blunt': 0.12, 'tiles': 'llfl'}
+LOCKS = {'hairs': 40, 'wide': (0.007, 0.018), 'spread': 0.90, 'blunt': 0.12, 'tiles': 'wwfw'}
 
 
 def strands(size=512, seed=3, hairs=46, wide=(0.011, 0.024), spread=0.86, blunt=0.35):
@@ -44,12 +46,12 @@ def strands(size=512, seed=3, hairs=46, wide=(0.011, 0.024), spread=0.86, blunt=
     return a, np.clip(light, 0.3, 1.15) * (0.78 + 0.27 * y[:, None])
 
 
-def lock(w, size, rng, hairs=230, tips=4):
+def lock(w, size, rng, hairs=230, tips=4, apart=0.34, from_=0.45):
     """(alpha, light, slope across) of one lock of a head of hair: a body of combed hair nothing shows through, that parts into a few points
-    and only there lets single hairs go."""
+    and only there lets single hairs go. apart: how far its points stand from its middle. from_: how far along it begins to draw in."""
     y, x = (np.arange(size) + 0.5) / size, (np.arange(w) + 0.5) / w
     A, L, Z, S = np.zeros((size, w)), np.full((size, w), 0.5), np.full((size, w), -1.0), np.zeros((size, w))
-    ends = np.linspace(-0.34, 0.34, tips) + rng.normal(0, 0.04, tips)
+    ends = np.linspace(-apart, apart, tips) + rng.normal(0, 0.04, tips)
     far = rng.uniform(0.80, 1.0, tips) * (1 - 0.25 * np.abs(ends))
     tone = rng.uniform(0.90, 1.08, tips)
     wide = lambda t: 0.40 * (0.34 + 0.66 * np.sin(np.pi / 2 * np.minimum(1, t / 0.3))) * (1 - 0.72 * np.clip((t - 0.35) / 0.65, 0, 1) ** 1.6)  # noqa: E731  its half width along the way
@@ -59,7 +61,7 @@ def lock(w, size, rng, hairs=230, tips=4):
         stray = rng.random() < 0.05
         reach = far[k] * (rng.uniform(0.86, 1.0) if not stray else rng.uniform(0.7, 1.0))
         t = np.clip(y / reach, 0, 1)
-        gather = np.clip((t - 0.45) / 0.55, 0, 1) ** 1.5
+        gather = np.clip((t - from_) / (1 - from_), 0, 1) ** (1.5 if from_ > 0.3 else 1.15)
         mid = 0.5 + q * wide(t) * (1 - gather) + (ends[k] * 0.72 + (q * 0.40 - ends[k]) * 0.10) * gather + 0.014 * np.sin(5 * t + 2 * k) * t + (rng.normal(0, 0.05) if stray else 0) * np.sin(np.pi * t)
         half = (rng.uniform(0.010, 0.017) * (0.55 if stray else 1)) * (1 - 0.75 * t ** 2.2)
         d = (x[None] - mid[:, None]) / np.maximum(half, 1e-4)[:, None]
@@ -73,7 +75,7 @@ def lock(w, size, rng, hairs=230, tips=4):
         S[top], Z[top] = np.clip(d, -1, 1)[top], z[top]
         A = np.maximum(A, np.clip((1.15 - np.abs(d)) / 0.25, 0, 1) * way)
     # Between its hairs a lock is dark, not open.
-    inside = (y > 0.075)[:, None] & (np.abs(x[None] - 0.5) < (wide(np.clip(y / 0.86, 0, 1)) * 0.93 * np.clip((0.66 - y) / 0.22, 0, 1))[:, None])
+    inside = (y > 0.075)[:, None] & (np.abs(x[None] - 0.5) < (wide(np.clip(y / 0.86, 0, 1)) * 0.93 * np.clip((from_ + 0.21 - y) / 0.22, 0, 1))[:, None])
     L[inside & (Z < 0)], A[inside] = 0.45, 1
     return A, L, S
 
@@ -89,12 +91,12 @@ def twist(w, size, rng, turns=26):
 
 
 def sheet(size, tiles='ffff', seed=3, **looks):
-    """(alpha, light, slope across) of the strand picture, VARIANTS side by side: f a tuft of fur (strands), l a lock of hair, t a loc."""
+    """(alpha, light, slope across) of the strand picture, VARIANTS side by side: f a tuft of fur (strands), l a lock of hair, w a lock of fur, drawn to a point or two, t a loc."""
     a, light = strands(size, seed, **looks)
     slope, w, rng = np.zeros_like(a), size // VARIANTS, np.random.default_rng(seed + 90)
     for k, kind in enumerate(tiles):
         if kind != 'f':
-            a[:, k * w:(k + 1) * w], light[:, k * w:(k + 1) * w], slope[:, k * w:(k + 1) * w] = {'l': lock, 't': twist}[kind](w, size, rng)
+            a[:, k * w:(k + 1) * w], light[:, k * w:(k + 1) * w], slope[:, k * w:(k + 1) * w] = {'l': lock, 'w': partial(lock, tips=2, apart=0.13, from_=0.12), 't': twist}[kind](w, size, rng)
     return a, light, slope
 
 
@@ -160,7 +162,7 @@ class Fur(Shell):
         u = np.tile(side > 0, n) ^ np.repeat(flip, k)
         uv = np.stack([(np.repeat(kind, k) + 0.03 + 0.94 * u) / VARIANTS, np.tile(0.01 + 0.97 * up, n)], 1)
         ends = self.tip(C) if self.tip else np.clip(C * 1.12, 0, 1)
-        vary = np.repeat(rng.uniform(0.86, 1.14, n), k)[:, None]
+        vary = np.repeat(rng.uniform(0.91, 1.09, n), k)[:, None]
         t = np.tile(up, n)[:, None] ** 1.5
         col = np.clip((np.repeat(C, k, 0) * (1 - t) + np.repeat(ends, k, 0) * t) * vary, 0, 1)
         q = np.concatenate([[[2 * i, 2 * i + 3, 2 * i + 1], [2 * i, 2 * i + 2, 2 * i + 3]] for i in range(steps)])

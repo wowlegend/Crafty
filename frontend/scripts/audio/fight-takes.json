@@ -295,21 +295,21 @@
    [{"src": "fs413173", "start": 0.019, "len": 0.307}]
   ]},
   "husk:windup": {"level": -23, "takes": [
-   [{"src": "woosh_huskwindup-7", "start": 0.15, "len": 0.7}],
-   [{"src": "woosh_huskwindup-1", "start": 0.09, "len": 0.7}],
-   [{"src": "woosh_huskwindup-6", "start": 0.05, "len": 0.7}],
-   [{"src": "woosh_huskwindup-5", "start": 0.11, "len": 0.7}]
+   [{"src": "made_husk_windup-1", "start": 0, "len": 0.7}],
+   [{"src": "made_husk_windup-2", "start": 0, "len": 0.7}],
+   [{"src": "made_husk_windup-3", "start": 0, "len": 0.7}],
+   [{"src": "made_husk_windup-4", "start": 0, "len": 0.7}]
   ]},
   "husk:struck": {"level": -21, "takes": [
-   [{"src": "woosh_huskstruck-8", "start": 0.02, "len": 0.4}],
-   [{"src": "woosh_huskstruck-6", "start": 0.08, "len": 0.4}],
-   [{"src": "woosh_huskstruck-2", "start": 0.05, "len": 0.36}],
-   [{"src": "woosh_huskstruck-4", "start": 0.03, "len": 0.4}]
+   [{"src": "made_husk_struck-1", "start": 0, "len": 0.42}],
+   [{"src": "made_husk_struck-2", "start": 0, "len": 0.42}],
+   [{"src": "made_husk_struck-3", "start": 0, "len": 0.42}],
+   [{"src": "made_husk_struck-4", "start": 0, "len": 0.42}]
   ]},
   "husk:falls": {"level": -22, "takes": [
-   [{"src": "woosh_huskfalls-3", "start": 0.0, "len": 1.3}],
-   [{"src": "woosh_huskfalls-8", "start": 0.0, "len": 1.3}],
-   [{"src": "woosh_huskfalls-6", "start": 0.0, "len": 1.3}]
+   [{"src": "made_husk_falls-1", "start": 0, "len": 1.35}],
+   [{"src": "made_husk_falls-2", "start": 0, "len": 1.35}],
+   [{"src": "made_husk_falls-3", "start": 0, "len": 0.8}]
   ]},
   "glint": {"level": -25, "takes": [
    [{"src": "ear_glass-tap", "start": 0.076, "len": 0.223, "hp": 1800, "rate": 1.25}, {"src": "ear_note-glass_clink", "start": 0.0, "at": 0.075, "gain": 1, "len": 0.32, "hp": 1800, "rate": 1.6}],
@@ -606,17 +606,6 @@
   "fs413178": {"title": "male hurt2", "by": "micahlg", "url": "https://freesound.org/s/413178/", "shard": ["train-01186-of-01352.parquet", 0, 58]},
   "fs413175": {"title": "male hurt10", "by": "micahlg", "url": "https://freesound.org/s/413175/", "shard": ["train-00857-of-01352.parquet", 0, 71]},
   "fs413173": {"title": "male hurt12", "by": "micahlg", "url": "https://freesound.org/s/413173/", "shard": ["test-00000-of-00123.parquet", 2, 54]},
-  "woosh_huskwindup-7": {"title": "woosh_huskwindup-7", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskwindup-1": {"title": "woosh_huskwindup-1", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskwindup-6": {"title": "woosh_huskwindup-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskwindup-5": {"title": "woosh_huskwindup-5", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskstruck-8": {"title": "woosh_huskstruck-8", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskstruck-6": {"title": "woosh_huskstruck-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskstruck-2": {"title": "woosh_huskstruck-2", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskstruck-4": {"title": "woosh_huskstruck-4", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskfalls-3": {"title": "woosh_huskfalls-3", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskfalls-8": {"title": "woosh_huskfalls-8", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
-  "woosh_huskfalls-6": {"title": "woosh_huskfalls-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
   "ear_glass-tap": {"title": "glass-tap", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
   "ear_glass-knock": {"title": "glass-knock", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
   "ear_note-glass_clink": {"title": "note-glass_clink", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},

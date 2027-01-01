@@ -478,7 +478,7 @@ const EN = {
     'credits.font_puhuiti': 'Alibaba PuHuiTi 3.0 / 阿里巴巴普惠体',
     'credits.license_free_commercial': 'Free Commercial',
     'credits.sounds_heading': 'Sound effects',
-    'credits.sounds_note': "Sounds mixed from Leon Lin's earshot, public-domain recordings and voices made with Woosh by Sony AI; music made with ACE-Step and ElevenLabs.",
+    'credits.sounds_note': "Sounds mixed from Leon Lin's earshot and public-domain recordings; music made with ACE-Step and ElevenLabs.",
     'credits.built_with': 'Built with React and Three.js.',
 };
 /** The boot's own lines. Every line there is, the chunks' too, is i18n/i18n.ts `Line`. */

@@ -19,10 +19,10 @@ export interface TravelFields {
   /** What came up, while its card shows: `coins` what it paid, `cm` 0 for what has no length. */
   fishCard: { id: CatchId; rarity: Rarity; cm: number; coins: number; first: boolean; record: boolean; flotsam: boolean } | null;
   fishViews: Record<'Air' | 'View' | 'Card' | 'Gauge', ComponentType> | null;
-  ship: { x: number; z: number; yaw: number } | null;
+  ship: { x: number; z: number; yaw: number; /** In the air over no water of hers: where she hangs, x, y, z and yaw, and 1 where its player was aboard. */ up?: readonly number[] } | null;
   /** Who has her wheel: a player's id (net/players.ts), -1 for nobody. */
   helm: number;
-  shipState: 'wheel' | 'near' | 'gun' | 'man' | 'board' | 'join' | 'bell' | 'call' | null;
+  shipState: 'wheel' | 'near' | 'gun' | 'man' | 'board' | 'join' | 'bell' | 'call' | 'sky' | 'aloft' | null;
   shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
 }
 

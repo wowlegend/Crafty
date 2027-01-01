@@ -89,10 +89,10 @@ The recorded sound effects, frontend/src/audio/bank.bin, are mixed from the soun
   Copyright (c) 2026 Leon Lin (https://github.com/Leonxlnx/earshot), MIT License
   taken from the npm package @storytype/sounds-earshot 1.6.1. The licence and the people whose public-domain
   recordings those sounds were made from are in frontend/public/sfx/CREDITS.md.
-  The voices nobody has recorded, a dragon's and a stone giant's among them, were made with Woosh by Sony AI
-  (https://github.com/SonyResearch/Woosh), whose weights are CC BY-NC 4.0: they are for non-commercial use.
-The sounds of the fights, frontend/src/audio/fight.bin, are mixed from public-domain (CC0) recordings, earshot's, and the
-  Husk's voices, which Woosh made. frontend/public/sfx/FIGHT-CREDITS.md thanks each of the people who recorded them.
+  The voices nobody has recorded whole, a dragon's and a stone giant's among them, are cut from public-domain (CC0)
+  recordings on Freesound; that file thanks each of the people who made them.
+The sounds of the fights, frontend/src/audio/fight.bin, are mixed from public-domain (CC0) recordings and earshot's.
+  frontend/public/sfx/FIGHT-CREDITS.md thanks each of the people who recorded them.
 
 
 MUSIC

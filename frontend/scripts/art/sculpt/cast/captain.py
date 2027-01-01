@@ -3,7 +3,7 @@ over one eye, a sea-blue coat bleached at the shoulders over a striped shirt, a 
 from scipy.spatial import cKDTree
 
 from _village import *  # noqa: F401,F403
-from _village import LOOK, Folk, matter
+from _village import LOOK, Folk, matter, worn_in
 
 SKIN, BLUSH, LIP, SHADE = '#B07A56', '#B2523C', '#8C4A3C', '#5E3524'
 HAIR, HAIR2, HAIR3, BROW = '#8E8A84', '#B4B0A8', '#D6D2C8', '#A8A29A'
@@ -38,7 +38,7 @@ def make():
         inner = (y < A['hips'][1] - 0.04) & (form(p) > 0.003)
         return (y > hem) & (m.down(p) < 1.74) & neckline & ~open_ & ~vent & ~(inner & (m.down(p) < 0)) & (y < f.neck + 0.040)
     coat = drape(trunk, cut, ease=0.040, tight=lambda p: 0.10 * gauss(p[:, 1] - f.waist - 0.02, 0.04) * (m.down(p) < 0) - 0.02, pin=lambda p: 0.85 * np.clip((p[:, 1] - f.neck + 0.085) / 0.03, 0, 1), frames=48, stiff=2.2, form=form, neat=14, wear=[linen, legs], key='captain')
-    f.wear('trousers', legs, TROUSER, tris=1100, follow=6, hide=covered(coat, above=A['hips'][1] - 0.02))
+    f.wear('trousers', legs, TROUSER, relief=worn_in(m, legs), tris=1900, follow=6, hide=covered(coat, above=A['hips'][1] - 0.02))
     sh = f.wear('shirt', linen, SHIRT, tris=1500, hide=covered(coat, margin=0.03), folds=1.90)
     sh.paint(Prim(lambda p: np.where(np.sin((p[:, 1] + 0.02 * noise(p, 0.08, 4)) * 2 * np.pi / 0.040) > 0.25, -0.01, 0.01), (0, 1.1, 0), 0.9), STRIPE, 0.003, 0.80)
     c = f.wear('coat', coat, COAT, tris=3400, thick=0.009, follow=30, deep=9.0, folds=1.74, both=0.30)

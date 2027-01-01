@@ -2,11 +2,11 @@
 beard he keeps short because of the flour, a kerchief round his head, a blue shirt rolled to the elbow, an apron that was white this morning, and a
 pouch of grain on his hip that every hen in the village knows."""
 from _village import *  # noqa: F401,F403
-from _village import LOOK, Folk, matter
+from _village import LOOK, Folk, matter, worn_in
 
 SKIN, BLUSH, LIP, SHADE = '#CF9A70', '#C86E50', '#A85E4C', '#8A583A'
 HAIR, HAIR2, HAIR3, BROW = '#54341F', '#7A5030', '#A87C4E', '#4A2E1A'
-SHIRT, TROUSER, APRON, FLOUR, STRIPE, KERCHIEF = '#4C79A8', '#5A5148', '#DDD2B8', '#F4EEDF', '#B8493A', '#C9553C'
+SHIRT, TROUSER, APRON, FLOUR, STRIPE, KERCHIEF = '#4C79A8', '#5A5148', '#DDD2B8', '#F4EEDF', '#3F6E96', '#C9553C'
 BOOT, BOOT2, SOLE, LEATHER, SACK, GRAIN, ROPE = '#5A4232', '#7C5C42', '#2A201A', '#7A5238', '#B79C70', '#E2B658', '#B79A66'
 globals().update(LOOK)
 PUPPET = 'expression/units/caucasian/'
@@ -20,7 +20,7 @@ def make():
     f.head(SKIN, BLUSH, LIP, SHADE, '#5A3A1E', BROW, 1.35, low=0.08, arms=0.80, thin=0.7, years=0.7)
     legs = trousers(m, hem=1.44, ease=0.030, belt=True, key='father')
     top = shirt(m, sleeve=0.84, ease=0.020, open_=0.055, cuff=0.08, wear=[legs], key='father')
-    f.wear('trousers', legs, TROUSER, tris=1500, follow=6)
+    f.wear('trousers', legs, TROUSER, relief=worn_in(m, legs, tucked=1.38, patch=0.0026), tris=1900, follow=6)
     f.wear('shirt', top, SHIRT, tris=2600, folds=0.84, follow=12)
     f.cuffs(SHIRT, at=0.81, thick=0.014)
     low = A['shin_L'][1] - 0.02

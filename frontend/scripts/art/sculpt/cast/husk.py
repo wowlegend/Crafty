@@ -5,6 +5,7 @@ like it): there is a hollow in his breast, and the cold light that has moved in 
 import numpy as np
 from scipy.spatial import cKDTree
 
+from _village import creased, worn_in
 from _people import Human, Leaves, Made, Worn, given, reshape
 from _wear import Straps, gauss
 from build import Character
@@ -161,12 +162,12 @@ def make():
     def stitched(p, hem):
         return 0.0016 * smooth(0.016, 0.008, hem) - 0.0012 * seam(p, hem - 0.016, 0.0022)
 
-    s = Cloth(m, 'shirt', shirt, SHIRT, relief=stitched, tris=3000, ao=0.9)
+    s = Cloth(m, 'shirt', shirt, SHIRT, relief=creased(m, shirt, 1.3, deep=0.0060, base=stitched), tris=3000, ao=0.9)
     dirt = lambda a, k, sd: (lambda p: a * noise(p, k, sd))  # noqa: E731
     s.paint(shift(ell((0.0, belt - 0.10, 0), (0.30, 0.075, 0.30)), dirt(0.05, 0.05, 5)), '#5A3A2C', 0.07, 0.75)
     s.paint(shift(ell((0.05, neck - 0.10, 0), (0.24, 0.09, 0.20)), dirt(0.05, 0.05, 9)), '#B0705C', 0.09, 0.6)     # the sun has had its shoulders
     sh.append(s)
-    t = Cloth(m, 'trousers', legs, TROUSER, relief=stitched, tris=2300)
+    t = Cloth(m, 'trousers', legs, TROUSER, relief=worn_in(m, legs, tucked=1.66, deep=0.0070, base=stitched), tris=2300)
     t.paint(shift(ell((0, 0.10, 0), (0.6, 0.34, 0.4)), dirt(0.10, 0.07, 6)), '#5B5346', 0.12, 0.75)
     for sg in (1, -1):
         kn = A['shin_L'] * [sg, 1, 1]

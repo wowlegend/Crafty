@@ -229,4 +229,4 @@ export function airThick({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 
 /** How much of a wood's roof is over the eye: how many trees spread their crowns there (world/roofOver.ts), by a light high enough to come through it. In a clearing, or before a cliff, there is none:
  *  the shade there is not one with holes in it. */
 export const roofed = ({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 'storm' | 'daylight'>, over: number, under: number): number =>
-  MathUtils.smoothstep(over, 2.5, 5) * MathUtils.smoothstep(keyDir[1]!, 0.18, 0.4) * MathUtils.lerp(0.5, 1, daylight) * (1 - storm) * (1 - under);
+  MathUtils.smoothstep(over, 1.4, 3.4) * MathUtils.smoothstep(keyDir[1]!, 0.18, 0.4) * MathUtils.lerp(0.5, 1, daylight) * (1 - storm) * (1 - under);

@@ -1,599 +1,952 @@
 {
- "model": "Sony Woosh-DFlow (weights CC BY-NC 4.0)",
+ "about": "How each take is cut out of real recordings: see ../cut-voices.py. `score` is how much like `like` it sounded to CLAP, 0 to 1.",
  "sounds": {
   "roar-1": {
-   "text": "A colossal dragon roars, deep guttural roar with rasping breath, close, powerful",
-   "seed": 7,
-   "of": 8,
-   "take": 5
+   "like": "A colossal dragon roars, deep guttural roar with rasping breath, close, powerful",
+   "score": 0.662,
+   "layers": [
+    {"id": 410343, "start": 3.522, "len": 2.6, "rate": 0.75, "drive": 1.2, "fade": 0.5},
+    {"id": 320345, "start": 2.952, "len": 2.2, "rate": 0.5, "gain": -9, "at": 0.02, "fade": 0.1}
+   ]
   },
   "roar-2": {
-   "text": "A colossal dragon roars, deep guttural roar with rasping breath, close, powerful",
-   "seed": 7,
-   "of": 8,
-   "take": 1
-  },
-  "aggroGrowl_zombie-1": {
-   "text": "A zombie groans and growls, undead man moaning hoarsely, close",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "aggroGrowl_zombie-2": {
-   "text": "A zombie groans and growls, undead man moaning hoarsely, close",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "hurt_zombie-1": {
-   "text": "A zombie grunts in pain, short hoarse undead grunt",
-   "seed": 7,
-   "of": 8,
-   "take": 1
-  },
-  "hurt_zombie-2": {
-   "text": "A zombie grunts in pain, short hoarse undead grunt",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "hurt_zombie-3": {
-   "text": "A zombie grunts in pain, short hoarse undead grunt",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "death_zombie-1": {
-   "text": "A zombie dies with a long gurgling groan and collapses",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "aggroGrowl_skeleton-1": {
-   "text": "A skeleton rattles, dry bones clattering with a raspy hiss",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "aggroGrowl_skeleton-2": {
-   "text": "A skeleton rattles, dry bones clattering with a raspy hiss",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "aggroGrowl_spider-1": {
-   "text": "A giant spider hisses and chitters aggressively",
-   "seed": 7,
-   "of": 8,
-   "take": 6
-  },
-  "aggroGrowl_spider-2": {
-   "text": "A giant spider hisses and chitters aggressively",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "hurt_spider-1": {
-   "text": "A giant insect squeals in pain, short screech",
-   "seed": 7,
-   "of": 8,
-   "take": 8
-  },
-  "hurt_spider-2": {
-   "text": "A giant insect squeals in pain, short screech",
-   "seed": 7,
-   "of": 8,
-   "take": 6
-  },
-  "hurt_spider-3": {
-   "text": "A giant insect squeals in pain, short screech",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "death_spider-1": {
-   "text": "A giant spider dies, screeching and curling up with a crunch",
-   "seed": 7,
-   "of": 8,
-   "take": 6
-  },
-  "aggroGrowl_skitterling-1": {
-   "text": "Small alien insect creature chittering fast, high pitched clicks",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "aggroGrowl_skitterling-2": {
-   "text": "Small alien insect creature chittering fast, high pitched clicks",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "hurt_skitterling-1": {
-   "text": "Tiny creature squeak, short",
-   "seed": 7,
-   "of": 8,
-   "take": 6
-  },
-  "hurt_skitterling-2": {
-   "text": "Tiny creature squeak, short",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "hurt_skitterling-3": {
-   "text": "Tiny creature squeak, short",
-   "seed": 7,
-   "of": 8,
-   "take": 8
-  },
-  "death_skitterling-1": {
-   "text": "Small bug creature squeals and gets squashed",
-   "seed": 7,
-   "of": 8,
-   "take": 6
-  },
-  "aggroGrowl_duskhound-1": {
-   "text": "A big vicious wolf snarls and growls at close range",
-   "seed": 7,
-   "of": 8,
-   "take": 8
-  },
-  "aggroGrowl_duskhound-2": {
-   "text": "A big vicious wolf snarls and growls at close range",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "hurt_duskhound-1": {
-   "text": "A dog yelps in pain, short yelp",
-   "seed": 7,
-   "of": 8,
-   "take": 8
-  },
-  "hurt_duskhound-2": {
-   "text": "A dog yelps in pain, short yelp",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "hurt_duskhound-3": {
-   "text": "A dog yelps in pain, short yelp",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "death_duskhound-1": {
-   "text": "A wolf whimpers and dies",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "aggroGrowl_moss_brute-1": {
-   "text": "Huge troll monster deep roar",
-   "seed": 11,
-   "of": 6,
-   "take": 6
-  },
-  "aggroGrowl_moss_brute-2": {
-   "text": "Huge troll monster deep roar",
-   "seed": 11,
-   "of": 6,
-   "take": 1
-  },
-  "hurt_moss_brute-1": {
-   "text": "A huge ogre grunts in pain, deep short grunt",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "hurt_moss_brute-2": {
-   "text": "A huge ogre grunts in pain, deep short grunt",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "hurt_moss_brute-3": {
-   "text": "A huge ogre grunts in pain, deep short grunt",
-   "seed": 7,
-   "of": 8,
-   "take": 1
-  },
-  "death_moss_brute-1": {
-   "text": "A huge stone giant groans and crashes to the ground, heavy thud, rocks",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "aggroGrowl_emberhusk-1": {
-   "text": "Fire monster roars, burning flames whoosh",
-   "seed": 11,
-   "of": 6,
-   "take": 5
-  },
-  "aggroGrowl_emberhusk-2": {
-   "text": "Demon growl with crackling fire",
-   "seed": 12,
-   "of": 6,
-   "take": 6
-  },
-  "hurt_emberhusk-1": {
-   "text": "A fire demon grunts in pain, short",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "hurt_emberhusk-2": {
-   "text": "A fire demon grunts in pain, short",
-   "seed": 7,
-   "of": 8,
-   "take": 6
-  },
-  "hurt_emberhusk-3": {
-   "text": "A fire demon grunts in pain, short",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "death_emberhusk-1": {
-   "text": "Fire monster dying roar, flames hiss out",
-   "seed": 11,
-   "of": 6,
-   "take": 3
-  },
-  "attack-1": {
-   "text": "A monster claws with a fierce short snarl and swipe",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "attack-2": {
-   "text": "A monster claws with a fierce short snarl and swipe",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "attack-3": {
-   "text": "A monster claws with a fierce short snarl and swipe",
-   "seed": 7,
-   "of": 8,
-   "take": 6
-  },
-  "hit_bone-1": {
-   "text": "A sword strikes bone, sharp crack",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "hit_bone-2": {
-   "text": "A sword strikes bone, sharp crack",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "hit_bone-3": {
-   "text": "A sword strikes bone, sharp crack",
-   "seed": 7,
-   "of": 8,
-   "take": 8
-  },
-  "hit_stone-1": {
-   "text": "A sword strikes solid rock, hard clank and chips",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "hit_stone-2": {
-   "text": "A sword strikes solid rock, hard clank and chips",
-   "seed": 7,
-   "of": 8,
-   "take": 1
-  },
-  "hit_stone-3": {
-   "text": "A sword strikes solid rock, hard clank and chips",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "parry-1": {
-   "text": "Sword parry, bright steel clash ringing",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "parry-2": {
-   "text": "Sword parry, bright steel clash ringing",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "slam-1": {
-   "text": "A giant fist slams the ground, massive impact with debris",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "slam-2": {
-   "text": "A giant fist slams the ground, massive impact with debris",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "thunder-1": {
-   "text": "A loud thunder clap with long rolling rumble",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "thunder-2": {
-   "text": "A loud thunder clap with long rolling rumble",
-   "seed": 7,
-   "of": 8,
-   "take": 6
-  },
-  "ignite-1": {
-   "text": "Something bursts into flames, fire ignition whoosh",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "ignite-2": {
-   "text": "Something bursts into flames, fire ignition whoosh",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "freeze-1": {
-   "text": "Ice rapidly freezing, crackling and creaking frost",
-   "seed": 11,
-   "of": 6,
-   "take": 1
-  },
-  "freeze-2": {
-   "text": "Ice rapidly freezing, crackling and creaking frost",
-   "seed": 11,
-   "of": 6,
-   "take": 3
-  },
-  "magicCast-1": {
-   "text": "Casting a magic spell, bright shimmering energy whoosh",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "magicCast-2": {
-   "text": "Casting a magic spell, bright shimmering energy whoosh",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "magicHit-1": {
-   "text": "Fantasy spell impact, burst of energy with sparkles",
-   "seed": 11,
-   "of": 6,
-   "take": 4
-  },
-  "magicHit-2": {
-   "text": "Fantasy spell impact, burst of energy with sparkles",
-   "seed": 11,
-   "of": 6,
-   "take": 6
-  },
-  "zap-1": {
-   "text": "Electric lightning zap, sharp crackling discharge",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "zap-2": {
-   "text": "Electric lightning zap, sharp crackling discharge",
-   "seed": 7,
-   "of": 8,
-   "take": 8
-  },
-  "rune-1": {
-   "text": "Magical low hum swells with a bell chime",
-   "seed": 12,
-   "of": 6,
-   "take": 4
-  },
-  "siegeHorn-1": {
-   "text": "A deep war horn blows in the distance, ominous",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "anvilHit-1": {
-   "text": "A blacksmith hammer strikes an anvil once, ringing",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "anvilHit-2": {
-   "text": "A blacksmith hammer strikes an anvil once, ringing",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "coin-1": {
-   "text": "Gold coins clinking together",
-   "seed": 11,
-   "of": 6,
-   "take": 4
-  },
-  "coin-2": {
-   "text": "A coin drops on a pile of coins, clink",
-   "seed": 12,
-   "of": 6,
-   "take": 4
-  },
-  "coin-3": {
-   "text": "Gold coins clinking together",
-   "seed": 11,
-   "of": 6,
-   "take": 5
-  },
-  "crate-1": {
-   "text": "Heavy wooden chest lid creaks open",
-   "seed": 11,
-   "of": 6,
-   "take": 3
-  },
-  "splash-1": {
-   "text": "Body dives into lake, splash",
-   "seed": 12,
-   "of": 6,
-   "take": 2
-  },
-  "splash-2": {
-   "text": "Person jumps into water, big splash",
-   "seed": 11,
-   "of": 6,
-   "take": 1
-  },
-  "splashCast-1": {
-   "text": "A fishing lure plops into a calm lake",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "fishCatch-1": {
-   "text": "A big fish splashes out of the water, struggling",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "reel-1": {
-   "text": "A fishing reel cranks quickly, clicking",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "hookShot-1": {
-   "text": "A grappling hook fires, chain whizzing out and clanks into wood",
-   "seed": 7,
-   "of": 8,
-   "take": 3
-  },
-  "shipCreak-1": {
-   "text": "An old wooden sailing ship creaks and groans on the waves",
-   "seed": 7,
-   "of": 8,
-   "take": 2
-  },
-  "shipCreak-2": {
-   "text": "An old wooden sailing ship creaks and groans on the waves",
-   "seed": 7,
-   "of": 8,
-   "take": 4
-  },
-  "crabRoar-1": {
-   "text": "A colossal crab monster screeches, deep chitinous clicking, underwater rumble",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "crabRoar-2": {
-   "text": "A colossal crab monster screeches, deep chitinous clicking, underwater rumble",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "crabStep-1": {
-   "text": "A gigantic crab leg slams into wet sand, enormous thud",
-   "seed": 7,
-   "of": 8,
-   "take": 1
-  },
-  "crabStep-2": {
-   "text": "A gigantic crab leg slams into wet sand, enormous thud",
-   "seed": 7,
-   "of": 8,
-   "take": 7
-  },
-  "freezeShatter-1": {
-   "text": "A large block of ice shatters into pieces",
-   "seed": 7,
-   "of": 8,
-   "take": 5
-  },
-  "dragonBreath-1": {
-   "text": "Dragon breathes fire, roaring flame jet",
-   "seed": 11,
-   "of": 6,
-   "take": 3
-  },
-  "wingFlap-1": {
-   "text": "Giant dragon wings flap, heavy whoosh",
-   "seed": 11,
-   "of": 6,
-   "take": 6
-  },
-  "wingFlap-2": {
-   "text": "Giant dragon wings flap, heavy whoosh",
-   "seed": 11,
-   "of": 6,
-   "take": 1
-  },
-  "greatBell-1": {
-   "text": "Huge bronze church bell tolls once, deep",
-   "seed": 11,
-   "of": 6,
-   "take": 3
-  },
-  "aggroGrowl_dragon-1": {
-   "text": "Huge dragon growls, low guttural rumble",
-   "seed": 21,
-   "of": 6,
-   "take": 2
-  },
-  "aggroGrowl_dragon-2": {
-   "text": "Huge dragon growls, low guttural rumble",
-   "seed": 21,
-   "of": 6,
-   "take": 3
+   "like": "A colossal dragon roars, deep guttural roar with rasping breath, close, powerful",
+   "score": 0.66,
+   "layers": [
+    {"id": 320345, "start": 2.952, "len": 2.6, "rate": 0.5, "drive": 1.2, "fade": 0.5},
+    {"id": 185069, "start": 3.992, "len": 2.2, "rate": 0.5, "gain": -9, "at": 0.02, "fade": 0.1}
+   ]
   },
   "death_dragon-1": {
-   "text": "Huge dragon dying roar, fading into a groan",
-   "seed": 21,
-   "of": 6,
-   "take": 2
+   "like": "Huge dragon dying roar, fading into a groan",
+   "score": 0.674,
+   "layers": [
+    {"id": 270383, "start": 3.442, "len": 1.453, "rate": 0.75, "drive": 1, "fade": 0.9},
+    {"id": 185069, "start": 1.492, "len": 2.4, "rate": 0.5, "gain": -10, "at": 0.2, "fade": 0.1}
+   ]
   },
-  "crustCrack-1": {
-   "text": "Rock shell shatters, pieces fall",
-   "seed": 22,
-   "of": 6,
-   "take": 4
+  "crabRoar-1": {
+   "like": "A colossal crab monster screeches, deep chitinous clicking, underwater rumble",
+   "score": 0.57,
+   "layers": [
+    {"id": 185069, "start": 11.312, "len": 2.5, "rate": 0.62, "drive": 1, "fade": 0.5},
+    {"id": 132929, "start": 2.302, "len": 2, "rate": 0.5, "gain": -7, "fade": 0.1},
+    {"id": 386203, "start": 0, "len": 0.257, "rate": 0.7, "gain": -12, "at": 0.1, "fade": 0.1}
+   ]
   },
-  "toll-1": {
-   "text": "Ship bell struck once, bright ringing",
-   "seed": 22,
-   "of": 6,
-   "take": 1
+  "crabRoar-2": {
+   "like": "A colossal crab monster screeches, deep chitinous clicking, underwater rumble",
+   "score": 0.561,
+   "layers": [
+    {"id": 253945, "start": 0.552, "len": 2.5, "rate": 0.5, "drive": 1, "fade": 0.5},
+    {"id": 10381, "start": 0.022, "len": 0.28, "rate": 0.5, "gain": -7, "fade": 0.1},
+    {"id": 386218, "start": 0, "len": 0.471, "rate": 0.7, "gain": -12, "at": 0.1, "fade": 0.1}
+   ]
   },
-  "tideBell-1": {
-   "text": "Temple bell struck softly, long ring",
-   "seed": 22,
-   "of": 6,
-   "take": 6
+  "hurt_zombie-1": {
+   "like": "A zombie grunts in pain, short hoarse undead grunt",
+   "score": 0.67,
+   "layers": [
+    {"id": 193759, "start": 0.552, "len": 0.6, "rate": 0.8}
+   ]
+  },
+  "hurt_zombie-2": {
+   "like": "A zombie grunts in pain, short hoarse undead grunt",
+   "score": 0.635,
+   "layers": [
+    {"id": 377337, "start": 1.722, "len": 0.6, "rate": 0.8}
+   ]
+  },
+  "hurt_zombie-3": {
+   "like": "A zombie grunts in pain, short hoarse undead grunt",
+   "score": 0.628,
+   "layers": [
+    {"id": 157890, "start": 0.572, "len": 0.6, "rate": 1.1}
+   ]
+  },
+  "aggroGrowl_skeleton-1": {
+   "like": "A skeleton rattles, dry bones clattering with a raspy hiss",
+   "score": 0.428,
+   "layers": [
+    {"id": 160828, "start": 1.312, "len": 1.3, "rate": 0.9},
+    {"id": 269111, "start": 0.342, "len": 1, "rate": 0.8, "gain": -9, "at": 0.05, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_skeleton-2": {
+   "like": "A skeleton rattles, dry bones clattering with a raspy hiss",
+   "score": 0.397,
+   "layers": [
+    {"id": 160828, "start": 0.462, "len": 1.3, "rate": 1.1},
+    {"id": 426229, "start": 8.462, "len": 1, "rate": 0.8, "gain": -9, "at": 0.05, "fade": 0.1}
+   ]
+  },
+  "hurt_spider-1": {
+   "like": "A giant insect squeals in pain, short screech",
+   "score": 0.46,
+   "layers": [
+    {"id": 413824, "start": 0, "len": 0.45, "rate": 0.85, "fade": 0.08}
+   ]
+  },
+  "hurt_spider-2": {
+   "like": "A giant insect squeals in pain, short screech",
+   "score": 0.429,
+   "layers": [
+    {"id": 288941, "start": 1.282, "len": 0.45, "rate": 0.7, "fade": 0.08}
+   ]
+  },
+  "hurt_spider-3": {
+   "like": "A giant insect squeals in pain, short screech",
+   "score": 0.361,
+   "layers": [
+    {"id": 288941, "start": 0.952, "len": 0.45, "rate": 0.7, "fade": 0.08}
+   ]
+  },
+  "aggroGrowl_skitterling-1": {
+   "like": "Small alien insect creature chittering fast, high pitched clicks",
+   "score": 0.513,
+   "layers": [
+    {"id": 433018, "start": 0.172, "len": 0.715, "rate": 1.3},
+    {"id": 433861, "start": 10.632, "len": 0.8, "rate": 1.8, "gain": -8, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_skitterling-2": {
+   "like": "Small alien insect creature chittering fast, high pitched clicks",
+   "score": 0.441,
+   "layers": [
+    {"id": 288941, "start": 0.052, "len": 0.95, "rate": 1},
+    {"id": 386208, "start": 0, "len": 0.261, "rate": 1.8, "gain": -8, "fade": 0.1}
+   ]
+  },
+  "death_skitterling-1": {
+   "like": "Small bug creature squeals and gets squashed",
+   "score": 0.458,
+   "layers": [
+    {"id": 143125, "start": 3.662, "len": 0.75, "rate": 0.7},
+    {"id": 119452, "start": 0.482, "len": 0.3, "rate": 1.2, "gain": -7, "at": 0.3, "fade": 0.1}
+   ]
+  },
+  "hurt_duskhound-1": {
+   "like": "A dog yelps in pain, short yelp",
+   "score": 0.419,
+   "layers": [
+    {"id": 341090, "start": 4.03, "len": 0.42, "rate": 1.1, "fade": 0.1}
+   ]
+  },
+  "hurt_duskhound-2": {
+   "like": "A dog yelps in pain, short yelp",
+   "score": 0.381,
+   "layers": [
+    {"id": 332176, "start": 1.082, "len": 0.318, "rate": 1.1, "fade": 0.1}
+   ]
+  },
+  "hurt_duskhound-3": {
+   "like": "A dog yelps in pain, short yelp",
+   "score": 0.301,
+   "layers": [
+    {"id": 420450, "start": 0.012, "len": 0.5, "rate": 0.8, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_moss_brute-1": {
+   "like": "Huge troll monster deep roar",
+   "score": 0.628,
+   "layers": [
+    {"id": 53759, "start": 3.222, "len": 1.9, "rate": 0.7, "drive": 1, "fade": 0.4},
+    {"id": 132929, "start": 5.202, "len": 1.6, "rate": 0.5, "gain": -8, "at": 0.05, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_moss_brute-2": {
+   "like": "Huge troll monster deep roar",
+   "score": 0.612,
+   "layers": [
+    {"id": 185069, "start": 0.322, "len": 1.9, "rate": 0.7, "drive": 1, "fade": 0.4},
+    {"id": 202066, "start": 4.442, "len": 1.6, "rate": 0.5, "gain": -8, "at": 0.05, "fade": 0.1}
+   ]
+  },
+  "death_moss_brute-1": {
+   "like": "A huge stone giant groans and crashes to the ground, heavy thud, rocks",
+   "score": 0.73,
+   "layers": [
+    {"id": 410343, "start": 0.492, "len": 2.2, "rate": 0.6, "drive": 0.8, "fade": 0.7},
+    {"id": 401198, "start": 0.132, "len": 0.533, "rate": 0.6, "gain": -3, "at": 1.05, "fade": 0.1},
+    {"id": 132929, "start": 0.192, "len": 1.1, "rate": 0.7, "gain": -7, "at": 1.15, "fade": 0.1}
+   ]
+  },
+  "hurt_emberhusk-1": {
+   "like": "A fire demon grunts in pain, short",
+   "score": 0.64,
+   "layers": [
+    {"id": 193759, "start": 1.032, "len": 0.65, "rate": 0.65, "drive": 1},
+    {"id": 249809, "start": 1.662, "len": 0.5, "rate": 1, "gain": -9, "fade": 0.1}
+   ]
+  },
+  "hurt_emberhusk-2": {
+   "like": "A fire demon grunts in pain, short",
+   "score": 0.616,
+   "layers": [
+    {"id": 154637, "start": 10.972, "len": 0.65, "rate": 0.65, "drive": 1},
+    {"id": 249809, "start": 0.312, "len": 0.4, "rate": 1, "gain": -9, "fade": 0.1}
+   ]
+  },
+  "hurt_emberhusk-3": {
+   "like": "A fire demon grunts in pain, short",
+   "score": 0.613,
+   "layers": [
+    {"id": 326743, "start": 3.352, "len": 0.65, "rate": 0.8, "drive": 1},
+    {"id": 323496, "start": 2.952, "len": 0.5, "rate": 1, "gain": -9, "fade": 0.1}
+   ]
+  },
+  "attack-1": {
+   "like": "A monster claws with a fierce short snarl and swipe",
+   "score": 0.533,
+   "layers": [
+    {"id": 326743, "start": 6.222, "len": 0.6, "rate": 0.85},
+    {"id": 402204, "start": 0.072, "len": 0.4, "rate": 0.9, "gain": -5, "at": 0.03, "fade": 0.1}
+   ]
+  },
+  "attack-2": {
+   "like": "A monster claws with a fierce short snarl and swipe",
+   "score": 0.483,
+   "layers": [
+    {"id": 276577, "start": 1.492, "len": 0.6, "rate": 0.7},
+    {"id": 402236, "start": 0.522, "len": 0.4, "rate": 0.9, "gain": -5, "at": 0.03, "fade": 0.1}
+   ]
+  },
+  "attack-3": {
+   "like": "A monster claws with a fierce short snarl and swipe",
+   "score": 0.483,
+   "layers": [
+    {"id": 53760, "start": 1.252, "len": 0.6, "rate": 0.85},
+    {"id": 394877, "start": 0.092, "len": 0.167, "rate": 0.9, "gain": -5, "at": 0.03, "fade": 0.1}
+   ]
+  },
+  "hit_stone-1": {
+   "like": "A hammer strikes solid rock, hard crack",
+   "score": 0.303,
+   "layers": [
+    {"id": 366086, "start": 3.642, "len": 0.35, "rate": 0.7, "fade": 0.1},
+    {"id": 13837, "start": 1.242, "len": 0.3, "rate": 0.8, "gain": -5, "at": 0.01, "fade": 0.1}
+   ]
+  },
+  "hit_stone-2": {
+   "like": "A hammer strikes solid rock, hard crack",
+   "score": 0.235,
+   "layers": [
+    {"id": 353928, "start": 0.352, "len": 0.35, "rate": 0.85, "fade": 0.1},
+    {"id": 204110, "start": 0.352, "len": 0.3, "rate": 0.8, "gain": -5, "at": 0.01, "fade": 0.1}
+   ]
+  },
+  "hit_stone-3": {
+   "like": "A hammer strikes solid rock, hard crack",
+   "score": 0.218,
+   "layers": [
+    {"id": 414848, "start": 0.052, "len": 0.35, "rate": 0.7, "fade": 0.1},
+    {"id": 395423, "start": 0.292, "len": 0.3, "rate": 0.8, "gain": -5, "at": 0.01, "fade": 0.1}
+   ]
   },
   "clang-1": {
-   "text": "Sword clangs off stone armor",
-   "seed": 21,
-   "of": 6,
-   "take": 4
+   "like": "Metal sword hits stone, clang",
+   "score": 0.439,
+   "layers": [
+    {"id": 37596, "start": 0.062, "len": 0.9, "rate": 0.75, "fade": 0.3},
+    {"id": 353928, "start": 0.322, "len": 0.3, "rate": 1, "gain": -9, "fade": 0.1}
+   ]
   },
   "clang-2": {
-   "text": "Metal bar hits rock, sharp clang",
-   "seed": 22,
-   "of": 6,
-   "take": 3
+   "like": "Metal sword hits stone, clang",
+   "score": 0.34,
+   "layers": [
+    {"id": 326802, "start": 0.602, "len": 0.645, "rate": 1.1, "fade": 0.3},
+    {"id": 353928, "start": 4.172, "len": 0.3, "rate": 1, "gain": -9, "fade": 0.1}
+   ]
+  },
+  "thunder-1": {
+   "like": "A loud thunder clap with long rolling rumble",
+   "score": 0.657,
+   "layers": [
+    {"id": 240792, "start": 0.672, "len": 3.4, "rate": 0.8, "fade": 1.3}
+   ]
+  },
+  "thunder-2": {
+   "like": "A loud thunder clap with long rolling rumble",
+   "score": 0.603,
+   "layers": [
+    {"id": 394070, "start": 0.392, "len": 2.62, "rate": 1, "fade": 1.3}
+   ]
+  },
+  "freeze-1": {
+   "like": "Ice rapidly freezing, crackling and creaking frost",
+   "score": 0.479,
+   "layers": [
+    {"id": 190075, "start": 3.162, "len": 1.4, "rate": 0.7, "fade": 0.3},
+    {"id": 135445, "start": 7.492, "len": 0.227, "rate": 1.1, "gain": -3, "at": 0.12, "fade": 0.1}
+   ]
+  },
+  "freeze-2": {
+   "like": "Ice rapidly freezing, crackling and creaking frost",
+   "score": 0.449,
+   "layers": [
+    {"id": 342546, "start": 1.902, "len": 1.071, "rate": 0.7, "fade": 0.3},
+    {"id": 262635, "start": 0.522, "len": 0.155, "rate": 1.1, "gain": -3, "at": 0.12, "fade": 0.1}
+   ]
+  },
+  "magicCast-1": {
+   "like": "Casting a magic spell, bright shimmering energy whoosh",
+   "score": 0.292,
+   "layers": [
+    {"id": 429525, "start": 11.332, "len": 1.1, "rate": 1, "fade": 0.4},
+    {"id": 249809, "start": 0.312, "len": 0.5, "rate": 0.8, "gain": -4, "fade": 0.1}
+   ]
+  },
+  "magicCast-2": {
+   "like": "Casting a magic spell, bright shimmering energy whoosh",
+   "score": 0.275,
+   "layers": [
+    {"id": 351408, "start": 1.422, "len": 1.1, "rate": 1.3, "fade": 0.4},
+    {"id": 425701, "start": 1.862, "len": 0.7, "rate": 0.8, "gain": -4, "fade": 0.1}
+   ]
+  },
+  "zap-1": {
+   "like": "Electric lightning zap, sharp crackling discharge",
+   "score": 0.182,
+   "layers": [
+    {"id": 419023, "start": 0.15, "len": 0.25, "rate": 0.85}
+   ]
+  },
+  "zap-2": {
+   "like": "Electric lightning zap, sharp crackling discharge",
+   "score": 0.145,
+   "layers": [
+    {"id": 396240, "start": 3.27, "len": 0.5, "rate": 1.3}
+   ]
+  },
+  "siegeHorn-1": {
+   "like": "A deep war horn blows in the distance, ominous",
+   "score": 0.492,
+   "layers": [
+    {"id": 128093, "start": 14.922, "len": 3, "rate": 0.6, "fade": 0.8},
+    {"id": 373239, "start": 0, "len": 0.82, "rate": 0.5, "gain": -4, "at": 0.03, "fade": 0.1}
+   ]
+  },
+  "coin-1": {
+   "like": "Gold coins clinking together",
+   "score": 0.371,
+   "layers": [
+    {"id": 423338, "start": 0.022, "len": 0.59, "rate": 1, "fade": 0.2}
+   ]
+  },
+  "coin-2": {
+   "like": "Gold coins clinking together",
+   "score": 0.35,
+   "layers": [
+    {"id": 400116, "start": 0.492, "len": 0.74, "rate": 1, "fade": 0.2}
+   ]
+  },
+  "coin-3": {
+   "like": "Gold coins clinking together",
+   "score": 0.296,
+   "layers": [
+    {"id": 400115, "start": 0.142, "len": 0.378, "rate": 0.9, "fade": 0.2}
+   ]
+  },
+  "crustCrack-1": {
+   "like": "Rock shell shatters, pieces fall",
+   "score": 0.382,
+   "layers": [
+    {"id": 329744, "start": 1.082, "len": 1.2, "rate": 0.5, "fade": 0.3},
+    {"id": 132929, "start": 4.422, "len": 1, "rate": 0.8, "gain": -4, "at": 0.1, "fade": 0.1}
+   ]
+  },
+  "splashCast-1": {
+   "like": "Something small plops into calm water",
+   "score": 0.377,
+   "layers": [
+    {"id": 386440, "start": 8.112, "len": 0.7, "rate": 1.15, "fade": 0.2}
+   ]
+  },
+  "reel-1": {
+   "like": "A fishing reel cranks quickly, clicking",
+   "score": 0.5,
+   "layers": [
+    {"id": 433861, "start": 10.632, "len": 1.3, "rate": 1, "fade": 0.1}
+   ]
+  },
+  "shipCreak-1": {
+   "like": "An old wooden sailing ship creaks and groans on the waves",
+   "score": 0.419,
+   "layers": [
+    {"id": 104529, "start": 0.062, "len": 2, "rate": 0.4, "fade": 0.4, "lp": 5000}
+   ]
+  },
+  "shipCreak-2": {
+   "like": "An old wooden sailing ship creaks and groans on the waves",
+   "score": 0.408,
+   "layers": [
+    {"id": 13837, "start": 0.062, "len": 2, "rate": 0.4, "fade": 0.4, "lp": 5000}
+   ]
+  },
+  "wingFlap-1": {
+   "like": "Giant dragon wings flap, heavy whoosh",
+   "score": 0.508,
+   "layers": [
+    {"id": 414671, "start": 0.672, "len": 0.8, "rate": 0.6, "fade": 0.25, "lp": 4500},
+    {"id": 60004, "start": 0.012, "len": 0.6, "rate": 0.45, "gain": -5, "fade": 0.1}
+   ]
+  },
+  "wingFlap-2": {
+   "like": "Giant dragon wings flap, heavy whoosh",
+   "score": 0.499,
+   "layers": [
+    {"id": 381954, "start": 2.202, "len": 0.8, "rate": 0.6, "fade": 0.25, "lp": 4500},
+    {"id": 395266, "start": 0.002, "len": 0.6, "rate": 0.45, "gain": -5, "fade": 0.1}
+   ]
+  },
+  "toll-1": {
+   "like": "Ship bell struck once, bright ringing",
+   "score": 0.531,
+   "layers": [
+    {"id": 394657, "start": 5.882, "len": 2.4, "rate": 0.8, "fade": 1.2}
+   ]
   },
   "tideTurn-1": {
-   "text": "Large wave surges through a tunnel",
-   "seed": 22,
-   "of": 6,
-   "take": 3
+   "like": "Large wave surges through a tunnel",
+   "score": 0.623,
+   "layers": [
+    {"id": 376799, "start": 3.362, "len": 2.8, "rate": 0.75, "fade": 0.9, "lp": 6000}
+   ]
+  },
+  "aggroGrowl_dragon-1": {
+   "like": "Huge dragon growls, low guttural rumble",
+   "score": 0.636,
+   "layers": [
+    {"id": 410343, "start": 3.522, "len": 1.8, "rate": 0.62, "drive": 1, "fade": 0.4},
+    {"id": 345731, "start": 0.962, "len": 1.5, "rate": 0.5, "gain": -9, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_dragon-2": {
+   "like": "Huge dragon growls, low guttural rumble",
+   "score": 0.608,
+   "layers": [
+    {"id": 185069, "start": 4.172, "len": 1.8, "rate": 0.5, "drive": 1, "fade": 0.4},
+    {"id": 10380, "start": 3.172, "len": 1.5, "rate": 0.5, "gain": -9, "fade": 0.1}
+   ]
+  },
+  "dragonBreath-1": {
+   "like": "Dragon breathes fire, roaring flame jet",
+   "score": 0.619,
+   "layers": [
+    {"id": 33943, "start": 3.032, "len": 2.4, "rate": 0.85, "fade": 0.5},
+    {"id": 20208, "start": 1.352, "len": 1.6, "rate": 0.5, "gain": -9, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_zombie-1": {
+   "like": "A zombie groans and growls, undead man moaning hoarsely, close",
+   "score": 0.622,
+   "layers": [
+    {"id": 196718, "start": 0.212, "len": 1.6, "rate": 1, "fade": 0.25}
+   ]
+  },
+  "aggroGrowl_zombie-2": {
+   "like": "A zombie groans and growls, undead man moaning hoarsely, close",
+   "score": 0.579,
+   "layers": [
+    {"id": 196721, "start": 0.232, "len": 1.6, "rate": 0.85, "fade": 0.25}
+   ]
+  },
+  "death_zombie-1": {
+   "like": "A zombie dies with a long gurgling groan and collapses",
+   "score": 0.698,
+   "layers": [
+    {"id": 196718, "start": 0.212, "len": 2, "rate": 0.9, "fade": 0.4},
+    {"id": 430977, "start": 0.302, "len": 0.4, "rate": 1, "gain": -12, "at": 1.1, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_spider-1": {
+   "like": "A giant spider hisses and chitters aggressively",
+   "score": 0.571,
+   "layers": [
+    {"id": 20208, "start": 4.432, "len": 1.2, "rate": 0.85},
+    {"id": 134791, "start": 4.542, "len": 0.46, "rate": 1.5, "gain": -10, "at": 0.03, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_spider-2": {
+   "like": "A giant spider hisses and chitters aggressively",
+   "score": 0.396,
+   "layers": [
+    {"id": 160350, "start": 7.352, "len": 0.886, "rate": 0.7},
+    {"id": 433861, "start": 10.632, "len": 0.8, "rate": 1.5, "gain": -10, "at": 0.03, "fade": 0.1}
+   ]
+  },
+  "death_spider-1": {
+   "like": "A giant spider dies, screeching and curling up with a crunch",
+   "score": 0.447,
+   "layers": [
+    {"id": 252257, "start": 0.042, "len": 0.543, "rate": 0.7, "fade": 0.2},
+    {"id": 249811, "start": 2.562, "len": 0.4, "rate": 1, "gain": -6, "at": 0.45, "fade": 0.1}
+   ]
+  },
+  "hurt_skitterling-1": {
+   "like": "Tiny creature squeak, short",
+   "score": 0.434,
+   "layers": [
+    {"id": 198776, "start": 0.392, "len": 0.35, "rate": 0.8, "fade": 0.06}
+   ]
+  },
+  "hurt_skitterling-2": {
+   "like": "Tiny creature squeak, short",
+   "score": 0.39,
+   "layers": [
+    {"id": 413824, "start": 0, "len": 0.35, "rate": 0.8, "fade": 0.06}
+   ]
+  },
+  "hurt_skitterling-3": {
+   "like": "Tiny creature squeak, short",
+   "score": 0.372,
+   "layers": [
+    {"id": 233178, "start": 2.822, "len": 0.35, "rate": 1, "fade": 0.06}
+   ]
+  },
+  "aggroGrowl_duskhound-1": {
+   "like": "A big vicious wolf snarls and growls at close range",
+   "score": 0.566,
+   "layers": [
+    {"id": 341090, "start": 7.472, "len": 1.4, "rate": 0.85, "drive": 0.8, "fade": 0.25}
+   ]
+  },
+  "aggroGrowl_duskhound-2": {
+   "like": "A big vicious wolf snarls and growls at close range",
+   "score": 0.566,
+   "layers": [
+    {"id": 369590, "start": 3.992, "len": 1.4, "rate": 0.72, "drive": 0.8, "fade": 0.25}
+   ]
+  },
+  "death_duskhound-1": {
+   "like": "A wolf whimpers and dies",
+   "score": 0.457,
+   "layers": [
+    {"id": 337167, "start": 4.932, "len": 1.4, "rate": 0.7, "fade": 0.35}
+   ]
+  },
+  "hurt_moss_brute-1": {
+   "like": "A huge ogre grunts in pain, deep short grunt",
+   "score": 0.732,
+   "layers": [
+    {"id": 157890, "start": 2.252, "len": 0.7, "rate": 0.5, "drive": 0.8},
+    {"id": 13837, "start": 1.242, "len": 0.4, "rate": 0.6, "gain": -10, "fade": 0.1}
+   ]
+  },
+  "hurt_moss_brute-2": {
+   "like": "A huge ogre grunts in pain, deep short grunt",
+   "score": 0.675,
+   "layers": [
+    {"id": 157890, "start": 0.392, "len": 0.7, "rate": 0.6, "drive": 0.8},
+    {"id": 13837, "start": 0.062, "len": 0.4, "rate": 0.6, "gain": -10, "fade": 0.1}
+   ]
+  },
+  "hurt_moss_brute-3": {
+   "like": "A huge ogre grunts in pain, deep short grunt",
+   "score": 0.667,
+   "layers": [
+    {"id": 185069, "start": 4.172, "len": 0.7, "rate": 0.5, "drive": 0.8},
+    {"id": 103998, "start": 0.742, "len": 0.4, "rate": 0.6, "gain": -10, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_emberhusk-1": {
+   "like": "Fire monster roars, burning flames whoosh",
+   "score": 0.532,
+   "layers": [
+    {"id": 326743, "start": 2.992, "len": 1.5, "rate": 0.6, "drive": 1.2, "fade": 0.3},
+    {"id": 323496, "start": 2.952, "len": 1.3, "rate": 0.8, "gain": -6, "fade": 0.1}
+   ]
+  },
+  "aggroGrowl_emberhusk-2": {
+   "like": "Fire monster roars, burning flames whoosh",
+   "score": 0.516,
+   "layers": [
+    {"id": 185069, "start": 5.772, "len": 1.5, "rate": 0.6, "drive": 1.2, "fade": 0.3},
+    {"id": 409742, "start": 0, "len": 1.3, "rate": 0.8, "gain": -6, "fade": 0.1}
+   ]
+  },
+  "death_emberhusk-1": {
+   "like": "Fire monster dying roar, flames hiss out",
+   "score": 0.594,
+   "layers": [
+    {"id": 53759, "start": 3.362, "len": 1.9, "rate": 0.75, "drive": 1, "fade": 0.6},
+    {"id": 409742, "start": 0, "len": 1.6, "rate": 0.8, "gain": -5, "at": 0.2, "fade": 0.1}
+   ]
+  },
+  "hit_bone-1": {
+   "like": "A bone breaks, sharp crack",
+   "score": 0.418,
+   "layers": [
+    {"id": 160828, "start": 11.472, "len": 0.3, "rate": 1, "fade": 0.08},
+    {"id": 414848, "start": 0.022, "len": 0.2, "rate": 1, "gain": -11, "fade": 0.1}
+   ]
+  },
+  "hit_bone-2": {
+   "like": "A bone breaks, sharp crack",
+   "score": 0.292,
+   "layers": [
+    {"id": 327822, "start": 4.742, "len": 0.3, "rate": 1.2, "fade": 0.08},
+    {"id": 392070, "start": 0.842, "len": 0.12, "rate": 1, "gain": -11, "fade": 0.1}
+   ]
+  },
+  "hit_bone-3": {
+   "like": "A bone breaks, sharp crack",
+   "score": 0.277,
+   "layers": [
+    {"id": 249811, "start": 3.612, "len": 0.3, "rate": 1.2, "fade": 0.08},
+    {"id": 400866, "start": 2.032, "len": 0.2, "rate": 1, "gain": -11, "fade": 0.1}
+   ]
+  },
+  "parry-1": {
+   "like": "Sword parry, two steel swords clash, ringing",
+   "score": 0.258,
+   "layers": [
+    {"id": 326802, "start": 0.362, "len": 1.1, "rate": 0.8, "fade": 0.5},
+    {"id": 326838, "start": 0, "len": 0.51, "rate": 1, "gain": -6, "fade": 0.1}
+   ]
+  },
+  "parry-2": {
+   "like": "Sword parry, two steel swords clash, ringing",
+   "score": 0.252,
+   "layers": [
+    {"id": 326838, "start": 0, "len": 0.991, "rate": 1.1, "fade": 0.5},
+    {"id": 386196, "start": 0.012, "len": 0.26, "rate": 1, "gain": -6, "fade": 0.1}
+   ]
+  },
+  "slam-1": {
+   "like": "A giant fist slams the ground, massive impact with debris",
+   "score": 0.64,
+   "layers": [
+    {"id": 366086, "start": 3.942, "len": 1.5, "rate": 0.8, "fade": 0.5},
+    {"id": 204110, "start": 0.132, "len": 1, "rate": 0.8, "gain": -8, "at": 0.06, "fade": 0.1}
+   ]
+  },
+  "slam-2": {
+   "like": "A giant fist slams the ground, massive impact with debris",
+   "score": 0.636,
+   "layers": [
+    {"id": 401198, "start": 1.992, "len": 1.5, "rate": 0.65, "fade": 0.5},
+    {"id": 132929, "start": 0.872, "len": 1, "rate": 0.8, "gain": -8, "at": 0.06, "fade": 0.1}
+   ]
+  },
+  "ignite-1": {
+   "like": "Something bursts into flames, fire ignition whoosh",
+   "score": 0.505,
+   "layers": [
+    {"id": 33943, "start": 6.172, "len": 1.2, "rate": 1, "fade": 0.35}
+   ]
+  },
+  "ignite-2": {
+   "like": "Something bursts into flames, fire ignition whoosh",
+   "score": 0.479,
+   "layers": [
+    {"id": 401628, "start": 0.172, "len": 1.2, "rate": 0.7, "fade": 0.35}
+   ]
+  },
+  "freezeShatter-1": {
+   "like": "A large block of ice shatters into pieces",
+   "score": 0.437,
+   "layers": [
+    {"id": 203374, "start": 0, "len": 0.69, "rate": 1, "fade": 0.5},
+    {"id": 101734, "start": 2.122, "len": 0.137, "rate": 0.8, "gain": -2, "fade": 0.1}
+   ]
+  },
+  "magicHit-1": {
+   "like": "Fantasy spell impact, burst of energy with sparkles",
+   "score": 0.275,
+   "layers": [
+    {"id": 424250, "start": 0.022, "len": 1.1, "rate": 1, "fade": 0.5},
+    {"id": 351408, "start": 1.422, "len": 0.9, "rate": 1.3, "gain": -7, "at": 0.02, "fade": 0.1}
+   ]
+  },
+  "magicHit-2": {
+   "like": "Fantasy spell impact, burst of energy with sparkles",
+   "score": 0.262,
+   "layers": [
+    {"id": 429525, "start": 2.412, "len": 1.1, "rate": 0.8, "fade": 0.5},
+    {"id": 351408, "start": 1.312, "len": 0.9, "rate": 1.3, "gain": -7, "at": 0.02, "fade": 0.1}
+   ]
+  },
+  "rune-1": {
+   "like": "Magical low hum swells with a bell chime",
+   "score": 0.467,
+   "layers": [
+    {"id": 402382, "start": 7.112, "len": 2.4, "rate": 0.7, "fade": 1}
+   ]
+  },
+  "anvilHit-1": {
+   "like": "A blacksmith hammer strikes an anvil once, ringing",
+   "score": 0.353,
+   "layers": [
+    {"id": 386100, "start": 0, "len": 0.52, "rate": 1, "fade": 0.5}
+   ]
+  },
+  "anvilHit-2": {
+   "like": "A blacksmith hammer strikes an anvil once, ringing",
+   "score": 0.269,
+   "layers": [
+    {"id": 386102, "start": 0, "len": 0.59, "rate": 1, "fade": 0.5}
+   ]
+  },
+  "crate-1": {
+   "like": "Heavy wooden chest lid creaks open",
+   "score": 0.428,
+   "layers": [
+    {"id": 104529, "start": 0.062, "len": 1.463, "rate": 0.8, "fade": 0.2},
+    {"id": 428347, "start": 0.432, "len": 0.375, "rate": 0.8, "gain": -4, "at": 1.2, "fade": 0.1}
+   ]
+  },
+  "splash-1": {
+   "like": "Body dives into lake, splash",
+   "score": 0.457,
+   "layers": [
+    {"id": 417752, "start": 0.232, "len": 1.2, "rate": 0.65, "fade": 0.4}
+   ]
+  },
+  "splash-2": {
+   "like": "Body dives into lake, splash",
+   "score": 0.399,
+   "layers": [
+    {"id": 398038, "start": 0.202, "len": 1.2, "rate": 0.65, "fade": 0.4}
+   ]
+  },
+  "fishCatch-1": {
+   "like": "A big fish splashes out of the water, struggling",
+   "score": 0.35,
+   "layers": [
+    {"id": 417752, "start": 1.922, "len": 1.5, "rate": 0.8, "fade": 0.3},
+    {"id": 391948, "start": 0.032, "len": 0.54, "rate": 1, "gain": -2, "at": 0.35, "fade": 0.1}
+   ]
+  },
+  "hookShot-1": {
+   "like": "A grappling hook fires, chain whizzing out and clanks into wood",
+   "score": 0.554,
+   "layers": [
+    {"id": 394099, "start": 0.132, "len": 0.9, "rate": 0.9, "fade": 0.2},
+    {"id": 386173, "start": 0.032, "len": 0.475, "rate": 1.2, "gain": -2, "at": 0.05, "fade": 0.1},
+    {"id": 104002, "start": 0.022, "len": 0.3, "rate": 0.9, "gain": -1, "at": 0.6, "fade": 0.1}
+   ]
+  },
+  "crabStep-1": {
+   "like": "A gigantic crab leg slams into wet sand, enormous thud",
+   "score": 0.547,
+   "layers": [
+    {"id": 413220, "start": 3.662, "len": 0.95, "rate": 0.6, "fade": 0.35},
+    {"id": 398038, "start": 0.022, "len": 0.7, "rate": 0.6, "gain": -10, "at": 0.03, "fade": 0.1}
+   ]
+  },
+  "crabStep-2": {
+   "like": "A gigantic crab leg slams into wet sand, enormous thud",
+   "score": 0.544,
+   "layers": [
+    {"id": 401198, "start": 7.552, "len": 0.95, "rate": 0.6, "fade": 0.35},
+    {"id": 417752, "start": 0.212, "len": 0.7, "rate": 0.6, "gain": -10, "at": 0.03, "fade": 0.1}
+   ]
+  },
+  "greatBell-1": {
+   "like": "Huge bronze church bell tolls once, deep",
+   "score": 0.658,
+   "layers": [
+    {"id": 55044, "start": 5.272, "len": 4, "rate": 0.4, "fade": 2}
+   ]
+  },
+  "tideBell-1": {
+   "like": "Temple bell struck softly, long ring",
+   "score": 0.462,
+   "layers": [
+    {"id": 57197, "start": 2.722, "len": 2.8, "rate": 0.7, "fade": 1.5}
+   ]
+  },
+  "husk_struck-1": {
+   "like": "A zombie grunts as it is hit",
+   "score": 0.524,
+   "layers": [
+    {"id": 193759, "start": 0.922, "len": 0.42, "rate": 0.85, "fade": 0.1}
+   ]
+  },
+  "husk_struck-2": {
+   "like": "A zombie grunts as it is hit",
+   "score": 0.524,
+   "layers": [
+    {"id": 196720, "start": 0.352, "len": 0.42, "rate": 1, "fade": 0.1}
+   ]
+  },
+  "husk_struck-3": {
+   "like": "A zombie grunts as it is hit",
+   "score": 0.443,
+   "layers": [
+    {"id": 154637, "start": 6.722, "len": 0.42, "rate": 0.85, "fade": 0.1}
+   ]
+  },
+  "husk_struck-4": {
+   "like": "A zombie grunts as it is hit",
+   "score": 0.437,
+   "layers": [
+    {"id": 196721, "start": 3.372, "len": 0.42, "rate": 1, "fade": 0.1}
+   ]
+  },
+  "husk_windup-1": {
+   "like": "A zombie snarls and growls, about to attack",
+   "score": 0.582,
+   "layers": [
+    {"id": 154637, "start": 6.122, "len": 0.75, "rate": 0.7, "drive": 0.5}
+   ]
+  },
+  "husk_windup-2": {
+   "like": "A zombie snarls and growls, about to attack",
+   "score": 0.557,
+   "layers": [
+    {"id": 20208, "start": 4.432, "len": 0.75, "rate": 0.7, "drive": 0.5}
+   ]
+  },
+  "husk_windup-3": {
+   "like": "A zombie snarls and growls, about to attack",
+   "score": 0.55,
+   "layers": [
+    {"id": 253945, "start": 2.592, "len": 0.75, "rate": 0.7, "drive": 0.5}
+   ]
+  },
+  "husk_windup-4": {
+   "like": "A zombie snarls and growls, about to attack",
+   "score": 0.54,
+   "layers": [
+    {"id": 53759, "start": 0.362, "len": 0.75, "rate": 0.8, "drive": 0.5}
+   ]
+  },
+  "husk_falls-1": {
+   "like": "A zombie dies with a long gurgling groan",
+   "score": 0.624,
+   "layers": [
+    {"id": 196718, "start": 0.212, "len": 1.35, "rate": 0.9, "fade": 0.4}
+   ]
+  },
+  "husk_falls-2": {
+   "like": "A zombie dies with a long gurgling groan",
+   "score": 0.588,
+   "layers": [
+    {"id": 396048, "start": 0.302, "len": 1.35, "rate": 0.9, "fade": 0.4}
+   ]
+  },
+  "husk_falls-3": {
+   "like": "A zombie dies with a long gurgling groan",
+   "score": 0.574,
+   "layers": [
+    {"id": 196720, "start": 0.222, "len": 0.8, "rate": 0.8, "fade": 0.4}
+   ]
   }
+ },
+ "sources": {
+  "10380": {"title": "rustle.box-growl_2.aif", "by": "batchku", "url": "https://freesound.org/s/10380/"},
+  "10381": {"title": "rustle.box-growl_3.aif", "by": "batchku", "url": "https://freesound.org/s/10381/"},
+  "13837": {"title": "4.wav", "by": "adcbicycle", "url": "https://freesound.org/s/13837/"},
+  "20208": {"title": "growl1.wav", "by": "ubecareful", "url": "https://freesound.org/s/20208/"},
+  "33943": {"title": "flamewind.wav", "by": "scarbelly25", "url": "https://freesound.org/s/33943/"},
+  "37596": {"title": "Sword.wav", "by": "hello_flowers", "url": "https://freesound.org/s/37596/"},
+  "53759": {"title": "rujido 3.wav", "by": "pepingrillin", "url": "https://freesound.org/s/53759/"},
+  "53760": {"title": "rujido dos.wav", "by": "pepingrillin", "url": "https://freesound.org/s/53760/"},
+  "55044": {"title": "church_bell.wav", "by": "suonidigenova", "url": "https://freesound.org/s/55044/"},
+  "57197": {"title": "sorana bells_345 campanile.wav", "by": "dADDoiT", "url": "https://freesound.org/s/57197/"},
+  "60004": {"title": "Fast Sword Swing Sound", "by": "qubodup", "url": "https://freesound.org/s/60004/"},
+  "101734": {"title": "crushing_ice.wav", "by": "helenacm", "url": "https://freesound.org/s/101734/"},
+  "103998": {"title": "Wood_Knocks.aif", "by": "RutgerMuller", "url": "https://freesound.org/s/103998/"},
+  "104002": {"title": "Wood_Knocks_Muffled_1.aif", "by": "RutgerMuller", "url": "https://freesound.org/s/104002/"},
+  "104529": {"title": "Door_Close_Sqeuak_03.wav", "by": "skyumori", "url": "https://freesound.org/s/104529/"},
+  "119452": {"title": "Ice Cube Tray Crack.wav", "by": "lmbubec", "url": "https://freesound.org/s/119452/"},
+  "128093": {"title": "Ocean and Fog Horn.wav", "by": "shepardr", "url": "https://freesound.org/s/128093/"},
+  "132929": {"title": "Explosion and Rubble/Debris", "by": "CkSned", "url": "https://freesound.org/s/132929/"},
+  "134791": {"title": "Rats.mp3", "by": "Sycoraxi", "url": "https://freesound.org/s/134791/"},
+  "135445": {"title": "ice2.wav", "by": "jwb4", "url": "https://freesound.org/s/135445/"},
+  "143125": {"title": "ratSqueak.wav", "by": "Zabuhailo", "url": "https://freesound.org/s/143125/"},
+  "154637": {"title": "Velociraptor_Growls.aif", "by": "crcavol", "url": "https://freesound.org/s/154637/"},
+  "157890": {"title": "Angry Growl", "by": "Matvej", "url": "https://freesound.org/s/157890/"},
+  "160350": {"title": "Hiss.flac", "by": "qubodup", "url": "https://freesound.org/s/160350/"},
+  "160828": {"title": "Bone slowly being broken.wav", "by": "animationIsaac", "url": "https://freesound.org/s/160828/"},
+  "185069": {"title": "dragonroar.wav", "by": "juryduty", "url": "https://freesound.org/s/185069/"},
+  "190075": {"title": "crackle2.wav", "by": "tran5ient", "url": "https://freesound.org/s/190075/"},
+  "193759": {"title": "Zombie", "by": "nanity05", "url": "https://freesound.org/s/193759/"},
+  "196718": {"title": "SZ_Zombies_04.wav", "by": "PaulMorek", "url": "https://freesound.org/s/196718/"},
+  "196720": {"title": "SZ_Zombies_02.wav", "by": "PaulMorek", "url": "https://freesound.org/s/196720/"},
+  "196721": {"title": "SZ_Zombies_01.wav", "by": "PaulMorek", "url": "https://freesound.org/s/196721/"},
+  "198776": {"title": "WTFSOUND.wav", "by": "Edyl", "url": "https://freesound.org/s/198776/"},
+  "202066": {"title": "härg2.3.wav", "by": "harleto", "url": "https://freesound.org/s/202066/"},
+  "203374": {"title": "glass-shattering_02.ogg", "by": "C_Rogers", "url": "https://freesound.org/s/203374/"},
+  "204110": {"title": "Rocks in a bucket.wav", "by": "Hortilux", "url": "https://freesound.org/s/204110/"},
+  "233178": {"title": "Pig - Multiple Squeals 1 (2 pigs) - 96kHz.wav", "by": "JarredGibb", "url": "https://freesound.org/s/233178/"},
+  "240792": {"title": "thunder 2", "by": "greenvwbeetle", "url": "https://freesound.org/s/240792/"},
+  "249809": {"title": "Waving Torch.wav", "by": "spookymodem", "url": "https://freesound.org/s/249809/"},
+  "249811": {"title": "Crunching Bones.wav", "by": "spookymodem", "url": "https://freesound.org/s/249811/"},
+  "252257": {"title": "weird screech.wav", "by": "Reitanna", "url": "https://freesound.org/s/252257/"},
+  "253945": {"title": "Foulreptiliangirth.aif", "by": "SARGENT_SOUND", "url": "https://freesound.org/s/253945/"},
+  "262635": {"title": "Ice Crack 1", "by": "j_p_higgins", "url": "https://freesound.org/s/262635/"},
+  "269111": {"title": "Hissing", "by": "VisualPony", "url": "https://freesound.org/s/269111/"},
+  "270383": {"title": "lion_growls.wav", "by": "stratcat322", "url": "https://freesound.org/s/270383/"},
+  "276577": {"title": "Dragons Dying Breath", "by": "MickBoere", "url": "https://freesound.org/s/276577/"},
+  "288941": {"title": "rat-squeak.wav", "by": "toefur", "url": "https://freesound.org/s/288941/"},
+  "320345": {"title": "Dino Hiss Dragon Roar", "by": "syrvive", "url": "https://freesound.org/s/320345/"},
+  "323496": {"title": "Dragon Breathing Fire", "by": "Spennnyyy", "url": "https://freesound.org/s/323496/"},
+  "326743": {"title": "Beast Roar from raw to finish.wav", "by": "cylon8472", "url": "https://freesound.org/s/326743/"},
+  "326802": {"title": "Sword_Clash (52).wav", "by": "JohnBuhr", "url": "https://freesound.org/s/326802/"},
+  "326838": {"title": "Sword_Clash (22).wav", "by": "JohnBuhr", "url": "https://freesound.org/s/326838/"},
+  "327822": {"title": "wooden frog slow.flac", "by": "arseniiv", "url": "https://freesound.org/s/327822/"},
+  "329744": {"title": "Ice break", "by": "humanoide7000", "url": "https://freesound.org/s/329744/"},
+  "332176": {"title": "Dog_Bark_Agressive.wav", "by": "ivolipa", "url": "https://freesound.org/s/332176/"},
+  "337167": {"title": "my dog growling.wav", "by": "akiuee", "url": "https://freesound.org/s/337167/"},
+  "341090": {"title": "Dog snarl.mp3", "by": "strongbot", "url": "https://freesound.org/s/341090/"},
+  "342546": {"title": "Ice cracking", "by": "timbreknight", "url": "https://freesound.org/s/342546/"},
+  "345731": {"title": "Deep Roar Burp.wav", "by": "noahpardo", "url": "https://freesound.org/s/345731/"},
+  "351408": {"title": "GLEAM-GLOW-SFX-CHIME.wav", "by": "newagesoup", "url": "https://freesound.org/s/351408/"},
+  "353928": {"title": "Explosion", "by": "frolickingdp1", "url": "https://freesound.org/s/353928/"},
+  "366086": {"title": "Huge Explosion Part 3 - Long Crash", "by": "benjaminharveydesign", "url": "https://freesound.org/s/366086/"},
+  "369590": {"title": "Snar_Sniffl.wav", "by": "taure", "url": "https://freesound.org/s/369590/"},
+  "373239": {"title": "F Horn - staccato - D5 (MOHorn_stac_D4_v3_rr2.wav)", "by": "Samulis", "url": "https://freesound.org/s/373239/"},
+  "376799": {"title": "Crashing Waves into Rocks 1", "by": "amholma", "url": "https://freesound.org/s/376799/"},
+  "377337": {"title": "Zombie Breathing Groan", "by": "xSylviaMoonx", "url": "https://freesound.org/s/377337/"},
+  "381954": {"title": "Flapping Foley", "by": "bbrocer", "url": "https://freesound.org/s/381954/"},
+  "386100": {"title": "Anvil - Lokomo A 100 kg - Hammer on back 1 time short", "by": "ldezem", "url": "https://freesound.org/s/386100/"},
+  "386102": {"title": "Anvil - Lokomo A 100 kg - Hammer on horn 1 time", "by": "ldezem", "url": "https://freesound.org/s/386102/"},
+  "386173": {"title": "Chain pulley 750kg - Pulled down 1 short", "by": "ldezem", "url": "https://freesound.org/s/386173/"},
+  "386196": {"title": "Leg vise - Clang", "by": "ldezem", "url": "https://freesound.org/s/386196/"},
+  "386203": {"title": "Ratchet - Vlc - Tighten 1", "by": "ldezem", "url": "https://freesound.org/s/386203/"},
+  "386208": {"title": "Ratchet drill - Unbranded - Tighten", "by": "ldezem", "url": "https://freesound.org/s/386208/"},
+  "386218": {"title": "Steel - Combination drop short", "by": "ldezem", "url": "https://freesound.org/s/386218/"},
+  "386440": {"title": "Water splash & drops 2", "by": "giddster", "url": "https://freesound.org/s/386440/"},
+  "391948": {"title": "small splash", "by": "ssierra1202", "url": "https://freesound.org/s/391948/"},
+  "392070": {"title": "METAL SFX & FOLEY, light metal tap with reverb (empty canister hit with a coin).wav", "by": "Alexbuk", "url": "https://freesound.org/s/392070/"},
+  "394070": {"title": "thunder2.aif", "by": "sophoclesarvanitis", "url": "https://freesound.org/s/394070/"},
+  "394099": {"title": "Whip Crack Swish", "by": "deleted_user_6479820", "url": "https://freesound.org/s/394099/"},
+  "394657": {"title": "mourezebellsHPF1.wav", "by": "AGC66", "url": "https://freesound.org/s/394657/"},
+  "394877": {"title": "Single Clean Light Sword Whoosh", "by": "deleted_user_6479820", "url": "https://freesound.org/s/394877/"},
+  "395266": {"title": "Sword Movement Single 1", "by": "deleted_user_6479820", "url": "https://freesound.org/s/395266/"},
+  "395423": {"title": "Bone break/crack 4", "by": "ihitokage", "url": "https://freesound.org/s/395423/"},
+  "396048": {"title": "hard breath.wav", "by": "rezidentevil", "url": "https://freesound.org/s/396048/"},
+  "396240": {"title": "Welding_Electric Sparks.wav", "by": "weaveofkev", "url": "https://freesound.org/s/396240/"},
+  "398038": {"title": "water splash 1", "by": "swordofkings128", "url": "https://freesound.org/s/398038/"},
+  "400115": {"title": "Natural Metal Coin Sound 1.wav", "by": "shnur_", "url": "https://freesound.org/s/400115/"},
+  "400116": {"title": "Natural Metal Coin Sound 5.wav", "by": "shnur_", "url": "https://freesound.org/s/400116/"},
+  "400866": {"title": "metallic thumps.wav", "by": "eardeer", "url": "https://freesound.org/s/400866/"},
+  "401198": {"title": "GettingCloserThumps.wav", "by": "eardeer", "url": "https://freesound.org/s/401198/"},
+  "401628": {"title": "Explosion (Pas).wav", "by": "studiomandragore", "url": "https://freesound.org/s/401628/"},
+  "402204": {"title": "Simple Swoosh_27.wav", "by": "s-cheremisinov", "url": "https://freesound.org/s/402204/"},
+  "402236": {"title": "Live Swoosh_31.wav", "by": "s-cheremisinov", "url": "https://freesound.org/s/402236/"},
+  "402382": {"title": "Bells Bong", "by": "freemaster2", "url": "https://freesound.org/s/402382/"},
+  "409742": {"title": "23. Fuego.wav", "by": "las98", "url": "https://freesound.org/s/409742/"},
+  "410343": {"title": "Roar.wav", "by": "waxsocks", "url": "https://freesound.org/s/410343/"},
+  "413220": {"title": "Energy explosion 1", "by": "ihitokage", "url": "https://freesound.org/s/413220/"},
+  "413824": {"title": "Chicken Scream - Harsh", "by": "Henlord", "url": "https://freesound.org/s/413824/"},
+  "414671": {"title": "short pigeon wing flap", "by": "zouzmusic", "url": "https://freesound.org/s/414671/"},
+  "414848": {"title": "metal bang.mp3", "by": "Link-Boy", "url": "https://freesound.org/s/414848/"},
+  "417752": {"title": "Water splash, emptying a bucket 6", "by": "wormer2", "url": "https://freesound.org/s/417752/"},
+  "419023": {"title": "acess denied buzz", "by": "Jacco18", "url": "https://freesound.org/s/419023/"},
+  "420450": {"title": "Barking 1.wav", "by": "Mrthenoronha", "url": "https://freesound.org/s/420450/"},
+  "423338": {"title": "Clad Quarter 5", "by": "greenvwbeetle", "url": "https://freesound.org/s/423338/"},
+  "424250": {"title": "Wind Chimes Loop", "by": "mogalini", "url": "https://freesound.org/s/424250/"},
+  "425701": {"title": "Woosh_Low_Long02.wav", "by": "moogy73", "url": "https://freesound.org/s/425701/"},
+  "426229": {"title": "zombie breath", "by": "derjuli", "url": "https://freesound.org/s/426229/"},
+  "428347": {"title": "Closing Door slam", "by": "NicoTech", "url": "https://freesound.org/s/428347/"},
+  "429525": {"title": "magical sound effect.mp3", "by": "reasanka", "url": "https://freesound.org/s/429525/"},
+  "430977": {"title": "Big impact.wav", "by": "AudioPapkin", "url": "https://freesound.org/s/430977/"},
+  "433018": {"title": "Wings of insects.wav", "by": "Aleks41", "url": "https://freesound.org/s/433018/"},
+  "433861": {"title": "Bicycle - rear hub ratchet clicking.wav", "by": "jodybruchon", "url": "https://freesound.org/s/433861/"}
  }
 }

@@ -44,6 +44,22 @@ it('nobody but the healer has a word for whoever is fought, and no shop opens in
   }
 });
 
+it('the ship in the air is the press\'s last word: for nobody beside a neighbour, in a fight neither', () => {
+  const smith = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'smith')!, 1, 51), hail = vi.fn(() => true), { x, z } = smith.position;
+  GameMethods.ship = { hail, use: () => true, steering: () => false } as never;
+  onTestFinished(() => { delete GameMethods.ship; });
+  for (const shipState of ['sky', 'aloft'] as const) {
+    ecs.clear(); ecs.add(smith); setPlayerPoint({ x, y: 52, z: z + 2 });
+    useGameStore.setState({ shipState, bossActive: false, showForge: false });
+    expect([actNear(S())?.act, talkToNearest(S())]).toEqual(['talk', 'forge']);
+    useGameStore.setState({ bossActive: true });
+    expect([actNear(S()), talkToNearest(S()), hail.mock.calls.length]).toEqual([null, null, 0]);
+    useGameStore.setState({ bossActive: false }); ecs.clear();
+    expect([actNear(S()), talkIsTaken(S()), talkToNearest(S())]).toEqual([{ act: 'ship', line: `ship.word.${shipState}` }, false, 'ship']);
+    hail.mockClear();
+  }
+});
+
 it('the talk key at a crate is the blade\'s where the view is on it, and never digs where it is not', () => {
   const crate = { position: { x: 0, y: 51, z: -2 } }, struck = vi.fn(), pressed = vi.fn(), camera = new PerspectiveCamera();
   Object.assign(GameMethods, { crateNear: () => crate, strikeCrates: struck });

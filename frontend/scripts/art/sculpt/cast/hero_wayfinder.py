@@ -11,7 +11,7 @@ from sdf import bezier, without
 DYE = os.environ.get('DYE')
 SKIN, BLUSH, LIP, SHADE = '#E3AE88', '#CF7355', '#B5604F', '#8A5038'
 HAIR, HAIR2, HAIR3 = '#6A3119', '#8E4524', '#B36A3A'
-LINEN, TROUSER, BOOT, BOOT2, SOLE = '#E2D4B8', '#5D5145', '#6B432B', '#83583A', '#2A1F1A'
+LINEN, TROUSER, BOOT, BOOT2, SOLE = '#E5DED2', '#5D5145', '#6B432B', '#83583A', '#2A1F1A'
 LEATHER, LEATHER2, BRASS = '#7A4A2D', '#54331F', '#A9853F'
 CLOTH = DYE or '#E4E4E6'
 DYED = ('tunic', 'cowl')
@@ -55,18 +55,18 @@ def make():
         legs_ = (p[:, 1] < A['hips'][1] - 0.05) & (skirt(p) > 0.003)      # below the hips it is the skirt alone, no seat between the thighs
         return (p[:, 1] > hem) & (dn < 0.16) & neckline & ~slit & ~vee & ~legs_
     tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.34 * gauss(p[:, 1] - waist, 0.026) - 0.01, frames=46, stiff=1.6, wear=[linen, legs], form=skirt, neat=14, key='way2')
-    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=worn_in(m, legs, patch=0.0026), tris=2200, follow=4, hide=covered(tunic, above=A['hips'][1] - 0.03)))
-    sh.append(Cloth(m, 'shirt', linen, LINEN, relief=creased(m, linen, 1.46), tris=2400, hide=covered(tunic, margin=0.022), follow=30))
-    t = Cloth(m, 'tunic', tunic, CLOTH, relief=creased(m, tunic), tris=3600, thick=0.007, follow=30, both=0.10)
-    t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.026, (0, 1, 0), 1.2), BORDER, 0.002, 0.95)
-    sh += [t, Cord(t, 'cord', THREAD).hemmed(0.026, where=lambda p: p[:, 1] < neck - 0.12)]
-
     # The cowl: a tube of cloth let fall round the neck.
     def tube(u, v):
         a = 2 * np.pi * u
         w = 0.100 + 0.062 * v + 0.008 * np.sin(3 * a + 5 * v)
         return np.stack([w * np.sin(a) * 1.12, neck + 0.070 - 0.035 * np.cos(a) - 0.200 * v * (1 - 0.15 * np.cos(a)), 0.004 + w * np.cos(a) + 0.018 * np.cos(a)], 1)
     cowl = drape(m, None, cut=ring(26, 74, tube), tight=lambda p: 0 * p[:, 0] - 0.05, frames=46, wear=[tunic], stiff=0.6, key='way')
+    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=worn_in(m, legs, patch=0.0026), tris=2200, follow=4, hide=covered(tunic, above=A['hips'][1] - 0.03)))
+    sh.append(Cloth(m, 'shirt', linen, LINEN, relief=creased(m, linen, 1.46), tris=2400, hide=lambda p: covered(tunic, margin=0.022)(p) | (covered(cowl, margin=0.006)(p) & (p[:, 1] > neck - 0.035)), follow=30))
+    t = Cloth(m, 'tunic', tunic, CLOTH, relief=creased(m, tunic), tris=3600, thick=0.007, follow=30, both=0.10)
+    t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.026, (0, 1, 0), 1.2), BORDER, 0.002, 0.95)
+    sh += [t, Cord(t, 'cord', THREAD).hemmed(0.026, where=lambda p: p[:, 1] < neck - 0.12)]
+
     sh.append(Cloth(m, 'cowl', cowl, CLOTH, relief=stitches, tris=2600, thick=0.007, follow=60, bone={'chest': 0.75, 'neck': 0.25}, deep=0.09))
 
     # Leather and metal. The baldric runs from the right shoulder to the left hip: a weapon rides on it behind.
@@ -110,7 +110,9 @@ def make():
 
     def scalp(p):
         y, z = p[:, 1] - k['mid'][1], p[:, 2]
-        line = 0.064 + 0.012 * np.abs(p[:, 0]) / 0.06 - 2.8 * np.maximum(0, np.abs(p[:, 0]) - 0.047)   # the hairline over the brow
+        x = np.abs(p[:, 0])
+        line = 0.059 + 0.004 * gauss(x - 0.030, 0.012) - 0.075 * (x / 0.066) ** 5 + 0.0030 * noise(p, 0.009, 77)   # the hairline over the brow: a low peak, then round and down before the ears
+        line = np.maximum(line, -0.010)
         front = (y > line) & (z > 0.0) & (np.abs(p[:, 0]) < 0.10)          # not the shoulders
         ear = (np.abs(p[:, 0]) > 0.052) & (y < 0.006 + 0.25 * np.maximum(0, z - 0.02)) & (z > -0.012)
         back = (z <= 0.0) & (y > -0.055 - 0.3 * np.maximum(0, z + 0.05))
@@ -127,10 +129,15 @@ def make():
     sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, back_, (HAIR, HAIR2, HAIR3), tiles=LOOSE)]
     reach = lambda p: np.linalg.norm(p - nape, axis=1) * 1.08 + 0.015  # noqa: E731
     sh.append(Hair('hair', m, scalp, 620, reach, back_, (HAIR, HAIR2, HAIR3), width=0.017, steps=7, lift=0.22, stiff=0.85, weight=0.05, off=0.0032, layers=3, wave=0.0012, **COMBED))
-    # Locks that got away, at the temples.
-    loose = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.052) < 0.012) & (p[:, 2] > 0.045) & (p[:, 1] > k['mid'][1] + 0.045) & (scalp(p) > 0)).astype(float)  # noqa: E731
-    fall = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.75 - 1.1 * t), -0.6 - t, 0.35 - 0.7 * t], 1)  # noqa: E731
-    sh.append(Hair('loose', m, loose, 26, lambda p: np.full(len(p), 0.17), fall, (HAIR2, HAIR2, HAIR3), width=0.011, steps=7, lift=0.6, stiff=0.6, weight=0.4, off=0.010, layers=2, seed=5, wave=0.004, **COMBED))
+    # A fringe grown out: from the parting over the temples, along the cheekbones and back.
+    def loose(p):
+        x = p[:, 0] - part
+        return ((scalp(p) > 0) & (p[:, 2] > 0.030) & (np.abs(x) < 0.040) & (p[:, 1] < k['mid'][1] + 0.088)).astype(float)
+
+    def fall(p, t, root):
+        sd = np.where(root[:, 0] > part, 1.0, -1.0)
+        return np.stack([sd * (0.9 - 1.35 * t), -0.25 - 1.5 * t, 0.30 - 0.55 * t], 1)
+    sh.append(Hair('loose', m, loose, 84, lambda p: 0.150 - 0.9 * np.abs(p[:, 0] - part), fall, (HAIR, HAIR2, HAIR3), width=0.014, steps=8, lift=0.45, stiff=0.62, weight=0.22, off=0.0085, layers=3, seed=5, wave=0.0030, **COMBED))
     plait = Worn(m, 'braid', 0.0042, 1700, edge=0.002)
     P = bezier(path, 60)
     for j in range(3):
