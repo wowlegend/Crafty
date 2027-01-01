@@ -1,0 +1,11 @@
+ok   title (9 s played in 28 s) {} {"steps":258,"films":1}
+ok   first fight (27 s played in 34 s) {"weapon":"Galewing Knives","dug":0} {"steps":832,"swings":22,"casts":8,"dodges":5,"heavies":1,"roars":1,"metres":174}
+  ... anything goes, 45 s: 3128 steps, {"at":[-15.9,52.1,0.5],"health":"238/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4821 steps, {"at":[-64.7,28.1,-48],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 6287 steps, {"at":[-59.5,32.6,-29.7],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 180 s: 8063 steps, {"at":[-78,28.3,-64.8],"health":"240/240","alive":true,"level":3,"coins":68,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (238 s played in 186 s) {"where":"home","acts":398,"buttons":78,"panels":"Settings Powers Controls FieldGuide Credits LandMap WorldManager Inventory Achievements QuestLog BuildingTools","falls":0} {"steps":7218,"metres":1203}
+       60s presses anything at home
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 2625, land 4991696897): 4 of 4 legs, 5 min of play in 4.3 min
