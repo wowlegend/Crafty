@@ -371,6 +371,13 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inWorld(p, along([[-105, 31.5, 82], [-106, 31.4, 62], [-105.5, 32.4, 42]], t)), look: inWorld(p, along([[-97, 35, 50], [-101, 37, 18], [-142, 48, -50]], t)), fov: 64 }) },
   'cherries-night': { size: [1280, 720], at: 0.646, weather: 'fair', seconds: 17, where: onWave, each: calm, wait: 16000,
     camera: (t, p) => ({ eye: inWorld(p, along([[-105.5, 32.4, 42], [-106, 31.4, 60], [-105, 31.5, 74]], t)), look: inWorld(p, along([[-142, 48, -50], [-108, 38, 18], [-98, 35.5, 44]], t)), fov: 64 }) },
+  // The evening by the lake (world/blossomLamps.ts): from under a weeping cherry down to the water where the lights drift; along the beach between them and the trees; and in over the water to the shore.
+  'lake-lights': { size: [1280, 720], at: 0.535, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[-97.5, 32.9, -27], [-104, 31.9, -31], [-112, 30.6, -38]], t)), look: inWorld(p, along([[-150, 31.5, -60], [-160, 36, -80], [-196, 46, -92]], t)), fov: 66 }) },
+  'lake-walk': { size: [1280, 720], at: 0.525, weather: 'fair', seconds: 17, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[-115, 30.7, -40], [-115.5, 30.5, -22], [-115, 30.6, -2]], t)), look: inWorld(p, along([[-117, 32.4, 0], [-118, 32.6, 30], [-116, 33, 60]], t)), fov: 66 }) },
+  'lake-night': { size: [1280, 720], at: 0.62, weather: 'fair', seconds: 17, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[-150, 29.7, -38], [-140, 29.8, -26], [-131, 30.6, -14]], t)), look: inWorld(p, along([[-100, 35, 0], [-98, 36, 6], [-98, 37, 14]], t)), fov: 66 }) },
   // For the evening it came live: as a newcomer first sees it, from the lane before the gate; the ship in its face; and up its back to the crest.
   'wave-first': { size: [1280, 720], at: 0.4875, weather: 'fair', seconds: 9, each: calm, wait: 16000,
     camera: (t) => ({ eye: [7 - ease(t) * 0.8, 1.1 + ease(t) * 3.5, 32.6 + ease(t) * 1.2], look: [-10 - ease(t) * 20, 60 + ease(t) * 1.5, 0], fov: 62 }) },

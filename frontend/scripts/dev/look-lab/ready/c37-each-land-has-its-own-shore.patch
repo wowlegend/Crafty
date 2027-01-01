@@ -16,7 +16,7 @@ index 0000000000..109a5b152b
 +- **A fern from ten steps off is still cut into leaflets** (`render/cutLeaf.ts`), notched between every third of them where they cannot be told apart, and darker for what shows through: whole, it was a heap
 +  of green pads.
 diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
-index 34ad519353..5918e1b7bd 100644
+index e0ce7f9835..0028f8a109 100644
 --- a/frontend/src/render/coverModels.ts
 +++ b/frontend/src/render/coverModels.ts
 @@ -181,7 +181,7 @@ const fern = () => both((m, near) => {
@@ -114,10 +114,10 @@ index 8ce304cdec..34a91031bf 100644
        if (room < 1) for (let k = 1; k < 4; k++) mix4[k] *= room;
        // Where a cave's way in is cut into the hill, rock looks out of its sides.
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index a63824d556..a2f66a0c6a 100644
+index 85707e2230..bb28d382bb 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
-@@ -192,7 +192,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -194,7 +194,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    // Feet wear a trail through snow and sand too, less.
    const trail = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4)))).toVar();
    // Snow that gives out lies in patches with an edge, thick or not at all: half snow, half turf over ten steps, each blade of the one stood through the other like brushed fur.

@@ -12,7 +12,7 @@ index d9f5e8df1f..ed954afe05 100644
 +- A trunk on a slope goes on into the ground: on its low side it stood on the air. (A drift against every foot was tried: on a slope it was a white cone in the grass.)
 +- What a tree's corners are packed into is a file of its own (`treeMesh.ts`).
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 8be224bd6f..cc9eedd42b 100644
+index 8df2682941..287685f290 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -14,6 +14,8 @@ import { carry, ringed, hang } from './limbs.ts';
@@ -117,7 +117,7 @@ index 8be224bd6f..cc9eedd42b 100644
        }
      }
      for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
-@@ -659,7 +641,7 @@ function conifer(level: number, v: number, snow: boolean) {
+@@ -662,7 +644,7 @@ function conifer(level: number, v: number, snow: boolean) {
    const sag = level ? 0.65 : 0.34;
    const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
    const frost = snow && level ? 0.55 : 0; // on what shows of its mast between the boughs: as dark as a green one's it was a black spike in a white wood

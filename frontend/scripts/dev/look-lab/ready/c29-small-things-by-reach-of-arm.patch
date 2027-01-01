@@ -10,7 +10,7 @@ index 0000000000..ab17295589
 +- A head of clover (`render/coverModels.ts`) was a ball of twenty smooth faces: a white nut with six sides at one's feet. It is thirty small flowers with green between them now, on a stalk.
 +- On a phone a daisy, a poppy, a buttercup and a campion were flat plates of five or six corners from three steps on. They keep their petals to five steps there (`world/coverKinds.ts` `plates`), which is some 6,000 triangles in a meadow.
 diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
-index 42b8031300..34ad519353 100644
+index c159ac60a3..e0ce7f9835 100644
 --- a/frontend/src/render/coverModels.ts
 +++ b/frontend/src/render/coverModels.ts
 @@ -335,7 +335,14 @@ const clover = () => both((m, near) => {
@@ -30,10 +30,10 @@ index 42b8031300..34ad519353 100644
      }
      for (let j = 0; j < 3; j++) {
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 8e26e42d4f..5b8dae57ac 100644
+index 08ae6283eb..7bd0bb4396 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
-@@ -162,8 +162,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+@@ -164,8 +164,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
        // Only what is green has tufts: snow and sand lie smooth. It is thick enough to throw a little shade on the stone at its edge.
        const grows = smoothstep(0.02, 0.12, here.g.sub(max(here.r, here.b))), clump = weave(world.mul(7.1).add(9)).toVar();
        const lump = smoothstep(-1.05, 0.5, weave(world.mul(17) as Vec3)).sub(0.62).mul(smoothstep(34, 18, away)).mul(0.62);

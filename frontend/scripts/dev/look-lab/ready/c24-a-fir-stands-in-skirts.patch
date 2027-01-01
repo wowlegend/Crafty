@@ -106,7 +106,7 @@ index dcf3c0efd1..411caf09cb 100644
            if (share[2] >= 0) put(t, share[2], share[3], false);
          }
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index b67030d69a..b97955885b 100644
+index 485fd98fe8..7903abdbe7 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -275,7 +275,7 @@ export class Tree {
@@ -127,7 +127,7 @@ index b67030d69a..b97955885b 100644
      const first = m.count;
      for (let i = 0; i <= R; i++) {
        const t = i / R, c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.03)), along(pts, Math.max(0, t - 0.03))));
-@@ -653,49 +653,55 @@ function conifer(level: number, v: number, snow: boolean) {
+@@ -656,49 +656,55 @@ function conifer(level: number, v: number, snow: boolean) {
    const [H, W, skirt] = [[12.5, 2.7, 1.5], [15.5, 2.9, 2.6], [10.2, 2.9, 1.0], [8.4, 2.2, 0.9]][v];
    t.H = H;
    const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#DDE7F3'), SB = hex('#8FA8C9');

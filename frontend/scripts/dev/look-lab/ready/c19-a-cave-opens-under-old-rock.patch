@@ -606,7 +606,7 @@ index 27a004dba6..8ce304cdec 100644
        // A hollow holds water and grows tall; a crest is grazed short.
        const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 554264a7cd..a63824d556 100644
+index fce36211d2..85707e2230 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -13,7 +13,7 @@ import { pebbles } from './pebbles.ts';
@@ -618,7 +618,7 @@ index 554264a7cd..a63824d556 100644
  } from 'three/tsl';
  import * as THREE from 'three';
  import { helper } from '../utils/helpers.ts';
-@@ -186,7 +186,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -188,7 +188,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    const wander = broad.a.sub(0.5).mul(1.5).add(small.r.sub(0.5).mul(1.1)).toVar();
    // A border wanders, and breaks into patches, only where there is one.
    const ragged = (w: N) => clamp(w.add(wander.mul(w).mul(float(1).sub(w)).mul(2.6)), 0, 1);
@@ -629,7 +629,7 @@ index 554264a7cd..a63824d556 100644
    // Feet wear a trail through snow and sand too, less.
    const trail = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4)))).toVar();
    // Snow that gives out lies in patches with an edge, thick or not at all: half snow, half turf over ten steps, each blade of the one stood through the other like brushed fur.
-@@ -271,7 +273,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -273,7 +275,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    });
  
    If(bare.greaterThan(0.02), () => {

@@ -1,0 +1,34 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-a-crowd-by-the-size-it-is-seen.md b/docs/superpowers/decisions.d/2027-01-01-a-crowd-by-the-size-it-is-seen.md
+new file mode 100644
+index 0000000000..cc23d9c82d
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-a-crowd-by-the-size-it-is-seen.md
+@@ -0,0 +1,9 @@
++# A crowd is drawn by the size it is seen at, and a phone's points are small
++
++A phone with twenty of the night's monsters about its player was over its 16.7 ms in two of three readings (17.8, 15.6, 18.4 on the rented Mac), and the
++crowd was five of them. Every one within ten metres was drawn as it was sculpted, 23,000 triangles, 460,000 for the ring of them.
++
++Each body has a far copy of 3,000 to 4,500 triangles on the same skin and the same maps. Side by side at seven metres on a phone's glass, where a body is
++seven millimetres tall, a hound's fringe of fur and a husk's loose hair are all that tells them apart, and only under a lens. So a phone asks for the
++sculpted one from some five metres (`render/crowd.ts` NEAR_PX, 120 of its points), a laptop from some twenty (84 of its own, was 60): what changed is the
++number, not the bodies.
+diff --git a/frontend/src/render/crowd.ts b/frontend/src/render/crowd.ts
+index d80d33ca41..7210679857 100644
+--- a/frontend/src/render/crowd.ts
++++ b/frontend/src/render/crowd.ts
+@@ -9,10 +9,11 @@ import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
+ import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
+ import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
+ import { crowdBody } from './shadowCasters.ts';
++import { SMALL } from './small.ts';
+ 
+-/** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
+- *  far copy: a grown man at some twenty metres on a small screen. */
+-const NEAR_PX = 60;
++/** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its far copy, which has a sixth of the
++ *  triangles: a grown man at some twenty metres on a laptop, at five on a phone, whose points are half as wide. Twenty of the night's monsters round one were 460,000 triangles. */
++const NEAR_PX = SMALL ? 120 : 84;
+ /** The first bodies of a visit leave a mark in the page's own list of times: tests/phone/first-visit.mjs says when the people came. */
+ const MET = 24;
+ 

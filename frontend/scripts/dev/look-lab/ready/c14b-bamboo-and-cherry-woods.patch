@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
 new file mode 100644
-index 0000000000..1432f7f799
+index 0000000000..fd579a5317
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,28 @@
 +# Bamboo woods
 +
 +Every wood in the game was a wood of broad crowns or of firs. Here and there in the green lands there is now one of nothing but bamboo: canes as tall as an oak and no thicker than an arm, jade
@@ -27,6 +27,11 @@ index 0000000000..1432f7f799
 +**One in five of them weeps** (`cherry.ts` `weeping`): from a low dome its twigs come down all round to the grass, and under them is a room. A cloud
 +of flowers drawn out downward was no string, so it hangs the willow's curtains (`limbs.ts` `hang`) with a flower of its own on them (`twigs.ts` STRUNG:
 +a third as many to a twig, close about it).
++
++**Far off they stay pink.** A phone draws single trees to 200 metres at most, and beyond that the land wears its woods as a roof of leaves, which was
++green there. The far land's map says how many of a place's trees are cherries (`farLevels.ts` `petals`, kept as a negative dryness, since no dry land
++has any), and `farGround.ts` paints that share of the roof in their colour, which shines a little by night as the trees do. No picture, no draw and no
++read is added.
 diff --git a/frontend/src/audio/drips.ts b/frontend/src/audio/drips.ts
 index 885c3fb18f..9c7f1ab2d0 100644
 --- a/frontend/src/audio/drips.ts
@@ -668,7 +673,7 @@ index 998c333af6..dcf3c0efd1 100644
            sig = (sig * 33 + i * 2 + level) % 2147483647;
          }
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index f77771a1bc..b67030d69a 100644
+index a00f581021..485fd98fe8 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -8,32 +8,18 @@
@@ -843,7 +848,7 @@ index f77771a1bc..b67030d69a 100644
    bigcap: (level: number, v: number) => mushroom('bigcap', level, v),
    stool: (level: number, v: number) => mushroom('stool', level, v),
    // The great tree: one in a valley, seen across it, old as the hills. The fourth is gold, and stands on the Isleback alone (world/islebackWood.ts).
-@@ -640,17 +609,6 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+@@ -643,17 +612,6 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
    },
  };
  
@@ -861,7 +866,7 @@ index f77771a1bc..b67030d69a 100644
  /** A woody climber along `pts`: close by two stems wound round each other, a little moss on them; farther off, one. */
  function liana(t: Tree, pts: readonly V3[], thick: number) {
    const { r, level } = t, phase = r(), turns = 3 + r() * 3, bark = hex('#7A6A4C'), moss = hex('#5B6B34'), green = r();
-@@ -858,7 +816,7 @@ function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, c
+@@ -861,7 +819,7 @@ function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, c
  }
  
  /** Every kind that can be grown, and how many trees of each there are. */
@@ -872,11 +877,12 @@ index f77771a1bc..b67030d69a 100644
  /** While true a tree grows its leafy twigs apart from its mesh. */
 diff --git a/frontend/src/render/trees/limbs.ts b/frontend/src/render/trees/limbs.ts
 new file mode 100644
-index 0000000000..b1329d5bfa
+index 0000000000..61a10d1b75
 --- /dev/null
 +++ b/frontend/src/render/trees/limbs.ts
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,36 @@
 +// What holds a crown up, for the kinds of trees to share (growTree.ts, cherry.ts). PURE.
++import { LAYER } from './leafLayers.ts';
 +import { TAU, add, along, clamp01, lerp, mix3, norm, type V3 } from './vectors.ts';
 +import type { Leaf, Tree } from './growTree.ts';
 +
@@ -899,11 +905,17 @@ index 0000000000..b1329d5bfa
 +export function hang(t: Tree, at: V3, a: number, drop: number, width: number, layer: number, leaf: Leaf, inward = 0.1) {
 +  const { r } = t, o = [Math.cos(a), 0, Math.sin(a)], w = [-o[2] + (r() - 0.5) * 0.7, 0, o[0] + (r() - 0.5) * 0.7];
 +  const pts = [at, add(at, [o[0] * inward, -drop * 0.3, o[2] * inward]), add(at, [o[0] * inward, -drop * 0.65, o[2] * inward]), add(at, [o[0] * inward * 0.4, -drop, o[2] * inward * 0.4])];
-+  const dim = 0.72 + 0.28 * r();
-+  t.strip(pts, w, () => width, {
-+    layer, rows: 3, v0: 1, v1: 0, phase: r(), swing: 1.5, flutter: 1,
-+    colour: (u) => mix3(mix3(leaf.deep, leaf.body, 0.45 + 0.55 * u), leaf.tip, 0.55 * u * u), ao: (_p, u) => lerp(0.5, 1, u) * dim, normal: () => norm([o[0], 0.35, o[2]]), through: 1, leaf: leaf.strung,
-+  });
++  const dim = 0.72 + 0.28 * r(), phase = r(); // all of it swings as one
++  // Drawn on cards, a string of flowers in one length is a flat sheet by arm's reach: it is hung of the crown's own sprays, one below another, no two in one light.
++  const many = leaf.strung && !t.twigs ? Math.max(2, Math.round(drop / (t.level === 2 ? 2.4 : 1.25))) : 1;
++  for (let k = 0; k < many; k++) {
++    const from = k / many, to = Math.min(1, (k + 1.35) / many), own = many > 1 ? r() : 0.5, off = many > 1 ? (r() - 0.5) * width * 0.5 : 0, line = many > 1 ? [from, (from + to) / 2, to].map((u) => add(along(pts, u), w, off)) : pts;
++    t.strip(line, w, () => width * (0.8 + 0.4 * own), {
++      layer: many > 1 ? LAYER.birch : layer, rows: many > 1 ? 1 : 3, v0: 1, v1: 0, phase, swing: 1.5, flutter: 1,
++      colour: (v) => { const u = lerp(from, to, v); return mix3(mix3(leaf.deep, leaf.body, (0.45 + 0.55 * u) * (many > 1 ? 0.5 + own : 1)), leaf.tip, 0.55 * u * u + (many > 1 ? 0.4 * own * own : 0)); },
++      ao: (_p, v) => lerp(0.5, 1, lerp(from, to, v)) * dim, normal: () => norm([o[0], 0.35, o[2]]), through: 1, leaf: leaf.strung,
++    });
++  }
 +}
 diff --git a/frontend/src/render/trees/ruins.ts b/frontend/src/render/trees/ruins.ts
 index 832f897d23..7a7ff70717 100644
@@ -1285,11 +1297,96 @@ index a7f4f55726..27a004dba6 100644
        for (let k = 0; k < 3; k++) {
          const c = Math.pow(rgb[k], 1 / 2.2);
          bloom[o + k] = byte(c);
+diff --git a/frontend/src/world/farGround.ts b/frontend/src/world/farGround.ts
+index 9810f80b48..7f79453170 100644
+--- a/frontend/src/world/farGround.ts
++++ b/frontend/src/world/farGround.ts
+@@ -21,6 +21,7 @@ import { waterKind } from '../render/waterNodes.ts';
+ import { climateNoise, lawHere } from './climate.ts';
+ import { isCarved } from './worldNoise.ts';
+ import { breathes, landHue, livingAt } from '../render/livingLight.ts';
++import { blossomGives } from '../render/petalLight.ts';
+ 
+ // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
+ // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
+@@ -29,7 +30,7 @@ import { breathes, landHue, livingAt } from '../render/livingLight.ts';
+ const c3 = (hex: string) => vec3(...hexLinear(hex));
+ /** A crown's mean colour over a green meadow, among pines and under snow: the trees' own, once their pictures are taken. */
+ const tone = (hex: string) => uniform(new THREE.Color().setRGB(...hexLinear(hex))) as unknown as UniformNode<'vec3', THREE.Color>; // three's types multiply a colour by nothing but a float
+-const crowns = { oak: tone('#6F9A38'), pine: tone('#4F7F4A'), snowpine: tone('#93AEB4') } as const satisfies Partial<Record<TreeKind, unknown>>;
++const crowns = { oak: tone('#6F9A38'), pine: tone('#4F7F4A'), snowpine: tone('#93AEB4'), cherry: tone('#F0A5C2') } as const satisfies Partial<Record<TreeKind, unknown>>;
+ export function setCrownTones(tones: Readonly<Partial<Record<TreeKind, Rgb>>>) {
+   for (const [kind, u] of Object.entries(crowns)) { const rgb = tones[kind as keyof typeof crowns]; if (rgb) u.value.setRGB(...rgb); }
+ }
+@@ -87,11 +88,11 @@ function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, flat
+ 
+ /**
+  * `p` the world position, `n` the ground's unit normal, `g` the biome's linear ground colour, and `snow`, `arid`, `bare`,
+- * `trees` (the crowns' share of the ground), `conifer` 0 to 1; `far` metres from the eye along `view`, and `roofed` how
++ * `trees` (the crowns' share of the ground), `conifer` 0 to 1, `petals` how many of them are cherry trees in flower; `far` metres from the eye along `view`, and `roofed` how
+  * far the forest's roof has taken over from single trees. Returns { albedo, normal, wood
+  * (0 to 1, how much of the point is tree crowns) }.
+  */
+-export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view, roofed }: Record<'p' | 'n' | 'g' | 'view', Node<'vec3'>> & Record<'snow' | 'arid' | 'bare' | 'trees' | 'conifer' | 'far' | 'roofed', Node<'float'>>) {
++export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, petals, far, view, roofed }: Record<'p' | 'n' | 'g' | 'view', Node<'vec3'>> & Record<'snow' | 'arid' | 'bare' | 'trees' | 'conifer' | 'petals' | 'far' | 'roofed', Node<'float'>>) {
+   // The cloth at brush sizes from a hillside to a boulder; none is a multiple of another.
+   const broad = cloth(p.xz.div(610)).toVar('broad');
+   const mid = cloth(p.xz.div(143).add(broad.r.mul(0.15))).toVar('mid');
+@@ -207,13 +208,15 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
+   // A drier or a wetter land's trees follow its ground's hue.
+   const broadleaf = crowns.oak.mul(mix(vec3(1), g.div(FOREST_GROUND), 0.6)).mul(mix(vec3(0.86, 0.97, 1), vec3(1.16, 1.06, 0.8), warm));
+   const needles = mix(crowns.pine, crowns.snowpine, snow);
+-  const leaves = woodInBlossom(mix(broadleaf, needles, conifer), smoothstep(0.35, 0.65, mid.a)).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top))).mul(wine);
++  const inFlower = mix(crowns.cherry.mul(vec3(1, 0.66, 0.78)), crowns.cherry, smoothstep(0.35, 0.65, mid.a)); // some stand paler than others
++  const leaves = mix(woodInBlossom(mix(broadleaf, needles, conifer), smoothstep(0.35, 0.65, mid.a)), inFlower, petals).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top))).mul(wine);
+   const floorShade = mix(1, 0.42, wood);
+   return {
+     albedo, normal, white, stony, glow: sward.glow,
+     roofed: {
+       wood,
+-      glow: livingAt(() => vec4(landHue(p.xz.mul(1.7) as unknown as Vec2).mul(breathes(p.xz as unknown as Vec2)), 0)).rgb.mul(shown).mul(smoothstep(0.2, 0.95, top)), // in the night without end the woods shine
++      glow: livingAt(() => vec4(landHue(p.xz.mul(1.7) as unknown as Vec2).mul(breathes(p.xz as unknown as Vec2)), 0)).rgb.mul(shown).mul(smoothstep(0.2, 0.95, top)) // in the night without end the woods shine
++        .add(blossomGives(leaves as unknown as Vec3, p.xz as unknown as Vec2).mul(shown).mul(petals)),
+       albedo: mix(albedo.mul(floorShade), leaves, shown),
+       normal: normalize(mix(normal, normalize(n.add(vec3(crown.x, 0.25, crown.y).mul(1.25))), shown)),
+     },
+diff --git a/frontend/src/world/farLandNodeMaterial.ts b/frontend/src/world/farLandNodeMaterial.ts
+index 3ae66f29d8..ab4e8bbae0 100644
+--- a/frontend/src/world/farLandNodeMaterial.ts
++++ b/frontend/src/world/farLandNodeMaterial.ts
+@@ -87,7 +87,7 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
+   const n = vec3(nxz.x, float(1).sub(dot(nxz, nxz)).max(0.02).sqrt(), nxz.y).toVar('farNormal');
+   const roofed = smoothstep(forest.x, forest.y, far).toVar('roofed');
+   const paint = paintLand({
+-    p: vWorld, n, g: land.b.rgb, snow: land.c.x, arid: land.a.z, bare: land.a.w, trees: land.c.z, conifer: land.c.w, far, view, roofed,
++    p: vWorld, n, g: land.b.rgb, snow: land.c.x, arid: land.a.z.max(0), bare: land.a.w, trees: land.c.z, conifer: land.c.w, petals: land.a.z.negate().clamp(0, 1), far, view, roofed,
+   });
+   // Under single trees the ground is in their shade: the crown between it and the light, and the crown over it.
+   const cast = live.keyDir.xz.div(max(live.keyDir.y, 0.12)).mul(CROWN_HEIGHT);
 diff --git a/frontend/src/world/farLevels.ts b/frontend/src/world/farLevels.ts
-index 2645259116..aa38d59f7b 100644
+index 2645259116..e18a3c7092 100644
 --- a/frontend/src/world/farLevels.ts
 +++ b/frontend/src/world/farLevels.ts
-@@ -116,7 +116,7 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
+@@ -17,6 +17,7 @@ import { climateTable, hexLinear, CLIMATE_CHANNELS, FAR_BIOME, type ClimateTable
+ import { BIOME_NAMES, pickBiome } from './biomeTable.ts';
+ import { biomeShares } from './coverBiomes.ts';
+ import { bloomAt, newBloom } from './blooms.ts';
++import { blossomAt } from './blossomWoods.ts';
+ import { bedColour, growthOf, newGrowth } from './seaBed.ts';
+ import { CHUNK_SIZE } from './chunkLayout.ts';
+ import type { FarEdits } from './farEdits.ts';
+@@ -89,8 +90,8 @@ const climate = new Float32Array(CLIMATE_CHANNELS);
+ 
+ const ABOUT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]] as const;
+ /** A column as the far land keeps it: its height, linear ground colour, and what grows and lies there, 0 to 1. */
+-export interface FarPoint { h: number; r: number; g: number; b: number; snow: number; arid: number; bare: number; conifer: number; wood: number; trees: number }
+-const point: FarPoint = { h: 0, r: 0, g: 0, b: 0, snow: 0, arid: 0, bare: 0, conifer: 0, wood: 0, trees: 0 };
++export interface FarPoint { h: number; r: number; g: number; b: number; snow: number; arid: number; bare: number; conifer: number; /** How many of its trees stand in blossom, 0 to 1. */ petals: number; wood: number; trees: number }
++const point: FarPoint = { h: 0, r: 0, g: 0, b: 0, snow: 0, arid: 0, bare: 0, conifer: 0, petals: 0, wood: 0, trees: 0 };
+ /**
+  * One column as the far land keeps it, into `out`: height, linear ground colour, snow, arid, bare, the wood's density and
+  * how much of the ground its crowns cover. A river
+@@ -116,7 +117,7 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
    out.bare = block === STONE || (onStack(continent) && out.arid > 0.5) ? 1 : smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
    out.conifer = climate[5];
    // A river of flowers colours its hill as far as it can be seen, and thinner where a map's texel is wider than it.
@@ -1298,6 +1395,24 @@ index 2645259116..aa38d59f7b 100644
      const k = Math.min(1, bloom.share * 1.6) * FLOWERY * (1 - smooth(ROCK_LINE - 30, ROCK_LINE, h));
      out.r += (bloom.rgb[0] - out.r) * k; out.g += (bloom.rgb[1] - out.g) * k; out.b += (bloom.rgb[2] - out.b) * k;
    }
+@@ -133,6 +134,7 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
+     const top = !drowned && y < BEACH_BAND_TOP && (biome.name !== 'swamp' || !isCarved(noise2D)) ? SAND : biome.surfaceBlock;
+     if (top !== SAND || !onStack(continent)) out.wood = grows * woodDensity(noise2D, top, biome.flora, Math.floor(y), x, z, continent);
+   }
++  out.petals = out.wood > 0 ? smooth(0.25, 0.5, blossomAt(noise2D, x, z, h)) : 0;
+   // Neighbours thin a dense wood to about one tree in ROOM_MOST metres' round; what is left spreads its crown.
+   const stand = (1 - Math.exp(-out.wood * ROOM)) / ROOM, crown = CROWN_R + (CONIFER_R - CROWN_R) * out.conifer;
+   out.trees = 1 - Math.exp(-stand * Math.PI * crown * crown);
+@@ -183,7 +185,8 @@ function fillColumns(map: Level, noise2D: Noise, changes: FarChanges | null, i0:
+       if (changes && p.trees > 0) p.trees *= 1 - changes.felledShare((map.ox + i) * cell, (map.oz + j) * cell);
+       const o = j * FAR_N + i, q = o * 4;
+       map.h[o] = p.h; map.wood[o] = p.wood; map.grown[o] = byte(p.trees);
+-      map.a[q + 2] = half(p.arid); map.a[q + 3] = half(p.bare);
++      // No dry land has cherry trees: under nought it is how many of its woods are theirs.
++      map.a[q + 2] = half(p.petals > 0 ? -p.petals : p.arid); map.a[q + 3] = half(p.bare);
+       map.b[q] = SRGB[Math.round(clamp01(p.r) * 4096)]; map.b[q + 1] = SRGB[Math.round(clamp01(p.g) * 4096)]; map.b[q + 2] = SRGB[Math.round(clamp01(p.b) * 4096)];
+       map.b[q + 3] = byte(p.trees);
+       map.c[q] = byte(p.snow); map.c[q + 2] = byte(p.trees); map.c[q + 3] = byte(p.conifer);
 diff --git a/frontend/src/world/farTreeNodeMaterial.ts b/frontend/src/world/farTreeNodeMaterial.ts
 index 17b47b1e39..2d89ffdd07 100644
 --- a/frontend/src/world/farTreeNodeMaterial.ts

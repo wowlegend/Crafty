@@ -1,0 +1,402 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-lanterns-in-the-cherry-trees.md b/docs/superpowers/decisions.d/2027-01-01-lanterns-in-the-cherry-trees.md
+new file mode 100644
+index 0000000000..c2d9e62832
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-lanterns-in-the-cherry-trees.md
+@@ -0,0 +1,19 @@
++# The village hangs lanterns in its cherry trees, and sets lights on the water
++
++The cherry woods by the lakes are the loveliest place near the village, and by night they were the dimmest: pink turned to grey a few steps off, the water before
++them was empty, and nothing said that anybody had ever been there. People who live beside such trees hang lights in them, and on some evenings they let small
++ones go on the water for those who are not there.
++
++- More than half of the cherry trees within 330 metres of the village have one to three paper lanterns, cream, rose or red, tied among the boughs and hanging over
++  a grown one's head; where two trees stand a rope's length apart one runs between them with a row of them on it (`world/blossomLamps.ts` `hangLamps`). Out on the open
++  water before the trees lie small boxes of paper on slips of wood, most of them near the shore (`setAfloat`), none in the ice of the frozen wave, and as many again before the wave itself, for the ship
++  in its face (`setBeforeWave`).
++- Which, where and what colour is said by the trees' own numbers, so friends see the same ones, nothing is kept or sent, and they go with a tree when it is felled. They
++  can't be hit or taken.
++- Three draws (`render/blossomLampLook.ts`): the lanterns, a belly of paper on hoops of split cane with the village's ember spiral painted on the pale ones, a cord and a
++  tassel, by day paper and from dusk lit from within by a flame low in it, swinging on the wind; the boxes, set out as it gets dark, one after another, and gone by day;
++  and the gleam each of those has on the lake, drawn out toward whoever looks. From afar none is ever smaller than a few points, so the shore is a string of lights that
++  leads to the wave.
++- The nearest few throw real light on blossom and grass, out of the pool that every lamp shares (`lightPool.tsx`): two on a phone, six on a laptop. No light is added.
++- Whether a place on the water is open water is read from the land that is loaded, and only beyond it from the noise, which takes a fifth of a millisecond: one such
++  place in a frame on a phone, three on a laptop, so no frame waits for them.
+diff --git a/frontend/src/render/BlossomLamps.tsx b/frontend/src/render/BlossomLamps.tsx
+new file mode 100644
+index 0000000000..e91f8d4ebb
+--- /dev/null
++++ b/frontend/src/render/BlossomLamps.tsx
+@@ -0,0 +1,111 @@
++// BlossomLamps.tsx: the paper lanterns that the village hangs in its cherry trees and sets out on the water before them (world/blossomLamps.ts), and the light of those nearest to one.
++import { useEffect, useMemo } from 'react';
++import { useFrame } from '@react-three/fiber';
++import { MathUtils, Object3D, type Camera } from 'three';
++import { worldDelta } from '../game/worldClock.ts';
++import { useGameStore } from '../store/useGameStore.tsx';
++import { FLOAT_STRIDE, hangLamps, LAMP_STRIDE, setAfloat, setBeforeWave } from '../world/blossomLamps.ts';
++import { climateNoise, getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
++import { waveOf } from '../world/heightAt.ts';
++import { CHUNK_SIZE } from '../world/chunkLayout.ts';
++import { loadedCover } from '../world/loadedCover.ts';
++import { loadedTrees } from '../world/loadedTrees.ts';
++import { SEA_LEVEL } from '../world/oceanProfile.ts';
++import { underWave, type Wave } from '../world/standingWave.ts';
++import { makeBlossomLamps, makeFloats } from './blossomLampLook.ts';
++import { makeLightRequest, POOL_SIZE, registerPooledLight } from './lightPool.tsx';
++import { sunDirRef } from './mood.ts';
++import { SMALL } from './small.ts';
++import type { Tier } from './tierGovernor.ts';
++
++/** The most that are drawn, by tier, on the trees and on the water, and how far off, metres. */
++const SEEN: Readonly<Record<Tier, readonly [most: number, afloat: number, far: number]>> = { low: [110, 90, 220], med: [200, 110, 250], high: [320, 180, 320] };
++/** One looks again which are near when one has gone so far. A light belongs to the lanterns within so much of it, and is out by so far from the eye. */
++const STEP_M = 6, APART_M = 5, LIT_M = 30;
++/** In one frame: how many places on the water are looked up in the land that is loaded, and how many are asked of the noise it is made by, which takes a fifth of a millisecond each. */
++const LOOKS = 60, ASKS = SMALL ? 1 : 3;
++
++/** How high the ground is there, where its piece of the land is loaded. */
++function loadedAt(x: number, z: number) {
++  const cx = Math.floor(x / CHUNK_SIZE), cz = Math.floor(z / CHUNK_SIZE), tile = loadedCover.chunks.get(`${cx}_${cz}`)?.tile;
++  return tile ? tile.height[(Math.floor(z) - cz * CHUNK_SIZE) * CHUNK_SIZE + Math.floor(x) - cx * CHUNK_SIZE]! : NaN;
++}
++
++/** Lanterns that hang, lights that lie on the water, and the places that have not been asked yet whether they are open water. */
++interface Hung { of: unknown; list: number[]; water: number[]; asks: number[] }
++
++function makeLamps(tier: Tier) {
++  const [most, afloat, far] = SEEN[tier], look = makeBlossomLamps(most, SMALL), water = makeFloats(afloat), hung = new Map<string, Hung>(), was = { x: NaN, z: NaN, version: -1, seed: NaN as unknown };
++  const lights = Array.from({ length: POOL_SIZE[tier] }, () => { const q = makeLightRequest(); q.anchor = new Object3D(); q.color.set('#FF9440'); q.distance = 11; q.decay = 1.4; return q; });
++  const near: { x: number; y: number; z: number; n: number }[] = [];
++  let ice: Wave | null = null, waiting = false, found = 0;
++  const gather = (x: number, z: number) => {
++    const all: number[][] = [], lake: number[][] = [], off = (a: number, b: number) => Math.hypot(a - x, b - z);
++    for (const { list, water: open } of hung.values()) {
++      for (let i = 0; i < list.length; i += LAMP_STRIDE) if (off(list[i]!, list[i + 2]!) < far) all.push(list.slice(i, i + LAMP_STRIDE));
++      for (let i = 0; i < open.length; i += FLOAT_STRIDE) if (off(open[i]!, open[i + 1]!) < far) lake.push(open.slice(i, i + FLOAT_STRIDE));
++    }
++    all.sort((a, b) => off(a[0]!, a[2]!) - off(b[0]!, b[2]!)); lake.sort((a, b) => off(a[0]!, a[1]!) - off(b[0]!, b[1]!));
++    look.hang(all.slice(0, most).flat()); water.set(lake.slice(0, afloat).flat());
++    near.length = 0;
++    for (const [lx, ly, lz, own] of all as [number, number, number, number][]) {
++      if (own < 0) continue;
++      const by = near.find((q) => Math.hypot(q.x - lx, q.z - lz) < APART_M);
++      if (by) { by.n += 1; by.x += (lx - by.x) / by.n; by.y += (ly - by.y) / by.n; by.z += (lz - by.z) / by.n; } else if (near.length < lights.length) near.push({ x: lx, y: ly, z: lz, n: 1 });
++    }
++  };
++  /** Takes in what land has come and gone. */
++  const takeIn = () => {
++    const seed = getClimateSeed();
++    if (was.seed !== seed) {
++      was.seed = seed; hung.clear(); ice = waveOf(climateNoise());
++      if (ice) { const asks: number[] = []; setBeforeWave(ice, asks); hung.set('wave', { of: ice, list: [], water: [], asks }); }
++    }
++    for (const key of hung.keys()) if (key !== 'wave' && !loadedTrees.chunks.has(key)) hung.delete(key);
++    for (const [key, of] of loadedTrees.chunks) {
++      if (hung.get(key)?.of === of) continue;
++      const mine: Hung = { of, list: [], water: [], asks: [] };
++      hangLamps(of, loadedAt, mine.list); setAfloat(of, mine.asks); hung.set(key, mine);
++    }
++    waiting = true;
++  };
++  /** Asks some places whether they are open water half a metre deep, out of the ice and its floes. Answers whether any is left. */
++  const sound = (asks: number) => {
++    let looks = asks === Infinity ? Infinity : LOOKS;
++    for (const mine of hung.values()) while (mine.asks.length) {
++      if (looks-- <= 0) return true;
++      const z = mine.asks.at(-1)!, x = mine.asks.at(-2)!;
++      let land = loadedAt(x, z);
++      if (Number.isNaN(land)) { if (asks-- <= 0) return true; land = surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5; }
++      mine.asks.length -= FLOAT_STRIDE;
++      if (land <= SEA_LEVEL - 0.5 && !(ice && underWave(ice, x, z, 9))) { mine.water.push(x, z); found += 1; }
++    }
++    return false;
++  };
++  return {
++    look, water, lights,
++    /** One frame of `delta` seconds: while the game stands still every place is asked in one. */
++    step(camera: Camera, delta: number) {
++      const { x, z } = camera.position;
++      let again = !(Math.hypot(x - was.x, z - was.z) < STEP_M);
++      if (loadedTrees.version !== was.version || was.seed !== getClimateSeed()) { takeIn(); was.version = loadedTrees.version; again = true; }
++      if (waiting) { waiting = sound(delta === 0 ? Infinity : ASKS); if (found > (waiting ? 11 : 0)) { found = 0; again = true; } }
++      if (again) { gather(x, z); was.x = x; was.z = z; }
++      const dark = 1 - MathUtils.smoothstep(sunDirRef.current.y, -0.06, 0.16);
++      water.light(dark);
++      lights.forEach((q, i) => {
++        const at = near[i], away = at ? Math.hypot(at.x - x, at.z - z) : Infinity;
++        q.intensity = at && dark > 0.01 ? dark * (1 - MathUtils.smoothstep(away, LIT_M * 0.6, LIT_M)) * 11 * Math.min(2, at.n) ** 0.5 : 0;
++        if (at && q.intensity > 0) { q.anchor!.position.set(at.x, at.y - 0.95, at.z); q.anchor!.updateMatrixWorld(); }
++      });
++    },
++    dispose() { for (const q of lights) q.intensity = 0; look.dispose(); water.dispose(); },
++  };
++}
++
++export function BlossomLamps() {
++  const tier = useGameStore((s) => s.qualityTier) as Tier, lamps = useMemo(() => makeLamps(tier in SEEN ? tier : 'med'), [tier]);
++  useEffect(() => { const off = lamps.lights.map(registerPooledLight); return () => { off.forEach((f) => f()); lamps.dispose(); }; }, [lamps]);
++  useFrame(({ camera }, delta) => lamps.step(camera, worldDelta(delta)));
++  return <><primitive object={lamps.look.mesh} /><primitive object={lamps.water.lamps} /><primitive object={lamps.water.gleams} /></>;
++}
+diff --git a/frontend/src/render/blossomLampLook.ts b/frontend/src/render/blossomLampLook.ts
+new file mode 100644
+index 0000000000..1ec10ae9f0
+--- /dev/null
++++ b/frontend/src/render/blossomLampLook.ts
+@@ -0,0 +1,123 @@
++// The paper lanterns in the cherry trees (world/blossomLamps.ts), one draw: a belly of paper on split cane, lit from within once the sun is low, with a cord above it
++// and a tassel under it. They swing on the wind.
++import * as THREE from 'three';
++import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
++import { Fn, atan, attribute, cameraPosition, cos, exp, float, fract, length, max, mix, normalize, positionGeometry, positionPrevious, pow, select, sin, smoothstep, uniform, varying, vec2, vec3 } from 'three/tsl';
++import type { NodeBuilder } from 'three/webgpu';
++import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
++import { FLOAT_STRIDE, LAMP_STRIDE } from '../world/blossomLamps.ts';
++import { SEA_LEVEL } from '../world/oceanProfile.ts';
++import { lampsNight } from './lampLight.ts';
++import { looksBack, windAt, windTime, windTimeWas, windWas } from './windNode.ts';
++
++/** From the knot down, metres: where its paper begins and ends, and its tassel. */
++const TOP = -0.64, FOOT = -1.26, TAIL = -1.55, BELLY = 0.29, NECK = 0.12;
++/** A corner that isn't paper: of its frame, its cord, its rope. */
++const FRAME = -1, CORD = -2, ROPE = -3;
++
++/** `around` and `rings` of its belly. A corner's `part` is how far up its paper it is, 0 to 1, or what else it is of. */
++function shape(around: number, rings: number) {
++  const at: number[] = [], normal: number[] = [], part: number[] = [], index: number[] = [];
++  const turned = (rows: readonly (readonly [r: number, y: number, part: number])[], n: number) => {
++    const first = at.length / 3;
++    rows.forEach(([r, y, p], i) => {
++      const [r0, y0] = rows[Math.max(0, i - 1)]!, [r1, y1] = rows[Math.min(rows.length - 1, i + 1)]!, long = Math.hypot(r1 - r0, y1 - y0) || 1;
++      for (let k = 0; k <= n; k++) { const a = (k / n) * Math.PI * 2; at.push(Math.cos(a) * r, y, Math.sin(a) * r); normal.push((Math.cos(a) * (y0 - y1)) / long, (r1 - r0) / long, (Math.sin(a) * (y0 - y1)) / long); part.push(p); }
++    });
++    for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < n; k++) { const a = first + i * (n + 1) + k, b = a + n + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
++  };
++  turned([[0.008, 0.25, CORD], [0.008, TOP, CORD]], 3);
++  // Its piece of the rope, one long as it is laid out here: `x` says which end, and the other two are across it.
++  for (let end = 0; end < 2; end++) for (let k = 0; k <= 3; k++) { const a = (k / 3) * Math.PI * 2; at.push(end, Math.cos(a) * 0.012, Math.sin(a) * 0.012); normal.push(0, Math.cos(a), Math.sin(a)); part.push(ROPE); }
++  for (let k = 0, first = at.length / 3 - 8; k < 3; k++) index.push(first + k, first + k + 4, first + k + 1, first + k + 1, first + k + 4, first + k + 5);
++  turned([[0.012, TOP + 0.05, FRAME], [NECK + 0.015, TOP + 0.03, FRAME], [NECK + 0.015, TOP - 0.02, FRAME]], around);
++  turned(Array.from({ length: rings + 1 }, (_, i) => { const v = i / rings, s = Math.sin(Math.acos(1 - 2 * v)); return [NECK + (BELLY - NECK) * s ** 0.8, TOP + (FOOT - TOP) * v, 1 - v] as const; }), around);
++  turned([[NECK + 0.015, FOOT + 0.02, FRAME], [NECK + 0.015, FOOT - 0.03, FRAME], [0.012, FOOT - 0.05, FRAME]], around);
++  turned([[0.014, FOOT - 0.05, FRAME], [0.03, FOOT - 0.12, FRAME], [0.036, TAIL, FRAME]], 5);
++  const g = new THREE.InstancedBufferGeometry();
++  g.setIndex(index);
++  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(part, 1));
++  return g;
++}
++
++/** It goes where the wind goes, each in a time of its own. */
++const swung = (own: Vec3, lamp: Vec4, time: Float, wind: Vec3) => {
++  const t = time.add(lamp.w.mul(61)), push = wind.z.mul(0.16), sway = vec2(sin(t.mul(1.9)), sin(t.mul(1.43).add(2))).mul(wind.z.mul(0.1).add(0.035)).add(wind.xy.mul(push));
++  return lamp.xyz.add(own).add(vec3(sway.x, 0, sway.y).mul(own.y.min(0).negate())) as unknown as Vec3;
++};
++
++export function makeBlossomLamps(most: number, small: boolean) {
++  const g = shape(small ? 8 : 14, small ? 6 : 10), at = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4), next = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
++  g.setAttribute('lamp', at); g.setAttribute('next', next);
++  g.instanceCount = 0;
++  const m = new MeshLambertNodeMaterial({ name: 'blossom lamps', side: THREE.DoubleSide }), lamp = attribute<'vec4'>('lamp', 'vec4') as unknown as Vec4, own = positionGeometry as unknown as Vec3, of = attribute<'float'>('part', 'float') as unknown as Float, part = varying(of, 'vLampPart') as unknown as Float;
++  const rope = attribute<'vec3'>('next', 'vec3') as unknown as Vec3, roped = rope.x.abs().add(rope.z.abs()).greaterThan(0), isRope = of.lessThan(ROPE + 0.5);
++  m.positionNode = Fn((_: [], builder: NodeBuilder) => {
++    // From afar it is never smaller than a point: a string of lights along the shore.
++    const size = max(length(lamp.xyz.sub(cameraPosition)).mul(0.0034), 1).toVar(), middle = vec3(0, (TOP + FOOT) / 2, 0);
++    // On a rope it hangs by half a hand; where a piece of rope goes into the tree there is none.
++    const lifted = own.add(vec3(0, select(roped.and(own.y.lessThan(TOP + 0.06)), 0.5, 0), 0)), body = select(lamp.w.lessThan(0).or(roped.and(of.lessThan(CORD + 0.5))), vec3(0), lifted.sub(middle).mul(size).add(middle));
++    const grown = select(isRope, rope.mul(own.x).add(vec3(0, own.y, own.z)), body).toVar() as Vec3;
++    if (looksBack(builder)) positionPrevious.assign(swung(grown, lamp, windTimeWas, windWas(lamp.xz as unknown as Vec2)));
++    return swung(grown, lamp, windTime, windAt(lamp.xz as unknown as Vec2));
++  })();
++  const dice = varying(lamp.w, 'vLampDice') as unknown as Float, mine = varying(own, 'vLampOwn') as unknown as Vec3, paper = part.greaterThan(-0.01);
++  const away = length(varying(lamp.xyz, 'vLampAt').sub(cameraPosition)), close = smoothstep(40, 14, away);
++  const rose = dice.greaterThan(0.42).and(dice.lessThan(0.74)), red = dice.greaterThanEqual(0.74);
++  // Hoops of split cane stand dark in the paper, and on the pale ones is the village's own sign.
++  const hoops = smoothstep(0.55, 1, cos(part.mul(Math.PI * 2 * 9))).mul(0.3).mul(close), round = atan(mine.z, mine.x) as unknown as Float;
++  const sign = vec2(round.mul(0.25), mine.y.sub((TOP + FOOT) / 2)).toVar(), far = length(sign), spiral = smoothstep(0.3, 0.42, fract(far.mul(15).sub((atan(sign.y, sign.x) as unknown as Float).div(6.28318))).sub(0.5).abs()).mul(smoothstep(0.15, 0.135, far)).mul(select(rose.or(red), 0, 1)).mul(smoothstep(60, 25, away));
++  const sheet = select(red, vec3(0.62, 0.05, 0.025), select(rose, vec3(0.83, 0.32, 0.36), vec3(0.87, 0.74, 0.53))), dark = vec3(0.035, 0.022, 0.018), tail = vec3(0.45, 0.04, 0.03);
++  m.colorNode = select(paper, mix(sheet.mul(hoops.oneMinus()), tail, spiral.mul(0.85)), select(mine.y.lessThan(FOOT - 0.06), tail, dark));
++  const flame = varying(sin(windTime.mul(7).add(lamp.w.mul(60))).mul(sin(windTime.mul(11.3).add(lamp.w.mul(97)))).mul(0.08).add(1), 'vLampFlame') as unknown as Float;
++  const low = smoothstep(1, 0.1, part), glow = select(red, mix(vec3(0.75, 0.05, 0.02), vec3(2.7, 0.62, 0.14), low), select(rose, mix(vec3(0.95, 0.2, 0.15), vec3(2.6, 0.95, 0.52), low), mix(vec3(1.1, 0.34, 0.09), vec3(2.8, 1.5, 0.56), low)));
++  m.emissiveNode = select(paper, glow, vec3(0)).mul(hoops.add(spiral.mul(0.75)).oneMinus()).mul(flame).mul(mix(float(1), float(0.7), close)).mul(lampsNight);
++  const mesh = new THREE.Mesh(g, m);
++  mesh.name = 'blossom-lamps'; mesh.frustumCulled = false;
++  return { mesh, /** `list` holds LAMP_STRIDE numbers for each. */ hang(list: readonly number[]) {
++    const n = Math.min(most, Math.floor(list.length / LAMP_STRIDE));
++    for (let i = 0; i < n; i++) { at.setXYZW(i, list[i * LAMP_STRIDE]!, list[i * LAMP_STRIDE + 1]!, list[i * LAMP_STRIDE + 2]!, list[i * LAMP_STRIDE + 3]!); next.setXYZ(i, list[i * LAMP_STRIDE + 4]!, list[i * LAMP_STRIDE + 5]!, list[i * LAMP_STRIDE + 6]!); }
++    at.needsUpdate = next.needsUpdate = true;
++    g.instanceCount = n; mesh.visible = n > 0;
++  }, dispose() { g.dispose(); m.dispose(); } };
++}
++
++/** A flame behind paper, `low` 1 by the flame and 0 where the paper ends: cream, rose or red by `dice`. */
++const lit = (dice: Float, low: Float) => select(dice.greaterThan(0.8), mix(vec3(0.75, 0.05, 0.02), vec3(2.7, 0.62, 0.14), low), select(dice.greaterThan(0.6), mix(vec3(0.95, 0.2, 0.15), vec3(2.6, 0.95, 0.52), low), mix(vec3(1.1, 0.34, 0.09), vec3(2.8, 1.5, 0.56), low))) as unknown as Vec3;
++
++/** Those on the water: a box of paper on a slip of wood, and under it the long gleam it has on the lake. They are set out as it gets dark and are gone by day. */
++export function makeFloats(most: number) {
++  const box = new THREE.BoxGeometry(0.34, 0.36, 0.34, 1, 1, 1).translate(0, 0.24, 0), raft = new THREE.BoxGeometry(0.52, 0.06, 0.52).translate(0, 0.03, 0), g = new THREE.InstancedBufferGeometry(), index: number[] = [], at: number[] = [], paper: number[] = [];
++  for (const q of [box, raft]) { const n = at.length / 3; index.push(...[...q.index!.array].map((k) => k + n)); at.push(...q.getAttribute('position').array); for (let i = 0; i < q.getAttribute('position').count; i++) paper.push(q === box ? 1 : 0); q.dispose(); }
++  const place = new THREE.InstancedBufferAttribute(new Float32Array(most * 2), 2), dark = uniform(0);
++  g.setIndex(index); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('paper', new THREE.Float32BufferAttribute(paper, 1)); g.setAttribute('place', place); g.instanceCount = 0;
++  const gleam = new THREE.InstancedBufferGeometry(), sheet = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
++  gleam.setIndex(sheet.index); gleam.setAttribute('position', sheet.getAttribute('position')); gleam.setAttribute('uv', sheet.getAttribute('uv')); gleam.setAttribute('place', place); gleam.instanceCount = 0;
++
++  const base = attribute<'vec2'>('place', 'vec2') as unknown as Vec2, dice = fract(sin(base.x.mul(12.9).add(base.y.mul(78.2))).mul(43758.5)) as unknown as Float;
++  // It goes round slowly in some metres of water and turns as it goes.
++  const where = (time: Float) => { const t = time.mul(0.055).add(dice.mul(40)); return base.add(vec2(sin(t), cos(t.mul(0.83))).mul(1.6)); };
++  const here = where(windTime).toVar(), away = length(vec3(here.x, SEA_LEVEL, here.y).sub(cameraPosition)), big = max(away.mul(0.013), 1).mul(smoothstep(0.05, 0.5, dark.sub(dice.mul(0.4)))).toVar();
++  const stands = (time: Float) => { const p = positionGeometry, xz = where(time), turn = dice.mul(6.28).add(time.mul(0.06)), c = cos(turn), s = sin(turn), tilt = sin(time.mul(1.3).add(dice.mul(50))).mul(0.05), x = p.x.add(p.y.mul(tilt)); return vec3(x.mul(c).sub(p.z.mul(s)), p.y.add(sin(time.mul(0.9).add(dice.mul(30))).mul(0.03)), x.mul(s).add(p.z.mul(c))).mul(big).add(vec3(xz.x, SEA_LEVEL - 0.02, xz.y)); };
++  const m = new MeshBasicNodeMaterial({ name: 'lamps afloat' }), up = varying(positionGeometry.y.sub(0.06).div(0.36), 'vFloatUp') as unknown as Float, own = varying(vec3(attribute<'float'>('paper', 'float'), dice, big), 'vFloat') as unknown as Vec3;
++  m.positionNode = Fn((_: [], builder: NodeBuilder) => { if (looksBack(builder)) positionPrevious.assign(stands(windTimeWas)); return stands(windTime); })();
++  const edge = varying(positionGeometry, 'vFloatOwn') as unknown as Vec3, rib = max(smoothstep(0.145, 0.16, edge.x.abs()).mul(smoothstep(0.145, 0.16, edge.z.abs())), smoothstep(0.93, 0.98, up)), flame = varying(sin(windTime.mul(6.1).add(dice.mul(60))).mul(sin(windTime.mul(9.7).add(dice.mul(97)))).mul(0.09).add(1), 'vFloatFlame') as unknown as Float;
++  m.colorNode = select(own.x.greaterThan(0.5), lit(own.y, smoothstep(1, 0.05, up)).mul(rib.mul(0.7).oneMinus()).mul(flame).mul(smoothstep(20, 110, away).mul(0.9).add(0.85)), vec3(0.02, 0.012, 0.008)).mul(dark);
++
++  // The lake holds each one drawn out toward whoever looks, the longer the flatter they look along it, and breaks it into pieces.
++  const w = new MeshBasicNodeMaterial({ name: 'gleam of the lamps afloat', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
++  const toward = normalize(cameraPosition.xz.sub(here)), flat = float(1).div(max(cameraPosition.y.sub(SEA_LEVEL).div(max(away, 1)), 0.05)), long = flat.mul(1.3).clamp(0.8, 24).mul(big).toVar();
++  w.positionNode = vec3(here.x, SEA_LEVEL + 0.06, here.y).add(vec3(toward.x, 0, toward.y).mul(positionGeometry.y.mul(long).sub(0.12))).add(vec3(toward.y.negate(), 0, toward.x).mul(positionGeometry.x.mul(big).mul(0.62))).add(vec3(0, away.mul(0.0006), 0));
++  const q = varying(vec3(positionGeometry.x.mul(2), positionGeometry.y, dice), 'vGleam') as unknown as Vec3, ripple = sin(q.y.mul(34).sub(windTime.mul(2.2)).add(q.z.mul(30)).add(sin(q.x.mul(4.6).add(windTime.mul(1.7))).mul(2.3))).mul(0.5).add(0.5).mul(sin(q.y.mul(61).add(q.x.mul(3.4)).add(windTime.mul(3.1)).add(q.z.mul(50))).mul(0.35).add(0.65));
++  const thin = exp(q.x.mul(q.x).mul(mix(float(5), float(2.2), q.y)).negate()).mul(smoothstep(1, 0.7, q.x.abs())), fade = pow(float(1).sub(q.y), 1.4);
++  w.colorNode = lit(q.z, float(0.75)).mul(thin).mul(fade).mul(mix(float(1), ripple, smoothstep(0, 0.25, q.y))).mul(1.1).mul(dark);
++  const lamps = new THREE.Mesh(g, m), gleams = new THREE.Mesh(gleam, w);
++  lamps.name = 'lamps-afloat'; gleams.name = 'lamps-gleam'; gleams.renderOrder = 1.5; // over the water, which is 1
++  lamps.frustumCulled = gleams.frustumCulled = false;
++  let many = 0;
++  return { lamps, gleams, /** `list` holds FLOAT_STRIDE numbers for each. */ set(list: readonly number[]) {
++    many = Math.min(most, Math.floor(list.length / FLOAT_STRIDE));
++    for (let i = 0; i < many; i++) place.setXY(i, list[i * FLOAT_STRIDE]!, list[i * FLOAT_STRIDE + 1]!);
++    place.needsUpdate = true; g.instanceCount = gleam.instanceCount = many;
++  }, /** How dark it is, 0 to 1. */ light(how: number) { dark.value = how; lamps.visible = gleams.visible = how > 0.05 && many > 0; }, dispose() { g.dispose(); gleam.dispose(); sheet.dispose(); m.dispose(); w.dispose(); } };
++}
+diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
+index 46f32e31d7..96e28757bf 100644
+--- a/frontend/src/world/FarLand.tsx
++++ b/frontend/src/world/FarLand.tsx
+@@ -36,6 +36,7 @@ import { IcefallsView } from '../render/IcefallsView.tsx';
+ import { StandingWave } from '../render/StandingWave.tsx';
+ import { BirdsView } from './BirdsView.tsx';
+ import { HerdsView } from './HerdsView.tsx';
++import { BlossomLamps } from '../render/BlossomLamps.tsx';
+ import { FireflyWood } from '../render/FireflyWood.tsx';
+ import { LightStag } from '../render/LightStag.tsx';
+ import { Wanderer } from '../render/Wanderer.tsx';
+@@ -264,6 +265,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+       <BirdsView />
+       <HerdsView />
+       <FireflyWood />
++      <BlossomLamps />
+       <LightStag />
+       <Wanderer />
+       <primitive object={draws.open.mesh} />
+diff --git a/frontend/src/world/blossomLamps.test.ts b/frontend/src/world/blossomLamps.test.ts
+new file mode 100644
+index 0000000000..8adbc45a8e
+--- /dev/null
++++ b/frontend/src/world/blossomLamps.test.ts
+@@ -0,0 +1,33 @@
++import { expect, it } from 'vitest';
++import { FLOAT_STRIDE, hangLamps, HANGS_M, HEAD_M, LAMP_STRIDE, ROPED_M, setAfloat } from './blossomLamps.ts';
++import { TREE_KIND } from './treeKinds.ts';
++
++/** `n` trees of a kind on flat ground at 30, nine metres apart, from `x` on. */
++const wood = (kind: number, n: number, x = 0) => Float32Array.from(Array.from({ length: n }, (_, i) => [x + (i % 8) * 9, 30, Math.floor(i / 8) * 9, kind, (i + 0.5) / n]).flat());
++
++it('a good half of the cherry trees near the village have lanterns of their own, and ropes of them run from tree to tree, all over a grown one\'s head', () => {
++  const out: number[] = [], n = hangLamps(wood(TREE_KIND.cherry, 80), () => 30, out);
++  let alone = 0, roped = 0;
++  expect(out.length).toBe(n * LAMP_STRIDE);
++  for (let i = 0; i < out.length; i += LAMP_STRIDE) {
++    const rope = Math.hypot(out[i + 4]!, out[i + 6]!);
++    if (rope) roped += 1; else alone += 1;
++    expect(rope).toBeLessThan(2.6);
++    if (out[i + 3]! >= 0) expect(out[i + 1]! - (rope ? ROPED_M : HANGS_M) - 30).toBeGreaterThanOrEqual(HEAD_M);
++  }
++  expect(alone).toBeGreaterThan(60); expect(roped).toBeGreaterThan(100);
++});
++
++it('no other tree has any, nor one that is a walk too far, and where a bank comes up to the boughs there is none', () => {
++  expect(hangLamps(wood(TREE_KIND.oak, 80), () => 30, [])).toBe(0);
++  expect(hangLamps(wood(TREE_KIND.cherry, 80, 400), () => 30, [])).toBe(0);
++  expect(hangLamps(wood(TREE_KIND.cherry, 80), () => 33.5, [])).toBe(0);
++});
++
++it('each tree says where lights may lie about it, the same places every evening and none under its own boughs', () => {
++  const trees = wood(TREE_KIND.cherry, 1), out: number[] = [], again: number[] = [];
++  setAfloat(trees, out); setAfloat(trees, again);
++  expect(out).toEqual(again);
++  expect(out.length / FLOAT_STRIDE).toBe(8);
++  for (let i = 0; i < out.length; i += FLOAT_STRIDE) expect(Math.hypot(out[i]!, out[i + 1]!)).toBeGreaterThan(5.9);
++});
+diff --git a/frontend/src/world/blossomLamps.ts b/frontend/src/world/blossomLamps.ts
+new file mode 100644
+index 0000000000..0058c5fdf8
+--- /dev/null
++++ b/frontend/src/world/blossomLamps.ts
+@@ -0,0 +1,66 @@
++// LAMPS IN THE CHERRY TREES: the village hangs paper lanterns in the trees in blossom that it can walk to of an evening: one to three to a tree that has any, and from tree
++// to tree a rope with a row of them, all over a grown one's head; and at dusk it sets others out on the water before those trees. Nothing is kept or sent: which tree has
++// them, and where, is said by the trees. Pure; render/BlossomLamps.tsx draws them.
++import { TREE_KIND, TREE_STRIDE } from './treeKinds.ts';
++import { treeScale } from './treeCut.ts';
++
++/** Metres from the middle of the village within which they are hung, and the share of trees that get some. */
++const WALK_M = 330, SHARE = 0.6;
++/** What a lantern is: where its cord is tied (x, y, z), a number of its own from 0 to 1, and how far off along its rope the next knot is (x, y, z), nought if it hangs by itself. */
++export const LAMP_STRIDE = 7;
++/** From the knot to the foot of one that hangs by itself, and of one on a rope; and how high over the ground that is at the lowest. Metres. */
++export const HANGS_M = 1.55, ROPED_M = 1.05, HEAD_M = 1.95;
++/** How long a rope may be, and how far apart its lanterns are. */
++const ROPE_M = [8, 15] as const, APART_M = 1.7;
++/** How far before its tree one is set on the water, metres, and two numbers each: where it is. */
++const OUT_M = [6, 95] as const;
++export const FLOAT_STRIDE = 2;
++
++const dice = (seed: number, k: number) => { const v = Math.sin(seed * 9127.3 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
++
++/** Adds the lanterns of one chunk's trees to `out`, tree by tree. `landAt` is how high the ground is at a place, or no number where nobody knows yet. Answers how many there are. */
++export function hangLamps(trees: ArrayLike<number>, landAt: (x: number, z: number) => number, out: number[]) {
++  const before = out.length, cherries: { x: number; y: number; z: number; seed: number; size: number }[] = [], roped = new Set<number>();
++  for (let i = 0; i < trees.length; i += TREE_STRIDE) if (trees[i + 3] === TREE_KIND.cherry && Math.hypot(trees[i]!, trees[i + 2]!) < WALK_M) { const seed = trees[i + 4]!; cherries.push({ x: trees[i]!, y: trees[i + 1]!, z: trees[i + 2]!, seed, size: treeScale('cherry', seed) }); }
++  cherries.forEach(({ x, y, z, seed, size }, i) => {
++    if (dice(seed, 1) <= SHARE) for (let k = 0, many = 1 + Math.floor(dice(seed, 2) * 3), turn = dice(seed, 3) * Math.PI * 2; k < many; k++) {
++      const a = turn + (k + 0.6 * dice(seed, 10 + k)) / many * Math.PI * 2, far = size * (3 + 1.7 * dice(seed, 20 + k)), lx = x + Math.cos(a) * far, lz = z + Math.sin(a) * far;
++      // It is tied where the boughs are; on a bank that comes up to them there is no room for one.
++      const knot = y + Math.max(3.55, size * (3.6 + 0.6 * dice(seed, 30 + k)));
++      if (!(knot - HANGS_M - landAt(lx, lz) < HEAD_M)) out.push(lx, knot, lz, dice(seed, 40 + k), 0, 0, 0);
++    }
++    if (roped.has(i)) return;
++    // And a rope to the nearest that has none yet, if that is a rope's length off and about as high.
++    let to = -1, best = ROPE_M[1] as number;
++    cherries.forEach((q, j) => { const d = Math.hypot(q.x - x, q.z - z); if (j > i && !roped.has(j) && d >= ROPE_M[0] && d < best && Math.abs(q.y - y) < d * 0.35) { best = d; to = j; } });
++    if (to < 0) return;
++    const q = cherries[to]!, n = Math.max(3, Math.round(best / APART_M)), sag = best * 0.07, knots: [number, number, number][] = [];
++    for (let k = 0; k <= n; k++) { const u = k / n; knots.push([x + (q.x - x) * u, y + 4.1 + (q.y - y) * u - sag * 4 * u * (1 - u), z + (q.z - z) * u]); }
++    if (knots.some(([kx, ky, kz], k) => k > 0 && k < n && ky - ROPED_M - landAt(kx, kz) < HEAD_M)) return;
++    roped.add(i).add(to);
++    // The first and the last piece of it go in among the boughs, with nothing on them.
++    for (let k = 0; k < n; k++) { const [ax, ay, az] = knots[k]!, [bx, by, bz] = knots[k + 1]!; out.push(ax, ay, az, k === 0 ? -1 : dice(seed, 50 + k), bx - ax, by - ay, bz - az); }
++  });
++  return (out.length - before) / LAMP_STRIDE;
++}
++
++/** Adds the places where lights may be set out on the water about one chunk's cherry trees: whoever asked sees which of them are open water. */
++export function setAfloat(trees: ArrayLike<number>, out: number[]) {
++  for (let i = 0; i < trees.length; i += TREE_STRIDE) {
++    const x = trees[i]!, z = trees[i + 2]!, seed = trees[i + 4]!;
++    if (trees[i + 3] !== TREE_KIND.cherry || Math.hypot(x, z) > WALK_M) continue;
++    for (let k = 0; k < 8; k++) {
++      // Most of them near the shore, fewer the farther out.
++      const a = dice(seed, 60 + k) * Math.PI * 2, far = OUT_M[0] + (OUT_M[1] - OUT_M[0]) * dice(seed, 80 + k) ** 1.3;
++      out.push(x + Math.cos(a) * far, z + Math.sin(a) * far);
++    }
++  }
++}
++
++/** And before the frozen wave, for the ship in its face: over the water it looks out on, thicker toward the ice. */
++export function setBeforeWave({ x, z, fx, fz }: { x: number; z: number; fx: number; fz: number }, out: number[]) {
++  for (let k = 0; k < 150; k++) {
++    const aside = (dice(k, 90) - 0.5) * 210, before = 58 + 80 * dice(k, 91) ** 1.3;
++    out.push(x + fx * before - fz * aside, z + fz * before + fx * aside);
++  }
++}

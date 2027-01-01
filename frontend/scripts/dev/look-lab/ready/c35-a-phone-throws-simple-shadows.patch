@@ -17,7 +17,7 @@ index 0000000000..c5d6aedfd3
 +
 +And each boulder, bush and stump is drawn finely by its own distance (`render/propLists.ts`), as flowers were: a whole sixteen metres' square of them was fine for the nearest one's sake.
 diff --git a/frontend/src/render/HubModels.tsx b/frontend/src/render/HubModels.tsx
-index 92bf13d13d..ff9a36ac64 100644
+index 3f602e8789..04eea7bff2 100644
 --- a/frontend/src/render/HubModels.tsx
 +++ b/frontend/src/render/HubModels.tsx
 @@ -97,7 +97,7 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
@@ -29,7 +29,7 @@ index 92bf13d13d..ff9a36ac64 100644
  
  /** `index`: the ground as monsters read it (world/groundIndex.ts). */
  export default function HubModels({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) {
-@@ -172,8 +172,9 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
+@@ -178,8 +178,9 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
    return (
      <group name={`village-${HUB_BUILDINGS.length}`}>
        <group ref={near}>
@@ -42,12 +42,12 @@ index 92bf13d13d..ff9a36ac64 100644
          {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={trodden} receiveShadow />}
          <Fire smoke={village.smoke} />
 diff --git a/frontend/src/render/StandingWave.tsx b/frontend/src/render/StandingWave.tsx
-index 68c1fb2c71..ae105a7066 100644
+index 6ad60b91ee..a0d79d0b17 100644
 --- a/frontend/src/render/StandingWave.tsx
 +++ b/frontend/src/render/StandingWave.tsx
-@@ -14,13 +14,17 @@ import { underWave, WAVE_REACH, type Wave } from '../world/standingWave.ts';
+@@ -15,13 +15,17 @@ import { knowShape, WAVE_REACH, type Wave } from '../world/standingWave.ts';
  import type { AskedWave, FoundWave } from '../world/standingWave.job.ts';
- import { waveStands } from '../world/standingWaveHere.ts';
+ import { iceHolds, waveStands } from '../world/standingWaveHere.ts';
  import { inStone, modelCollider } from '../world/structureColliders.ts';
 +import { skyFrameRef } from './mood.ts';
  import type { Tier } from './tierGovernor.ts';
@@ -56,29 +56,32 @@ index 68c1fb2c71..ae105a7066 100644
  
 -/** Metres from its edge within which it is drawn whole, throws a shadow, and is solid. */
 -const WHOLE = { low: 110, med: 190, high: 280 } as const, CASTS = 130, SOLID = 50;
+-/** `old`: the world is from before there was one. */
+-interface Stands { wave: Wave; old: boolean; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
 +/** Metres from its edge within which it is drawn whole, and as plain as it is to feet, throws a shadow, and is solid. On a phone it had 42,000 triangles from the village, where 7,000 look the same. */
 +const WHOLE = { low: 40, med: 110, high: 190 } as const, PLAIN = { low: 130, med: 230, high: 320 } as const, CASTS = 130, SOLID = 50;
 +/** How far from the player the sun's map has anything (render/quality.ts, sunCascades.ts), metres. */
 +const SHADED = { low: 57, med: 80, high: 130 } as const;
- /** `old`: the world is from before there was one, and these are the blocks it was last looked through for. */
--interface Stands { wave: Wave; old: boolean; seen: unknown; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
-+interface Stands { wave: Wave; old: boolean; seen: unknown; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry; /** Points all over it, in the world. */ over: number[] }
- let here: Stands | null = null;
++/** `old`: the world is from before there was one; `over`: points all over it, in the world. */
++interface Stands { wave: Wave; old: boolean; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry; over: number[] }
+ /** The one that has a place in this world, and the same where it does stand there. */
+ let found: Stands | null = null, here: Stands | null = null;
  
- /** Whether players built where it would stand before there was any: what they built stays as it is, and the wave away. Asked again when a friend's world has told what stands in it; since there is a wave nothing can be set down there (world/placeAtHit.ts). */
-@@ -54,9 +58,9 @@ export function StandingWave({ tier }: { tier: Tier }) {
-         kit.worker?.terminate(); kit.worker = null;
-         if (of !== kit.seed || !wave || !shape) return;
+@@ -67,10 +71,11 @@ export function StandingWave({ tier }: { tier: Tier }) {
+         if (of !== kit.seed) return;
+         if (!wave || !shape) return;
          const near = new THREE.BufferGeometry(), far = new THREE.BufferGeometry(), solid = new THREE.BufferGeometry();
 -        for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); if (name === 'position') solid.setAttribute(name, a); }
 +        for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); solid.setAttribute(name, a); }
          for (const [g, index] of [[near, shape.index], [far, shape.far], [solid, shape.solid]] as const) { g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 30, 0), WAVE_REACH); }
--        const stands: Stands = { wave, old, seen: null, turn: Math.atan2(wave.fx, wave.fz), near, far, solid };
-+        const turn = Math.atan2(wave.fx, wave.fz), stands: Stands = { wave, old, seen: null, turn, near, far, solid, over: pointsOver(shape.position, wave, turn) };
-         if (builtIn(stands)) { for (const g of [near, far, solid]) g.dispose(); return; }
-         here = stands; waveStands(wave);
+         knowShape(shape);
+-        found = { wave, old, turn: Math.atan2(wave.fx, wave.fz), near, far, solid };
++        const turn = Math.atan2(wave.fx, wave.fz);
++        found = { wave, old, turn, near, far, solid, over: pointsOver(shape.position, wave, turn) };
+         stand();
        };
-@@ -67,8 +71,8 @@ export function StandingWave({ tier }: { tier: Tier }) {
+       kit.worker.postMessage({ seed: kit.seed } satisfies AskedWave);
+@@ -80,8 +85,8 @@ export function StandingWave({ tier }: { tier: Tier }) {
      if (!here) return;
      const d = Math.hypot(camera.position.x - here.wave.x, camera.position.z - here.wave.z) - WAVE_REACH;
      m.position.set(here.wave.x, SEA_LEVEL, here.wave.z); m.rotation.y = here.turn;
