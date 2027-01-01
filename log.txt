@@ -1,0 +1,10 @@
+ok   title (7 s played in 22 s) {} {"steps":202,"films":1}
+ok   first fight (31 s played in 34 s) {"weapon":"Tidepiercer","dug":0} {"steps":931,"swings":29,"casts":8,"dodges":3,"heavies":1,"roars":1,"metres":184}
+  ... anything goes, 45 s: 3412 steps, {"at":[160.1,29.4,-101.1],"health":"260/260","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showAchievements"]}
+  ... anything goes, 91 s: 5400 steps, {"at":[145.9,35.8,-203],"health":"260/260","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showSettings"]}
+  ... anything goes, 135 s: 6925 steps, {"at":[-9.7,52.9,-2.5],"health":"254/260","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["coilet 4.6 m"],"panel":[]}
+ok   anything goes (249 s played in 159 s) {"where":"shrine","acts":387,"buttons":85,"panels":"Inventory Crates Settings Achievements QuestLog LandMap FieldGuide BuildingTools Powers Controls Credits WorldManager","falls":0} {"steps":7535,"jumps":3,"metres":1510}
+       72s presses anything at shrine
+ok   save and reload (21 s played in 19 s) {"moved":0} {}
+
+robot (touch, dice 2575, land 66578657577): 4 of 4 legs, 5 min of play in 3.9 min
