@@ -1,0 +1,21 @@
+[7s] starting iPhone 17 Pro Max, iOS 26.5
+[261s] iPhone 17 Pro Max simulator, iOS 26.5
+[357s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[538s] no picture of title-upright: xcrun simctl io 33225094-7263-4350-8BB3-5326BA6DD9C3 took over 120 s
+[594s] in the world
+[620s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[686s] turned sideways
+[698s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[729s] bag-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[749s] before: WebContent 5289 (635 MB), MobileSafari 3787 (159 MB), GPU 3816 (93 MB), WebContent 6547 (50 MB), WebContent 4907 (5 MB), WebContent 3813 (2 MB)
+::error title=In an iPhone's Safari::went wrong in the page: did not load: http://127.0.0.1:4223/assets/opening-tall.avc-Ctxa7qIM.mp4
+[749s] the page is dropped, and loaded again
+[764s] it answers 14 s later: WebContent 5289 (1008 MB), MobileSafari 3787 (204 MB), GPU 3816 (106 MB), WebContent 6547 (50 MB), WebContent 4907 (5 MB), WebContent 3813 (2 MB)
+[791s] no picture of dropped-and-back: xcrun simctl io 33225094-7263-4350-8BB3-5326BA6DD9C3 took over 25 s
+[794s] Safari dropped the page, and the game went on 0.0 m from where the hero stood
+[811s] dropped-and-on: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[835s] another app is in front for 20 s
+[959s] no answer; it last asked for something to do 112 s ago; MobileSafari 3787 (186 MB), GPU 3816 (47 MB), WebContent 4907 (16 MB), WebContent 3813 (10 MB)
+[1084s] Safari let the page go meanwhile and shows its own start page
+
+1 wrong in an iPhone's Safari
