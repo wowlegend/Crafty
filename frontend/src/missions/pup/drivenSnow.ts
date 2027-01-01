@@ -44,12 +44,12 @@ export class DrivenSnow {
   private grain() {
     const s = floor(seed.w.mul(PACES)).add(7).div(10);
     const at = inside(seed.xyz.mul(BOX).add(this.gone.mul(s)).sub(cameraPosition) as Vec3, BOX).toVar(), far = length(at).toVar();
-    const wide = max(seed2.x.mul(seed2.x).mul(0.05).add(0.016), pixels(1.3, far)).toVar(), long = this.pace.mul(0.02).add(0.05).mul(seed2.y.mul(0.8).add(0.6));
+    const wide = max(seed2.x.mul(seed2.x).mul(0.05).add(0.016), pixels(1.3, far)).toVar(), long = this.pace.mul(0.012).add(0.03).mul(seed2.y.mul(0.8).add(0.6));
     const up = normalize(cross(this.way, at)), there = smoothstep(0.5, 2, far).mul(smoothstep(BOX / 2, BOX * 0.36, far)).mul(this.much);
     const m = see();
     m.vertexNode = project(at.add(cameraPosition).add(this.way.mul(positionGeometry.x).mul(max(long, wide.mul(1.4)))).add(up.mul(positionGeometry.y).mul(wide)) as Vec3);
     // One that comes close is large, and out of focus.
-    const a = varying(there.mul(mix(0.4, 0.9, smoothstep(1.5, 6, far)))), q = uv().sub(0.5).mul(2), ends = q.x.mul(q.x).oneMinus().max(0);
+    const a = varying(there.mul(mix(0.22, 0.62, smoothstep(1.5, 7, far)))), q = uv().sub(0.5).mul(2), ends = q.x.mul(q.x).oneMinus().max(0);
     m.colorNode = vec4(this.tint, ends.mul(ends).mul(q.y.mul(q.y).oneMinus().max(0)).mul(a));
     return m;
   }
