@@ -245,7 +245,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
   const leftModel = useHeldModel(wanted ? hands.left : '');
   const blade = heldBlade(equippedWeapon);
   const heldModel = useHeldModel(!wanted ? '' : blade ? blade.model : WAND.model);
-  const gemMat = useMemo(() => new THREE.MeshBasicMaterial(), []);
+  const gemMat = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true }), []);
   useEffect(() => () => gemMat.dispose(), [gemMat]);
   useEffect(() => { gemMat.color.set(currentSpellColor).multiplyScalar(GEM_GAIN); }, [gemMat, currentSpellColor]);
 

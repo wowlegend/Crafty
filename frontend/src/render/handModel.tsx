@@ -170,9 +170,21 @@ const ORIGIN = [0, 0, 0] as const;
 let _gem: THREE.OctahedronGeometry | null = null;
 /** The wand's gem: one cut stone, in the active spell's colour. */
 export const WandGem = ({ material }: { material: THREE.Material }) => {
-  _gem ||= new THREE.OctahedronGeometry(WAND.gemRadius, 1);
-  return <mesh name="wand-gem" position={WAND.gem} geometry={_gem} material={material} />;
+  _gem ||= cut(WAND.gemRadius);
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame((_, delta) => { if (ref.current) ref.current.rotation.y += worldDelta(delta) * 0.5; });
+  return <mesh ref={ref} name="wand-gem" position={WAND.gem} geometry={_gem} material={material} />;
 };
+/** A stone with light in it, its facets from deep to white: all of one brightness, it was a flat shape in the picture. Its material asks for the corners' colours. */
+function cut(r: number) {
+  const g = new THREE.OctahedronGeometry(r, 1).scale(0.86, 1.25, 0.86), n = g.attributes.position!.count, colour = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const facet = Math.floor(i / 3), own = Math.abs(Math.sin(facet * 12.9898) * 43758.5453) % 1;
+    colour.fill(0.16 + own * own * 1.25 + (i % 3 ? 0 : 0.22), i * 3, i * 3 + 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+  return g;
+}
 
 const loads = new Map<string, Promise<GLTF>>();
 /** The glTF at `url`, loaded once for the session. A failed load is not kept, so the next hand tries again. */

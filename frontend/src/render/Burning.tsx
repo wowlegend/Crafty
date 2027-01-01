@@ -81,11 +81,13 @@ export function Burning({ mesh, fire: { flames: all, light, from }, lit, turn = 
     });
     o.updateMatrixWorld = () => {
       const body = o.parent!.matrixWorld, tall = body.getMaxScaleOnAxis();
-      seen.current = isHidden(o) ? 0 : 1 - (me?.thin ?? 0);
+      // It burns as far as there is a body for it to burn on (burnAway.ts).
+      const there = 1 - Math.min(1, Math.max(0, o.parent!.children.find((c) => c instanceof THREE.SkinnedMesh)?.userData.burnt ?? 0));
+      seen.current = isHidden(o) ? 0 : (1 - (me?.thin ?? 0)) * there;
       mine.forEach((slot, i) => {
         const { wide, high, bright } = flames[i], { bone, at } = foot[i];
         _at.copy(at).applyMatrix4(flat ? flat.worldOf(skeleton, bone, body, _m) : skeleton.bones[bone].matrixWorld).toArray(f.base.array, slot * 3);
-        const up = seen.current && Math.min(1.5, lit.current);
+        const up = seen.current && Math.min(1.5, lit.current) * there;
         f.puff.array.set([(slot * 0.37) % 1 + Math.round((turn / (Math.PI * 2)) * 64), wide * tall * Math.min(1, 0.4 + up * 0.6), high * tall * up, bright * Math.min(1, up * 2) * seen.current], slot * 4);
       });
       f.base.needsUpdate = f.puff.needsUpdate = true;

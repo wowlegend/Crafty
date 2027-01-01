@@ -65,6 +65,32 @@ function sheds(skin: THREE.SkinnedMesh, rate: number, dt: number, ember: Triple,
   }
 }
 
+/** A blow on one that is broken open throws some of the light out of it: more of it the more it is broken (`hurt`, lightWithin.ts). */
+export function spills(body: THREE.Object3D, { hurt, light }: { hurt: number; light: THREE.Color }) {
+  let skin: THREE.SkinnedMesh | null = null;
+  body.traverseVisible((o) => { if (!skin && o instanceof THREE.SkinnedMesh) skin = o; });
+  if (!skin) return;
+  const most = Math.max(light.r, light.g, light.b, 1e-3), tint: Triple = [light.r / most, light.g / most, light.b / most], out = () => (Math.random() - 0.5) * 5;
+  for (let n = 7 + hurt * 13; n > 0; n--) {
+    somewhereOn(skin, _at);
+    embers.spark(_at.x, _at.y, _at.z, out(), 0.8 + Math.random() * 3, out(), 0.09 + Math.random() * 0.12, 0.45 + Math.random() * 0.55, 'ember', -7, tint);
+  }
+}
+
+/** How long the pieces of one that bursts are in the air, ms of the world. */
+export const BURSTS_MS = 760;
+/** One frame of a body that bursts along its cracks, `t` of the way: in pieces with its light on their edges. */
+export function burstsApart(body: THREE.Object3D, t: number, within: { hurt: number; light: THREE.Color }) {
+  if (!body.userData.burns) {
+    body.userData.burns = true;
+    fightLine.hear?.breaks([body.position.x, body.position.y, body.position.z]);
+    for (let i = 0; i < 5; i++) spills(body, { hurt: 1, light: within.light });
+  }
+  const k = Math.min(1.999, 1.0001 + t), most = Math.max(within.light.r, within.light.g, within.light.b, 1e-3);
+  within.light.multiplyScalar(1.7 / most);
+  body.traverseVisible((o) => { if (o instanceof THREE.Mesh) { o.userData.burnt = k; o.userData.ash = within.light; } });
+}
+
 const FIRE: Triple = [1, 0, 0];
 /** One frame of it: `k` of the way gone, `dt` in the seconds of the world. */
 export function burnAway(body: THREE.Object3D, k: number, kind: keyof typeof COLOURS, dt: number) {

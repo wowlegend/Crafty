@@ -7,6 +7,8 @@ const WITHIN: Readonly<Record<string, THREE.Color | undefined>> = {
   zombie: new THREE.Color(0.12, 1, 0.62), skeleton: new THREE.Color(1, 0.36, 0.05), emberhusk: new THREE.Color(1, 0.36, 0.05), moss_brute: new THREE.Color(0.2, 0.85, 1),
   spider: new THREE.Color(1, 0.12, 0.08), skitterling: new THREE.Color(0.55, 0.25, 1), duskhound: new THREE.Color(0.5, 0.2, 1),
 };
+/** Whether it is one that breaks open. */
+export const hasLightWithin = (e: { type: string; passive?: boolean | undefined; isAlly?: boolean | undefined; isCompanion?: boolean | undefined }) => !!WITHIN[e.type] && !e.passive && !e.isAlly && !e.isCompanion;
 /** What is left of its health when the first crack shows. */
 const FIRST = 0.8;
 /** How long a blow's blaze takes to die down by two thirds, ms. */
@@ -24,8 +26,8 @@ function shine(left: number, since: number, now: number, juice: number, out: Wit
 }
 /** Into `out`; `now` on the wall's clock, which blows are stamped on. */
 export function lightWithin(entity: Mob | Ally, now: number, juice: number, out: Within) {
-  const light = WITHIN[entity.type];
-  if (!light || entity.passive || entity.isAlly || entity.isCompanion) { out.hurt = 0; return; }
+  if (!hasLightWithin(entity)) { out.hurt = 0; return; }
+  const light = WITHIN[entity.type]!;
   shine(entity.health / entity.maxHealth, entity.lastHit ? Math.max(0, now - entity.lastHit) : Infinity, now, juice, out, light);
 }
 

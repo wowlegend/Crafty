@@ -2,11 +2,11 @@
 // with every number that differs from one body to the next, and every bone, read from one buffer on the card.
 import { StorageBufferAttribute, type NodeBuilder } from 'three/webgpu';
 import {
-  Fn, attribute, cos, dot, instanceIndex, int, luminance, materialColor, materialEmissive, mix, normalGeometry, normalLocal, positionGeometry, positionPrevious, select, sin, step, storage, varying, vec3, vec4, vertexColor,
+  Fn, If, attribute, cos, dot, float, instanceIndex, int, luminance, materialColor, materialEmissive, mix, normalGeometry, normalLocal, positionGeometry, positionPrevious, select, sin, step, storage, varying, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
 import { alive, matter } from './bodyLight.ts';
-import { BODY as SHAPE, COMMON, MobRealNodeMaterial, type Burn, type Edge } from './mobNodeMaterials.ts';
+import { BODY as SHAPE, COMMON, MobRealNodeMaterial, flown, pieceOf, type Burn, type Edge } from './mobNodeMaterials.ts';
 import { gone } from './seeThroughNode.ts';
 import { hueTurned } from './hueTurn.ts';
 import { DYE_SPAN } from './ownLook.ts';
@@ -25,8 +25,14 @@ export const BONES_AT = [BODIES * BODY, BODIES * BODY + BONES * 3] as const;
 export const crowdNumbers = new StorageBufferAttribute(new Float32Array((BONES_AT[1] + BONES * 3) * 4), 4);
 const numbers = storage(crowdNumbers, 'vec4').toReadOnly();
 const mine = (k: number) => numbers.element(instanceIndex.mul(BODY).add(k)) as unknown as Vec4;
-const passed = (k: number, name: string) => (varying as (v: Vec4, name: string) => unknown)(mine(k), name) as Vec4;
-const look = passed(0, 'vBodyLook'), rim = passed(1, 'vBodyRim'), coat = passed(2, 'vBodyCoat'), glow = passed(3, 'vBodyGlow'), burn = passed(4, 'vBodyBurn');
+const handed = varying as (v: Vec4, name: string) => unknown, passed = (k: number, name: string) => handed(mine(k), name) as Vec4;
+/** A card takes sixteen of these from a corner and no more: the piece of one that bursts goes where its bones lay, which no pixel asks. */
+const piece = Fn(() => {
+  const p = float(0).toVar();
+  If(mine(4).w.greaterThan(1), () => { p.assign(pieceOf(COMMON.grit)); });
+  return p;
+})() as Float;
+const look = handed(vec4(piece, 0, mine(0).zw), 'vBodyLook') as Vec4, rim = passed(1, 'vBodyRim'), coat = passed(2, 'vBodyCoat'), glow = passed(3, 'vBodyGlow'), burn = passed(4, 'vBodyBurn');
 
 const joint = attribute('skinIndex', 'uvec4') as unknown as Vec4, weight = attribute('skinWeight', 'vec4') as unknown as Vec4;
 /** The three rows of the matrix that takes this vertex from its bind to the world, by the bones that lie from `at` on. */
@@ -41,11 +47,12 @@ const placed = (m: Rows, p: Vec4) => vec3(dot(m[0], p), dot(m[1], p), dot(m[2], 
 
 /** Stands the body in the world: the mesh it is drawn by has no place of its own. */
 const STAND = Fn((_: [], builder: NodeBuilder) => {
-  const at = mine(0).toVar(), p = vec4(positionGeometry, 1), m = skin(at.x);
+  const at = mine(0).toVar(), p = vec4(positionGeometry, 1), m = skin(at.x), k = mine(4).w.toVar(), off = vec3(0).toVar();
+  If(k.greaterThan(1), () => { off.assign(flown(k.sub(1), COMMON.grit)); });
   normalLocal.assign(placed(m, vec4(normalGeometry, 0)));
   // The temporal filter asks where it stood a frame ago.
-  if ((builder as NodeBuilder & { needsPreviousData(): boolean }).needsPreviousData()) positionPrevious.assign(placed(skin(at.y), p));
-  return placed(m, p);
+  if ((builder as NodeBuilder & { needsPreviousData(): boolean }).needsPreviousData()) positionPrevious.assign(placed(skin(at.y), p).add(off));
+  return placed(m, p).add(off);
 }) as unknown as () => Vec3;
 const own = vec4(materialColor as unknown as Vec4);
 const told = mine(0).w, byte = (of: number) => told.div(of).floor().mod(256).div(255 / DYE_SPAN);
@@ -72,6 +79,6 @@ export class CrowdNodeMaterial extends MobRealNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|crowd`; }
 
   override edge(): Edge { return { color: rim.xyz, power: coat.w, strength: rim.w, own: glow.w, flash: look.z.mod(THIN_AT).sub(1).max(0) }; }
-  override burns(): Burn { return { ...COMMON, k: burn.w, ash: burn.xyz }; }
+  override burns(): Burn { return { ...COMMON, k: burn.w, ash: burn.xyz, piece: look.x }; }
   override opens() { return gone({ ...SHAPE, thin: look.z.div(THIN_AT).floor().div(THIN_AT) }); }
 }

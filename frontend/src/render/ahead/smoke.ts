@@ -11,26 +11,27 @@ function smooth(x: number, y: number, n: number, salt: number) {
   return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
 
-/** How far a place is from the nearest crack of a dried bed of `n` cells a side that repeats, 0 on it. */
-function cracks(x: number, y: number, n: number) {
+/** Into `out`: how far a place is from the nearest crack, and which piece it lies in, of a dried bed of `n` cells a side that repeats, 0 on it. */
+function cracks(x: number, y: number, n: number, out: { far: number; piece: number }) {
   const i = Math.floor(x), j = Math.floor(y);
   let first = 9, second = 9;
   for (let b = j - 1; b <= j + 1; b++) for (let a = i - 1; a <= i + 1; a++) {
     const u = (a + n) % n, v = (b + n) % n, d = Math.hypot(a + hash(u + 11, v) - x, b + hash(u, v + 23) - y);
-    if (d < first) { second = first; first = d; } else if (d < second) second = d;
+    if (d < first) { second = first; first = d; out.piece = hash(u + 5, v + 41); } else if (d < second) second = d;
   }
-  return Math.min(1, second - first);
+  out.far = Math.min(1, second - first);
 }
 
-/** Red: one layer of noise. Green: three of them, each finer and fainter. Blue: cracks, two steps of the noise apart. All by a place over `SPAN`. */
+/** Red: one layer of noise. Green: three of them, each finer and fainter. Blue: cracks, two steps of the noise apart. Alpha: which piece between them it is. All by a place over `SPAN`. */
 export function grain() {
-  const data = new Uint8Array(GRAIN_SIDE * GRAIN_SIDE * 4);
+  const data = new Uint8Array(GRAIN_SIDE * GRAIN_SIDE * 4), bed = { far: 0, piece: 0 };
   for (let j = 0, k = 0; j < GRAIN_SIDE; j++) for (let i = 0; i < GRAIN_SIDE; i++, k += 4) {
     const x = ((i + 0.5) / GRAIN_SIDE) * SPAN, y = ((j + 0.5) / GRAIN_SIDE) * SPAN, one = smooth(x, y, SPAN, 0);
     data[k] = one * 255;
     data[k + 1] = (one * 0.55 + smooth(x * 2, y * 2, SPAN * 2, 7) * 0.3 + smooth(x * 4, y * 4, SPAN * 4, 3) * 0.15) * 255;
-    data[k + 2] = cracks(x / 2, y / 2, SPAN / 2) * 255;
-    data[k + 3] = 255;
+    cracks(x / 2, y / 2, SPAN / 2, bed);
+    data[k + 2] = bed.far * 255;
+    data[k + 3] = bed.piece * 255;
   }
   return data;
 }

@@ -161,6 +161,43 @@ const lair = later(async ({ store, clock }, H) => {
 });
 const duelled = now(({ ms }, H) => { const dt = H.dt(ms); if (ms >= 1) H.bot.tick(performance.now(), dt); });
 
+/** It comes together out of fire before the hero, breathes, and falls in its own fire. */
+const field = later(async ({ store }, H) => {
+  await H.load({ bot: '/scripts/play/_bot.js', boss: '/src/game/bossCombat.ts', model: '/src/dragon/model.ts' });
+  await H.M.model.loadDragonModel();
+  H.clear();
+  H.hero({ weapon: 'Stormcaller', level: 14, health: 2400 });
+  store.setState({ hearthLit: true, hearthFlame: 1 });
+  await H.stand(-26, 52, 60, 60);
+  H.turn(-0.4, 0.05);
+  H.bot = H.M.bot.makeBot({ skill: 'skilled', seed: 7, tune: { aimDeg: 1, turn: 260, cast: 0.5, great: 0.6, roam: 0.4, heavy: 0.6, dodge: 0.9 } });
+});
+const lands = now((o, H) => {
+  const b = H.at(), rec = H.M.boss.bossCombat;
+  H.den = [b.x + 5, (o.S().getMobGroundLevel(b.x + 5, b.z - 12) ?? b.y - 1.6) + 0.8, b.z - 12];
+  window.__craftyTest.call('spawnDragonAt', H.den, { phase: 2 });
+  Object.assign(rec, { stance: 'ground', stanceUntil: Infinity, nextAt: H.M.clock.worldNow() + 2300, cooldowns: Object.fromEntries(['charge', 'summon', 'lava', 'tailSweep', 'roar', 'bite'].map((k) => [k, Infinity])) });
+  window.__film.told = () => JSON.stringify({ felled: H.felled, left: o.S().bossHealth, active: o.S().bossActive });
+});
+const fellIt = now(({ ms, S, store }, H) => {
+  const dt = H.dt(ms);
+  if (ms < 1) return;
+  const at = H.M.boss.bossCombat.position, there = Number.isFinite(at?.x) && S().bossActive ? at : { x: H.den[0], y: H.den[1], z: H.den[2] };
+  if (S().bossActive) H.last = { x: there.x, y: there.y + 1.5, z: there.z };
+  if (ms > 1100 && !H.roared) { H.roared = true; S().playSpatialSound?.('roar', H.den, 1, 90); S().triggerCameraShake?.(0.8); }
+  // Its breath is seen from the side it does not reach.
+  if (ms < 6000) { H.look(H.last, dt, 3, 0.05); H.key('KeyA', ms > 2500 && ms < 4300); H.key('KeyS', ms > 2300 && ms < 3000); return; }
+  if (S().bossActive && S().bossHealth > 0) {
+    if (ms > 12500 && S().bossHealth > 2) store.setState({ bossHealth: 2 }); // the next blow ends it
+    if (ms > 14500) S().damageBoss?.(4000);
+    H.bot.tick(performance.now(), dt);
+    return;
+  }
+  if (!H.felled) { H.felled = ms; H.rest(); H.bot.release(); }
+  H.look(H.last, dt, 2.5, 0.06);
+  if (ms > H.felled + 4200) window.__film.over = true;
+});
+
 /** The Isleback, by a clock of the film's own. */
 const under = later(async ({ store, use }, H) => {
   await H.load();
@@ -449,6 +486,7 @@ export const TRAILER = {
   ...both('t-rise', { at: 0.1, weather: 'fair', seconds: 6.5, keep: [[0.4, 6]], where: beach, ready: ashore, begin: wakes, each: rising, wait: 3000 }),
   ...both('t-giant', { at: 0.44, weather: 'fair', seconds: 13, keep: [[0, 3], [6, 8.3], [9.3, 13]], where: beach, ready: ashore, begin: inFight, each: fought, wait: 3000 }, { keep: [[0.4, 2.4], [6.2, 8.2], [10.1, 12.2]] }),
   ...both('t-dragon', { at: 0.5, weather: 'fair', seconds: 12.3, keep: [[1, 4], [8.5, 12.3]], ready: lair, each: duelled, wait: 3000 }, { keep: [[1.2, 3.3], [8.7, 10.4]] }),
+  ...both('t-felled', { at: 0.52, weather: 'fair', seconds: 22, ready: field, begin: lands, each: fellIt, wait: 3000 }),
   ...both('t-burn', flies('burn', { at: 0.7, weather: 'clear', seconds: 6.4, keep: [[1, 6.4]] }), { keep: [[1.2, 5]] }),
   ...both('t-soar', flies('soar', { at: 0.02, weather: 'fair', seconds: 4.6, keep: [[1.1, 4.6]] }), { keep: [[1.1, 3.1]] }),
   ...both('t-home', flies('home', { at: 0.02, weather: 'fair', seconds: 6, keep: [[1.1, 6]] })),

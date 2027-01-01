@@ -49,6 +49,35 @@ def creased(m, fall, sleeve=0.0, deep=0.0048, base=stitches, trunk=1.0):
     return f
 
 
+def worn_in(m, fall, tucked=1.22, deep=0.0062, base=stitches, patch=0.0):
+    """The same for trousers: rings that break behind the knee and pile up over a boot that they are tucked into at `tucked` down the leg, pulls from the
+    crotch over the thigh, a felled seam down the outside. patch: how thick a piece is sewn on over each knee."""
+    d = m.down(fall.v, 'leg')
+    span = np.where(d < 1, 0.43, 0.41) * d
+
+    def f(p, hem):
+        _, n, dn, s = fall.cloud.near(p, d, span)
+        big, fine = noise(p, 0.110, 51), noise(p, 0.040, 52)
+        side, behind = n[:, 0] * np.sign(p[:, 0]), smooth(0.35, -0.55, n[:, 2])
+        ring = np.sin(2 * np.pi * (s / 0.046 + 0.85 * big + 0.25 * fine + 0.35 * n[:, 2]))
+        ring = np.where(ring > 0, ring, ring * 0.5) * smooth(-0.45, 0.35, noise(p, 0.070, 53) + 0.2)
+        pile = smooth(tucked - 0.46, tucked - 0.06, dn)
+        where = np.clip(gauss(dn - 0.97, 0.17) * (0.25 + 0.9 * behind) + pile, 0, 1) * (dn > 0)
+        slant = np.sin(2 * np.pi * ((p[:, 1] * 0.8 - np.abs(p[:, 0]) * 1.5) / 0.062 + 0.6 * big + 0.2 * fine))
+        pull = np.sin(2 * np.pi * (noise(p * [1, 0.22, 1] + 0.025 * big[:, None] * [1, 0, 1], 0.060, 54) * 1.5 + 0.3 * fine))
+        groin = smooth(0.50, 0.04, dn) * smooth(0.85, 0.1, side)
+        thigh = smooth(0.10, 0.35, dn) * smooth(0.95, 0.7, dn)
+        seam = (side > 0) * np.exp(-((n[:, 2] - 0.05) / 0.11) ** 2) * (0.0016 - 0.0042 * np.exp(-((n[:, 2] + 0.06) / 0.035) ** 2))
+        out = 0.0075 * pile * (1 - 0.4 * gauss(dn - tucked, 0.05)) + deep * (ring * where + 0.55 * slant * groin + 0.42 * pull * thigh)
+        if patch:
+            u, v = np.abs(side) - 0.66, np.abs(dn - 0.97) - 0.155
+            edge = np.where(n[:, 2] > 0, np.maximum(u * 0.07, v * 0.42), 1) + 0.004 * fine
+            on = smooth(0.0012, -0.0012, edge)
+            out = out * (1 - 0.45 * on) + patch * on - 0.0016 * gauss(edge + 0.007, 0.0016)
+        return base(p, hem) + out * smooth(0.004, 0.022, hem)
+    return f
+
+
 def lifted(m, by):
     """For a head of hair's `over`: hair stands off the skull by by(p) metres, so that it is a mass of its own and no cap."""
     def f(p):
