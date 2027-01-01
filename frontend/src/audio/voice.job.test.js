@@ -1,6 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { VOICES } from './synthVoices.js';
+import { CHAIN_VOICES } from './voices.ts';
 import { MISSIONS } from '../missions/list.ts';
 
 const SRC = new URL('..', import.meta.url).pathname;
@@ -12,11 +13,11 @@ const registered = globSync('**/*.{js,jsx,ts,tsx}', { cwd: SRC }).filter((f) => 
 });
 
 // A voice the job does not know is made on the page, as a frozen frame.
-it('the voice job makes every voice the game registers', async () => {
+it('the voice job makes every voice the game registers, and those that play through a chain of their own', async () => {
   const said = [];
   const { job } = await import('./voice.job.ts');
   const sets = (await Promise.all(registered.map((path) => import(path)))).flatMap((m) => Object.values(m).filter((v) => typeof v === 'object'));
-  const names = [VOICES, ...sets, ...MISSIONS.map((m) => m.voices ?? {})].flatMap((set) => Object.keys(set).filter((name) => typeof set[name] === 'function'));
+  const names = [VOICES, CHAIN_VOICES, ...sets, ...MISSIONS.map((m) => m.voices ?? {})].flatMap((set) => Object.keys(set).filter((name) => typeof set[name] === 'function'));
   expect(names).toEqual(expect.arrayContaining(['splash', 'biteDown', 'shipGun']));
   for (const name of [...names, 'nobody']) job({ name, sampleRate: 4000 }, (m) => said.push(m));
   expect(said.filter((m) => !m.channels).map((m) => m.name)).toEqual(['nobody']);
