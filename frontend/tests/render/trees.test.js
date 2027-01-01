@@ -70,11 +70,12 @@ describe('a grown tree', () => {
     let out = 0, bark = 0;
     for (let t = 0; t < g.index.length; t += 3) {
       const [a, b, c] = [0, 1, 2].map((k) => g.index[t + k]);
-      if (g.look[a * 16 + 13] > 0 || p(a).y > 2 || p(a).y < 0.3) continue; // the trunk alone
+      if (g.look[a * 16 + 13] > 0 || p(a).y > 2 || p(a).y < 0.3) continue; // the trunk and its roots alone
       const n = p(b).sub(p(a)).cross(p(c).sub(p(a)));
       if (n.length() < 1e-9) continue;
       bark += 1;
-      if (n.x * p(a).x + n.z * p(a).z > 0) out += 1;
+      // A root stands beside the trunk, so out is the way its own skin looks and not the way from the trunk's middle.
+      if ([n.x, n.y, n.z].reduce((sum, v, k) => sum + v * (g.look[a * 16 + k] / 127.5 - 1), 0) > 0) out += 1;
     }
     expect(bark).toBeGreaterThan(20);
     expect(out / bark).toBeGreaterThan(0.95);

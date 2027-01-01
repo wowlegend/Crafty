@@ -437,7 +437,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     const line = t.trunk({ height: H * 0.72, r0: 0.46, r1: 0.17, lean, wander: 0.35, roots: 5, flare: 1.7, flareH: 0.055, sides: 15, rings: 12 });
     carry(t, line, { r: 0.2, from: [0.36, 0.95], sides: 8 });
     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 2 ? LEAF.oakWarm : LEAF.oak), per: 2.3, size: 1.05, wood: 0.026 });
-    roots(t, line, 0.5);
+    roots(t, line, 0.5, 4);
     return t;
   },
   // The birch: slim pale stems, a tall loose crown the sky shows through, its sprays hanging.
