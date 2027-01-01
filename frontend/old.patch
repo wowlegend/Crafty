@@ -1,0 +1,127 @@
+diff --git a/frontend/src/render/airNode.ts b/frontend/src/render/airNode.ts
+index a20ca76e00..3ca0be6924 100644
+--- a/frontend/src/render/airNode.ts
++++ b/frontend/src/render/airNode.ts
+@@ -412,13 +412,13 @@ function birds() {
+ }
+ 
+ // ---- lightning ----
+-const SEGMENTS = 420;
++const SEGMENTS = 1600;
+ /** A bolt as a path that forks: each piece between two points is broken at its middle and pushed aside, again and again. */
+ function forge(rand: () => number, top: THREE.Vector3, foot: THREE.Vector3) {
+   const out: [from: THREE.Vector3, to: THREE.Vector3, width: number][] = [];
+   const limb = (a: THREE.Vector3, b: THREE.Vector3, depth: number, width: number, forks: number) => {
+     let path = [a, b];
+-    let push = a.distanceTo(b) * 0.16;
++    let push = a.distanceTo(b) * 0.13;
+     for (let n = 0; n < depth; n++) {
+       const next = [path[0]];
+       for (let i = 1; i < path.length; i++) {
+@@ -427,19 +427,19 @@ function forge(rand: () => number, top: THREE.Vector3, foot: THREE.Vector3) {
+         next.push(mid, path[i]);
+       }
+       path = next;
+-      push *= 0.52;
++      push *= 0.61; // it is as crooked near by as it is from afar: at a half it was a few straight strokes
+     }
+     for (let i = 1; i < path.length && out.length < SEGMENTS; i++) out.push([path[i - 1], path[i], width * (1 - 0.35 * (i / path.length))]);
+     for (let n = 0; n < forks; n++) {
+-      const i = Math.floor((0.12 + rand() * 0.6) * (path.length - 1));
++      const i = Math.floor((0.2 + rand() * 0.7) * (path.length - 1)); // low enough to be seen: most of a stroke is over one's head
+       const from = path[i];
+-      const run = b.clone().sub(a).multiplyScalar(0.18 + rand() * 0.28);
++      const run = b.clone().sub(a).multiplyScalar(0.12 + rand() * 0.26);
+       const side = run.length() * 0.85;
+       const end = from.clone().add(run).add(new THREE.Vector3((rand() - 0.5) * 2 * side, 0, (rand() - 0.5) * 2 * side));
+-      limb(from, end, Math.max(2, depth - 2), width * 0.42, forks > 3 ? 2 : 0);
++      limb(from, end, Math.max(3, depth - 1), width * 0.5, forks > 3 ? 3 : forks > 1 ? 1 : 0);
+     }
+   };
+-  limb(top, foot, 6, 1, 5);
++  limb(top, foot, 7, 1, 7);
+   return out;
+ }
+ function bolt() {
+@@ -457,13 +457,13 @@ function bolt() {
+   const at = mix(a.xyz, b, positionGeometry.y);
+   const away = at.sub(cameraPosition);
+   const side = normalize(cross(b.sub(a.xyz), away));
+-  const wide = length(away).mul(0.0085).mul(a.w.mul(0.7).add(0.3));
++  const wide = length(away).mul(0.014).mul(a.w.mul(0.7).add(0.3));
+   const m = see({ blending: THREE.AdditiveBlending });
+   m.vertexNode = project(at.add(side.mul(positionGeometry.x).mul(wide)));
+   const x = varying(positionGeometry.x, 'vBoltX');
+   const w = varying(a.w, 'vBoltW');
+-  const core = exp(x.div(0.12).mul(x.div(0.12)).negate()).mul(9);
+-  const glow = exp(abs(x).mul(-4.2)).sub(0.015).max(0).mul(0.9);
++  const core = exp(x.div(0.075).mul(x.div(0.075)).negate()).mul(9);
++  const glow = exp(abs(x).mul(-4.6)).sub(0.01).max(0).mul(0.75);
+   m.colorNode = vec4(vec3(0.72, 0.8, 1.25).mul(core.add(glow)).mul(power).mul(w.mul(0.8).add(0.2)), 1);
+   const line = mesh(g, m, 4);
+   let drawn = 0;
+diff --git a/frontend/src/render/heightFogNode.ts b/frontend/src/render/heightFogNode.ts
+index 736b20462a..cc5d22b5f2 100644
+--- a/frontend/src/render/heightFogNode.ts
++++ b/frontend/src/render/heightFogNode.ts
+@@ -6,6 +6,8 @@ import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
+ import { airOf, makeAir, AIR_BETA, CLEAR, HAZE_RISE, MIST_FLOOR, MIST_RISE } from './air.ts';
+ import { skyFrameRef, moodRef } from './mood.ts';
+ import { cloudLive } from './cloudShape.ts';
++import { skyWeather } from './skyWeather.ts';
++import { countryNow } from './countryAir.ts';
+ import { horizonAirNode, throughGap } from './skyDomeNodeMaterial.ts';
+ import { skyShareNode } from './skyLightNode.ts';
+ import { skyInDark, throughDark } from './theDark.ts';
+@@ -31,9 +33,12 @@ const u = {
+   color: each(air.color, () => air.color),
+   leeward: each(air.leeward, () => air.leeward),
+   sunward: each(air.sunward, () => air.sunward),
++  lid: each(0, () => Math.min(1, skyWeather.deck * 1.1) * skyFrameRef.current.storm * (1 - skyWeather.dust * 0.6)),
+   warmth: each(0, () => air.warmth),
+   mistColor: each(air.mistColor, () => air.mistColor),
+   sunDir: each(air.sunDir, () => air.sunDir),
++  /** How much of its mushrooms' light hangs in a swamp's mist: by night alone, and not in the rain. */
++  spores: each(0, () => countryNow.wisps * Math.max(0, 1 - skyFrameRef.current.daylight * 2.5) * (1 - skyWeather.deck) * (1 - Math.min(1, moodRef.current))),
+ };
+ 
+ const FAIR = CLEAR[3];
+@@ -89,12 +94,20 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
+     const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
+     const { glow, air: near } = airAlong(dir);
+     // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
+-    const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open));
++    // Under a deck of cloud the sky overhead is darker than the air along the land: a hill that hangs there, lost in the horizon's colour, was a pale hole in it.
++    const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open)).mul(mix(vec3(1), vec3(0.28, 0.32, 0.39), u.lid.mul(smoothstep(0.1, 0.42, dir.y))));
+     // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
+     const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
+     const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
+     const veil = float(1).sub(exp(mist.negate()));
+-    seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
++    const lying = vec3(mix(u.mistColor, u.sunward, glow.mul(0.8))).toVar();
++    // A swamp's mist by night has pools of light in it, sea-blue and violet, where its mushrooms stand close.
++    If(u.spores.greaterThan(0.01), () => {
++      const a = sin(point.x.mul(0.041).add(sin(point.z.mul(0.029)).mul(2.1))), b = sin(point.z.mul(0.037).add(sin(point.x.mul(0.023)).mul(2.3)));
++      const pool = smoothstep(-0.25, 1, a.mul(b)).mul(exp(max(point.y.sub(u.floor).sub(4), 0).div(-7))).mul(u.spores);
++      lying.addAssign(mix(vec3(0.02, 0.26, 0.32), vec3(0.2, 0.08, 0.4), smoothstep(-0.3, 0.6, a)).mul(pool));
++    });
++    seen.assign(mix(hazed, lying, veil.mul(0.94)));
+   });
+   return throughDark(seen, eye, to.div(max(d, 0.001)), d);
+ });
+diff --git a/frontend/src/world/farTreeNodeMaterial.ts b/frontend/src/world/farTreeNodeMaterial.ts
+index ff31e072e8..17b47b1e39 100644
+--- a/frontend/src/world/farTreeNodeMaterial.ts
++++ b/frontend/src/world/farTreeNodeMaterial.ts
+@@ -100,9 +100,9 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
+   const material = new FarTreeMaterial();
+   material.positionNode = Fn(() => { positionPrevious.assign(world); return world; })();
+   material.colorNode = vec4(inBlossom((capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, own2.x as unknown as Float) as unknown as Node<'vec3'>).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), sunkOwn(own2.x, own2.y)).mul(own2.y).mul(hue), 1);
+-  // By night the mushrooms' gills, which look down, shine across the water.
++  // By night the mushrooms' gills, which look down, shine across the water, and through the cap above them as through a lamp's shade.
+   const caps = varying(isCap, 'vTreeCap').setInterpolation('flat');
+-  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6)
++  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y).mul(0.55).add(0.45)).mul(caps).mul(0.6)
+     .add(treeGives(at.xz as unknown as Vec2).mul(smoothstep(-0.2, 0.9, n.y).mul(0.8).add(0.2)).mul(shape.a).mul(paint.g.add(paint.r).add(0.3)).mul(dead.oneMinus()).mul(0.62)); // in the night without end every crown shines
+   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
+   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
