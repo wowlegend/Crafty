@@ -5,7 +5,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { mended, PIECES } from '../../game/story.ts';
 import { roadLine } from '../../world/roadLine.ts';
 import { Icon } from '../primitives/index.ts';
-import { begun } from '../../game/road.ts';
+import { begun, story } from '../../game/road.ts';
 
 /** The ring's six pieces as they stand (missions/mend/ring.ts JOINT), from its foot up, a side at a time. */
 const TURN: Readonly<Record<(typeof PIECES)[number], number>> = { bell: 5, mirror: 0, pup: 4, tower: 1, maps: 3, giant: 2 };
@@ -50,6 +50,6 @@ export function FireLeft() {
 
 export function RoadLine({ line }: { line: Line }) {
   const t = useT();
-  const rings = useGameStore((s) => !s.vigil && begun(s));
+  const rings = useGameStore((s) => story.told && !s.vigil && begun(s)); // the pieces they mended at home are not this world's
   return <>{rings && <RingGlyph />}<span data-testid="road-line" data-road={line}>{t(line)}</span></>;
 }

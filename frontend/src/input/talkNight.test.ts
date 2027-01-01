@@ -4,7 +4,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
 import { ecs } from '../ecs/world.ts';
+import { story } from '../game/road.ts';
 import { SHRINE_START_M } from '../game/frontier.ts';
+import { PIECES, STORY } from '../game/story.ts';
 import { CALM_REGEN_MS } from '../game/vitality.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -71,6 +73,17 @@ it('told to start the night at the fire, they start it there with the village on
   S().gameCamera!.lookAt(x, 52, z); // and into the fire, with somebody on its other side
   expect(talkToNearest(S())).toBe('night');
   expect(S().dawnRush).not.toBeNull();
+});
+
+it('Old Pike thanks for the ring only where it is mended, and in a land under a law, which has none, he has a hint as ever', () => {
+  const addNotification = vi.fn(), pike = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'guide')!, 1, 51);
+  pike.position.set(40, 51, 40); ecs.add(pike);
+  const asks = () => { stand(41, 40); S().gameCamera!.lookAt(40, 52, 40); expect(talkToNearest(S())).toBe('hint'); const [line, , said] = addNotification.mock.lastCall!; return said.vars.line?.key ?? line; };
+  useGameStore.setState({ hearthLit: true, hearthFlame: 1, questSpine: { index: 5, accepted: true, done: false, held: true } as never, isDay: true, gameTime: 100, dawnRush: null, coach: null, missions: {}, addNotification });
+  story.away = 'winter';
+  try { expect([asks(), asks()]).toEqual(['mission.sleeps', 'hearsay.kite']); } finally { story.away = null; }
+  useGameStore.setState({ bossTier: 1, bossDefeated: true, missions: { ...Object.fromEntries(STORY.map((id) => [id, { heard: true, seen: true, done: true }])), mend: { ring: Object.fromEntries(PIECES.map((id) => [id, true])) } } as never });
+  expect(asks()).toBe('notice.guideThanks');
 });
 
 it('by day, once there has been a night, the fire asks how deep the next one goes; never by night, at a cold fire, or before the first', () => {
