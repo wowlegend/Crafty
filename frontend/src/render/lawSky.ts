@@ -23,7 +23,7 @@ export function lawSky(m: SkyFrame): SkyFrame {
   }
   // THE NEAR MOON: nights by its light, white and long-shadowed; days with a deep sky for it to stand in.
   const moon = lawHere() === 'moon';
-  setNearMoon(moon ? 1 : 0, m.sunDir);
+  setNearMoon(moon ? 1 : 0, m.sunDir, m.daylight < 0.85);
   if (moon) {
     const night = 1 - m.daylight, { x, y, z } = nearMoon.at.value;
     if (m.keyIsMoon) { m.keyDir[0] = x; m.keyDir[1] = y + 0.12; m.keyDir[2] = z; m.keyIntensity *= 1.75; toward(m.keyColor, SILVER, 0.6); }

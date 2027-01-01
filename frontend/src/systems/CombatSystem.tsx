@@ -8,13 +8,13 @@ import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
 import { bound, canBind, convertMobToAlly } from '../game/allegiance.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
-import { REACH_MS, isAskedFor, isBeaten, onBeaten, reached, spared } from '../game/spare.ts';
+import { REACH_MS, friendAsks, isAskedFor, isBeaten, onBeaten, reached, spared } from '../game/spare.ts';
 import { roomAtHome } from '../world/squadChoices.ts';
 import { hasLightWithin } from '../render/lightWithin.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { byHand, isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
-import { EVENTS, emit } from '../game/eventBus.ts';
+import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { killXP } from '../game/killReward.ts';
 import { killCoins } from '../game/killCoins.ts';
@@ -35,7 +35,7 @@ import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 import { isBloodRank, isMighty } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
-import { leadsWorld, net } from '../net/role.ts';
+import { leadsWorld, net, onAct } from '../net/role.ts';
 import { me } from '../net/players.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { showsBlow } from '../fight/friendFight.ts';
@@ -321,7 +321,10 @@ export const CombatSystem = () => {
 
     GameMethods.checkMobCollision = checkMobCollision;
     GameMethods.checkMobsInMeleeCone = checkMobsInMeleeCone;
-    return countFalls();
+    // Whoever reaches for a creature says so to all who are there (player/snare.ts).
+    const offs = [countFalls(), onAct('bind.ask', (id, by) => { if (Number.isInteger(id)) emit(EVENTS.asksFor, id as unknown as number, by.id); }),
+      on(EVENTS.asksFor, (id, by) => { if (by !== me().id) friendAsks(id, worldNow()); })];
+    return () => { for (const off of offs) off(); };
   }, []);
 
   return null;

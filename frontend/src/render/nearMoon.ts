@@ -3,7 +3,7 @@
 // under that law is begun, a little of it each frame, for all of it at once is a second's work: the heights as slopes, and how dark the stone is.
 import * as THREE from 'three';
 import { abs, asin, clamp, cross, dot, exp, float, Fn, If, max, mix, normalize, pow, smoothstep, sqrt, texture, uniform, vec2, vec3 } from 'three/tsl';
-import type { Float, Vec3 } from '../types/nodes.ts';
+import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { toward } from '../world/crown.ts';
 import { seeded } from '../utils/maths.ts';
 import { standIn } from './standIn.ts';
@@ -65,25 +65,35 @@ export function* paintMoon(size = SIZE): Generator<void, Uint8Array<ArrayBuffer>
 const _up = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3().crossVectors(_up, WAY).normalize(), TOP = new THREE.Vector3().crossVectors(WAY, RIGHT), _s = new THREE.Vector3();
 /** So long a frame its painting may take, ms. */
 const PAINTS_MS = 6;
-let painting: ReturnType<typeof paintMoon> | null = null;
-function someMore(): Uint8Array<ArrayBuffer> | null {
-  painting ??= paintMoon();
-  for (const till = performance.now() + PAINTS_MS; performance.now() < till;) { const { done, value } = painting.next(); if (done) { painting = null; return value; } }
+/** And the face of the moon of other lands, which is small in the sky and a quarter of the work. */
+const SMALL = 512, SMALL_MS = 1.5;
+let painting: ReturnType<typeof paintMoon> | null = null, wanted = 0, painted = 0, last = 0;
+/** A little more of a face `size` points wide, or all of it at last. */
+function someMore(size: number, ms: number): Uint8Array<ArrayBuffer> | null {
+  if (wanted !== size) { wanted = size; painting = null; }
+  painting ??= paintMoon(size);
+  for (const till = performance.now() + ms; performance.now() < till;) { const { done, value } = painting.next(); if (done) { painting = null; return value; } }
   return null;
 }
-/** Once a frame: how much of it there is, and where the sun is. */
-export function setNearMoon(much: number, sunDir: readonly number[]) {
+/** Once a frame: how much of it there is, and where the sun is; `up` whether the other lands' moon is in the sky, which wears the same face. */
+export function setNearMoon(much: number, sunDir: readonly number[], up = false) {
   nearMoon.at.value.w = much;
-  if (much <= 0) return;
-  const pixels = face.value === blank ? someMore() : null;
+  // A machine that takes a second over a frame gives it a share of that, or its moon would have no face all night.
+  const size = much > 0 ? SIZE : SMALL, now = performance.now(), share = Math.min(150, (now - last) * 0.08); last = now;
+  const pixels = painted < size && (much > 0 || up) ? someMore(size, Math.max(much > 0 ? PAINTS_MS : SMALL_MS, share)) : null;
   if (pixels) {
-    const t = new THREE.DataTexture(pixels, SIZE, SIZE); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
-    face.value = t;
+    const t = new THREE.DataTexture(pixels, size, size); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    if (painted) face.value.dispose();
+    face.value = t; painted = size;
   }
+  if (much <= 0) return;
   _s.fromArray(sunDir as number[]).normalize();
   // It never wanes to less than a third: it is there to be looked at.
   nearMoon.sun.value.set(_s.dot(RIGHT), _s.dot(TOP) * 0.6 + 0.1, Math.max(-_s.dot(WAY), -0.2) + 0.62).normalize();
 }
+
+/** A moon's face at `p`, which is -1 to 1 across it: the way its ground turns there, and how light its stone is. */
+export const moonFace = (p: Vec2) => { const map = face.sample(p.mul(0.5).add(0.5)).toVar(), z = sqrt(max(float(1).sub(dot(p, p)), 0)); return { n: normalize(vec3(p.add(map.xy.sub(128 / 255).mul(2.4)), z.add(0.05))).toVar(), stone: map.z }; };
 
 const HAZE = vec3(0.5, 0.63, 0.95);
 /** The sky along `dir`, `col`, with the near moon in it. `night` 0 by day, when the lit air lies before it, to 1. */

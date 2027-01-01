@@ -6,7 +6,7 @@ import {
 import * as THREE from 'three';
 import { eclipsedSun, sunWhole } from './eclipse.ts';
 import { starfall } from './starfall.ts';
-import { nearMoon, withNearMoon } from './nearMoon.ts';
+import { moonFace, nearMoon, withNearMoon } from './nearMoon.ts';
 import { aurora, auroraNow } from './aurora.ts';
 import { billowNode } from './cloudFieldNode.ts';
 import { cloudMap } from './cloudMapNode.ts';
@@ -139,13 +139,6 @@ export const skyGradientNode = Fn(([dir]: [Vec3]) => {
   return broken(mix(col, u.topColor, smoothstep(0.34, 0.95, h)), dir);
 });
 
-const speck = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-const smoothNoise = (p: Vec2) => {
-  const i = floor(p), q = fract(p);
-  const w = q.mul(q).mul(q.mul(-2).add(3));
-  return mix(mix(speck(i), speck(i.add(vec2(1, 0))), w.x), mix(speck(i.add(vec2(0, 1))), speck(i.add(vec2(1, 1))), w.x), w.y);
-};
-const roughNoise = (p: Vec2) => smoothNoise(p).mul(0.65).add(smoothNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
 
 /** The dome's place among the solid things. */
 export const SKY_LAST = 1000;
@@ -228,10 +221,9 @@ export function createSkyDomeNodeMaterial() {
         const rr = dot(p, p);
         const z = sqrt(max(float(1).sub(rr), 0));
         const ball = vec3(p, z);
-        const seas = billowNode(ball.mul(0.13).add(vec3(0.13, 0.57, 0.2))).x.mul(0.65).add(billowNode(ball.mul(0.31).add(vec3(0.7, 0.1, 0.4))).x.mul(0.35));
-        const pits = billowNode(ball.mul(0.4).add(vec3(0.4, 0.2, 0.7)));
-        const face = mix(vec3(1.02, 1, 0.92), vec3(0.42, 0.5, 0.66), smoothstep(0.56, 0.7, seas)).mul(smoothstep(0.35, 0.9, pits.x).mul(0.2).add(0.86));
-        const day = smoothstep(-0.06, 0.24, dot(ball, normalize(vec3(sin(u.moonPhase), 0.18, cos(u.moonPhase)))));
+        const { n, stone } = moonFace(p), sun = normalize(vec3(sin(u.moonPhase), 0.18, cos(u.moonPhase)));
+        const face = mix(vec3(0.2, 0.27, 0.42), vec3(0.98, 0.95, 0.86), smoothstep(0.34, 0.92, stone)).mul(pow(max(dot(n, sun), 0), 1.6).mul(0.62).add(0.4));
+        const day = smoothstep(-0.06, 0.24, dot(ball, sun));
         const edge = float(1).sub(smoothstep(0.94, 1.02, sqrt(rr)));
         // It stands beyond the air and before the stars: on its dark side one sees the sky's own blue, with no star in it.
         col.assign(mix(col, bare.add(spilt.mul(0.6)).add(face.mul(day.mul(0.74).add(0.012))), edge.mul(risen)));
@@ -248,7 +240,7 @@ export function createSkyDomeNodeMaterial() {
     const darkMoon = eclipsedSun(col, dir, sun, vec3(u.sunFace), SUN_R, float(1).sub(u.gap.w).max(0).mul(smoothstep(-0.012, 0.004, h)));
 
     // THE BLOOD MOON in the pale one's place (BLOOD_MOON): the ember
-    // along the horizon under it, its halo, and a huge painted face with ragged seas and one crater.
+    // along the horizon under it, its halo, and a huge face with seas and craters.
     const moonClear = float(0).toVar(), moonLit = float(0).toVar();
     If(u.uBlood.greaterThan(0.001), () => {
       const hot = vec3(...BLOOD_MOON.hot), halo = vec3(...BLOOD_MOON.halo);
@@ -266,11 +258,10 @@ export function createSkyDomeNodeMaterial() {
       If(r.lessThan(1.02), () => {
         const slope = clamp(dot(p, vec2(-0.55, 0.83)).mul(0.5).add(0.5), 0, 1).toVar();
         const face = mix(vec3(...BLOOD_MOON.deep), hot, slope.mul(slope)).toVar();
-        const q = p.mul(1.25).add(vec2(smoothNoise(p.mul(2.2).add(3.1)), smoothNoise(p.mul(2.2).add(19.4))).mul(0.7));
-        const sea = smoothstep(0.44, 0.6, roughNoise(q.mul(1.35).add(vec2(15.5, 12.5))).add(p.y.mul(0.1)));
-        const crater = length(p.sub(vec2(0.16, -0.6)));
-        face.mulAssign(mix(vec3(1), vec3(...BLOOD_MOON.sea), sea).mul(roughNoise(p.mul(6).add(3)).mul(0.52).add(0.74)));
-        face.addAssign(hot.mul(smoothstep(0.86, 1, r).mul(slope).mul(0.5).add(exp(crater.mul(crater).mul(-45)).mul(0.35))));
+        // The pale moon's own face, drowned in red: its seas are wine, and the low light along its upper edge picks out every rim.
+        const { n, stone } = moonFace(p), lit = dot(n, normalize(vec3(-0.62, 0.66, 0.42))).toVar();
+        face.mulAssign(mix(vec3(...BLOOD_MOON.sea), vec3(1), smoothstep(0.3, 0.74, stone)).mul(pow(max(lit, 0), 1.25).mul(1.35).add(0.36)).mul(stone.mul(0.8).add(0.5)));
+        face.addAssign(hot.mul(smoothstep(0.86, 1, r).mul(slope).mul(0.5)));
         const drawn = float(1).sub(smoothstep(0.985, 1.012, r)).mul(smoothstep(-0.03, 0, h)).mul(smoothstep(0, 0.45, u.uBlood));
         col.assign(mix(col, face, drawn));
       });

@@ -1,4 +1,6 @@
 // lessons.ts: what a level brings is said once, as it comes, with the key or the flick that uses it.
+import { alliesQuery } from '../ecs/world.ts';
+import { bound } from '../game/allegiance.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -12,12 +14,15 @@ import type { Heart } from './runes.ts';
 /** The fire is in hand from the first minute, and the Hearth teaches it. */
 const SAID: Partial<Record<Cast, string>> = { frost: 'notice.element.frost', storm: 'notice.element.storm', void: 'notice.element.void' };
 
-/** What a changed body can do that the player's own could not: once a visit. */
+/** What they are now, and what that is for: once a visit. But for a changed body a Heart awake is nothing anybody has to see: a father pressed the key before his son, who had just
+ *  become a dragon with it, and thought that the game had taken his fire for nothing. */
 const taught = new Set<Heart>();
 export function teach(h: Heart) {
-  if (h !== 'dragon' || taught.has(h)) return;
+  if (taught.has(h) || h === 'giant' || h === 'beast') return;
   taught.add(h);
-  useGameStore.getState().addNotification?.('notice.heart.dragon', 'success', { vars: { key: 'Space' } });
+  const { addNotification } = useGameStore.getState();
+  if (h === 'dragon') addNotification?.('notice.heart.dragon', 'success', { vars: { key: 'Space' } });
+  else addNotification?.('notice.heart.awake', 'success', { vars: { heart: { key: `heart.${h}` }, what: { key: h === 'pack' && bound(alliesQuery.entities).length ? 'heart.pack.now' : `heart.${h}.what` } } });
 }
 
 export function giveLessons() {

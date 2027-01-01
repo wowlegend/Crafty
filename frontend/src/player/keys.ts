@@ -26,6 +26,7 @@ import { titleViewOn } from '../render/titleView.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { notifyDenied } from '../store/denyToast.ts';
+import { waveOver } from '../world/standingWaveHere.ts';
 import type { Self } from './self.ts';
 import { swing } from './swing.ts';
 import { drink } from './drink.ts';
@@ -117,6 +118,8 @@ export function installKeys(p: Self): () => void {
     // The second button guards while a foe is near, whatever ground it is aimed at, unless C asks for a block there; and is "use" the rest of the
     // time. A tap has nobody to let it go.
     if (button === 2 && by && by !== 'use' && (verb === 'cast' || verb === 'place' && !getInput().forcePlace) && playerFight.ready && playerFight.foes.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
+    // The ice of the wave that never fell is no ground the build ray meets: a block meant for it went off as a spell at their own feet, and nobody heard why.
+    if (button === 2 && !giant && !store.beastFormActive && (ctx.building || ctx.forcePlace) && ctx.terrainDist === Infinity && ctx.aimedMobDist === Infinity && waveOver(Math.floor(body.translation().x), Math.floor(body.translation().y), Math.floor(body.translation().z)) && p.camera.matrixWorld.elements[9]! > 0.3) { notifyDenied('ice-sheds'); return 'none'; }
 
     if (verb === 'attack') swing(p);
     else if (verb === 'cast') { castHeld = button === 2; GameMethods.powers?.press(); }
