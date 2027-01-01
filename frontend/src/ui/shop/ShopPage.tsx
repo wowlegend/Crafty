@@ -18,6 +18,7 @@ import { useGameStore } from '../../store/useGameStore.tsx';
 import { Book } from '../book/Book.tsx';
 import type { Press } from '../book/press.ts';
 import { useStory } from '../book/useStory.ts';
+import { count } from '../../utils/counts.ts';
 import { Button, Icon, Modal } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import './shop.css';
@@ -64,7 +65,8 @@ export function ShopPage({ onClose }: { onClose: () => void }) {
   useEffect(() => { if (owned && ['link', 'who', 'pack', 'offer', 'keep'].includes(at)) { useTill.setState({ back: { state: 'paid', item: 'founder', session: '' } }); setAt('back'); } }, [owned, at]);
   useEffect(() => { if (at !== 'link') return undefined; const ask = setInterval(() => { if (document.visibilityState === 'visible') void readMine(); }, ASK_MS); return () => clearInterval(ask); }, [at]);
   const paid = back?.state === 'paid' && owned;
-  useEffect(() => { if (paid) { tell('welcome'); chooseLook('cape', 1); chooseLook('lamp', 1); } }, [paid]);
+  useEffect(() => { if (paid) { tell('welcome'); chooseLook('cape', 1); chooseLook('lamp', 1); count('bought'); } }, [paid]);
+  useEffect(() => { if (at === 'offer') count('shown'); else if (at === 'pack' && price) count('shop'); }, [at, price]);
 
   const step = useRef<HTMLDivElement>(null);
   useEffect(() => { step.current?.scrollTo?.(0, 0); step.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [at, back?.state]);
