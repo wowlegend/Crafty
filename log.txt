@@ -1,0 +1,49 @@
+ok   foes-light-goes-home (5 s in 14) the light that was in a Husk rises out of it as it falls, and is gone into the last fire some seconds later
+       7s fell: {"at":[10.5,53,10.5],"health":"313/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   foes-bind (5 s in 14) a weak Husk is bound by holding Bind on it, follows and fights
+       12s fell: {"at":[2.5,52.9,5.9],"health":"410/410","alive":false,"level":12,"coins":3,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-bind-says-healthy (4 s in 10) Bind on a monster that is too healthy says why nothing comes of it {"said":[": Too strong still: strike it until its bar turns green"]}
+       17s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 6.1 m"],"panel":[]}
+ok   foes-fuse-unasked (4 s in 8) a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are
+       21s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m"],"panel":[]}
+ok   foes-skill-frostkit (1 s in 4) a frostkit in the squad goes at who is near and slows whom it bites
+       25s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.4 m"],"panel":[]}
+ok   foes-squad-spares-the-catch (7 s in 10) a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad
+       26s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m","zombie 3.7 m"],"panel":[]}
+ok   foes-settler-trade (3 s in 7) a settler met in the wild trades
+       33s fell: {"at":[131.4,47.7,82.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["frostkit 2.2 m"],"panel":[]}
+ok   foes-pup-swims (15 s in 29) the pup is ridden into the sea and out again without losing its rider
+       36s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-dragon-one-ball (24 s in 34) the dragon wakes for who comes to the lair, and a fireball hurts it once, as an ice spear does {"fire":[[2.3700000000000045],[2.3700000000000045],[2.3700000000000045],[2.3700000000000045],[3.5599999999999454]],"frost":[[2.0599999999999454],[2.060000000000059],[2.0599999999999454],[3.080000000000041],[2.060000000000059]]}
+       51s fell: {"at":[-339.1,37.6,-157.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   foes-dragon-behind-stone (45 s in 41) an old stone between them stops the great blow of every kind of weapon, and in the open each hurts the dragon {"Militia Sword":{"open":8,"behind":0},"Hunting Spear":{"open":7,"behind":0},"Wood Axe":{"open":5,"behind":0},"Mason's Maul":{"open":8,"behind":0},"Sunsplitter":{"open":12,"behind":0},"Everfrost":{"open":5,"behind":0}}
+       75s fell: {"at":[710.3,32.4,694.2],"health":"388/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 1.7 m"],"panel":[]}
+ok   foes-dragon-behind-stone-stream (7 s in 9) an old stone between them stops a stream of fire, and in the open it hurts the dragon {"open":5,"behind":0}
+       119s fell: {"at":[689.2,42.2,718.9],"health":"455/455","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 4.9 m"],"panel":[]}
+ok   foes-dragon-behind-stone-golem (12 s in 15) an old stone between them stops what a golem's blow sends out, and in the open it hurts the dragon {"open":12,"behind":0}
+       127s fell: {"at":[690.9,42.2,719.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 4.7 m"],"panel":[]}
+ok   foes-dusk (8 s in 16) dusk falls, the night comes with its monsters, and one of them that is weak can be bound {"came":3}
+       139s fell: {"at":[690.9,42.2,719.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 4.7 m"],"panel":[]}
+ok   foes-boxed-in (21 s in 16) a closed box of blocks keeps monsters and arrows out
+       147s fell: {"at":[-15.6,45.2,25.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 6.1 m"],"panel":[]}
+ok   foes-two-made-one (6 s in 5) the Squad page says that a Husk and a Spider can become one, asks once more, and then one creature follows in place of two
+       168s fell: {"at":[131.5,102,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["spider 1.7 m","zombie 2.6 m","zombie 2.7 m","skeleton 2.8 m"],"panel":[]}
+ok   foes-first-day-waits (24 s in 42) the first day waits for a player who takes their time: no night falls on a Hearth never lit, and once it burns the day goes on
+ok   foes-dusk-at-the-dragon (24 s in 56) night falls on a fight with the dragon: it fights on with the wounds it has, and the night's monsters come as on any night {"came":7}
+       40s fell: {"at":[1,52.1,10.3],"health":"190/190","alive":false,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 4.7 m","zombie 8.7 m","zombie 14.9 m","skitterling 16.9 m"],"panel":[]}
+ok   foes-night-at-sea (17 s in 31) a night out at sea sends nobody after the ship: nobody is put on the sea bed under the ship, and its monsters come once the hero is ashore
+       64s fell: {"at":[716.8,30,678.9],"health":"377/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["skitterling 2.4 m","dragon 2.9 m","skitterling 3.1 m","zombie 3.4 m"],"panel":[]}
+ok   foes-hold-at-night (116 s in 142) a shrine fought for in the middle of a night, with the night's own monsters in the ring as well, lights when its keeper falls, and its own go {"both":4}
+       81s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["zombie 19.2 m"],"panel":[]}
+ok   foes-lockjaw-bites (7 s in 14) a chest that is none snaps at the hand that opens it, comes after the hero, and when it falls lets go of all it ate
+       197s fell: {"at":[31.8,47.3,-106.2],"health":"410/410","alive":false,"level":12,"coins":125,"day":false,"night":2,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["duskhound 5.5 m"],"panel":[]}
+ok   foes-dark-hour (26 s in 34) when a lord of the dark has drunk the last of the fire, the night waits: the brazier cannot be struck, and a light from a shrine brings the fire and the morning
+       204s fell: {"at":[128.7,47.5,82.9],"health":"410/410","alive":false,"level":12,"coins":26,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["lockjaw 2.3 m"],"panel":[]}
+ODD  foes-dark-held (20 s in 30) a lord beaten while the fire burns opens the next step, and the fifth one held leaves a weapon crate and a new flame
+::warning title=foes-dark-held (pad)::nothing says that the fire burns otherwise: notice.hearthHeld: The Hearth held through the night. | notice.dawn: Dawn breaks! You survived the night!
+ok   foes-lantern-lures (35 s in 25) a lantern holds those who go for the fire for some twenty seconds, and then they go on to it: it buys the Hearth time and no more
+       27s fell: {"at":[3.6,53.1,7.3],"health":"350/350","alive":false,"level":9,"coins":128,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-legend-walks (42 s in 22) whoever waits out in an element's lands by night, as the Guide says, sees its legendary come by, calm, and is told {"it":"thunderstilt","said":["notice.legend: Thunderstilt walks near. Follow the paw on your compass"]}
+       62s fell: {"at":[-47.5,51.7,-3.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+corners of foes (pad): 23 of 24 as they should be, 0 bad, 0 known, 1 wrong once, in 11.8 min
