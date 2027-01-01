@@ -19,7 +19,7 @@ import { itemName } from '../menu/names.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { CrateFilm, LID_MS } from './CrateFilm.tsx';
-import { WeaponLines } from './weaponText.tsx';
+import { Plus, WeaponLines } from './weaponText.tsx';
 import { WonderCard } from './WonderCard.tsx';
 import type { WonderWon } from '../../game/wonders.ts';
 
@@ -143,7 +143,7 @@ function Reveal({ won }: { won: Won }) {
       </div>
       <div className="crate-told">
         <div className="crate-rarity"><RarityPips rarity={weapon.rarity} />{t(`rarity.${weapon.rarity}`)}</div>
-        <h3>{itemName(t, weapon.name)}</h3>
+        <h3>{itemName(t, weapon.name)} <Plus name={weapon.name} /></h3>
         <WeaponLines name={weapon.name} className="crate-lines" />
         <p className="crate-note" data-testid="crate-note">{note}</p>
         {wonder && <WonderCard id={wonder.id} tier={wonder.tier}>

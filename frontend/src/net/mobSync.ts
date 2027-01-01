@@ -236,7 +236,7 @@ interface Deps {
   /** The world leads itself (src/open/): its server runs every mob, whoever is near, and no page makes, moves or takes one. */
   led?: boolean;
   /** There, how hard somebody's light blow is by what their page tells of them. */
-  blowOf?: ((p: Pick<Player, 'level' | 'weapon'>) => number) | undefined;
+  blowOf?: ((p: Pick<Player, 'level' | 'weapon' | 'plus'>) => number) | undefined;
 }
 
 export function createMobSync({ host, self, send, friends, everyone, mends, led = false, blowOf = () => 100 }: Deps) {

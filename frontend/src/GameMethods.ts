@@ -71,7 +71,7 @@ interface Methods {
   grantXP(amount: number, reason?: string): void;
 
   // night/night.ts, which comes a moment after the land: a weapon crate out of what stands at `at`, `wait` seconds from now; and the relic the next one is
-  dropCrate(at: Triple, wait?: number, made?: CrateMade, how?: { away?: Flat; least?: Rarity }): void;
+  dropCrate(at: Triple, wait?: number, made?: CrateMade, how?: { away?: Flat; least?: Rarity; plus?: number }): void;
   nextRelic(roll: number): RelicName;
 
   // drops/useTreasureChests.ts: a blade comes round from (x, z) along `yaw`: a chest in its way is opened by it, and what only looks like one is struck

@@ -17,6 +17,7 @@ import { useFriendNews } from '../friendNews.ts';
 import { useWonGear } from '../wonGear.ts';
 import '../crates/armsStrings.ts';
 import { WonderCard } from '../crates/WonderCard.tsx';
+import { Plus } from '../crates/weaponText.tsx';
 import { useCratesWon } from '../../store/crateWon.ts';
 import { useHudMode } from '../hudLayout.ts';
 import { itemName } from '../menu/names.ts';
@@ -78,7 +79,7 @@ export function CrateWon() {
     <div data-testid="crate-card" data-weapon={weapon.name} data-rarity={weapon.rarity} data-n={all.length} className={`prize crate-card text-rarity-${weapon.rarity}`}>
       <div className="prize-art"><i className="prize-beam" /><ItemIcon itemName={weapon.name} size={72} /></div>
       <div className="prize-told">
-        <div className="prize-name">{itemName(t, weapon.name)}</div>
+        <div className="prize-name">{itemName(t, weapon.name)} <Plus name={weapon.name} /></div>
         <div className="prize-kind"><RarityPips rarity={weapon.rarity} />{t(`rarity.${weapon.rarity}`)}</div>
         <small>{note}</small>
         {worn !== weapon.name && <button type="button" data-touch-btn data-testid="crate-take" className="prize-wear" {...onTap(() => { takesUp(); })}>{keys && <Key>U</Key>}{t('crate.equip')}</button>}

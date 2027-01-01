@@ -23,6 +23,7 @@ import { MenuPage, Heading } from './MenuPage.jsx';
 import { HeroPicker } from './HeroPicker.tsx';
 import { HeroWindow } from './HeroWindow.tsx';
 import { LookPicker } from './LookPicker.tsx';
+import { Plus } from '../crates/weaponText.tsx';
 import { ItemLook } from './ItemLook.tsx';
 import { bagShut, inOrder, newInBag } from './bagNews.ts';
 import { itemName } from './names.ts';
@@ -127,6 +128,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
                         onClick={() => (touch && shown !== name ? setLook(name) : takeOff(slot))}>
                         <Slot rarity={name ? getItemRarity(name) : undefined}>
                           {name ? <ItemIcon itemName={name} size={36} /> : <Icon name={icon} size={26} className="opacity-30" />}
+                          {slot === 'weapon' && <Plus name={name} className="plus plus-on" />}
                         </Slot>
                       </button>
                     );
@@ -149,7 +151,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
                     <button key={name} type="button" className="bag-item" title={itemName(t, name)} aria-label={`${itemName(t, name)}${n > 1 ? `, ${n}` : ''}`} data-item={name} aria-current={shown === name}
                       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
                       onClick={() => { if (touch && shown !== name) setLook(name); else (actOn(name)?.run ?? (() => setLook(name)))(); }} {...ownPress(`bag ${name}`)}>
-                      <Slot rarity={getItemRarity(name)}><ItemIcon itemName={name} size={38} /></Slot>
+                      <Slot rarity={getItemRarity(name)}><ItemIcon itemName={name} size={38} /><Plus name={name} className="plus plus-on" /></Slot>
                       {id !== 'block' && <RarityPips rarity={getItemRarity(name)} />}
                       {n > 1 && <span className="bag-n">{n}</span>}
                       {id !== 'block' && news.has(name) && <i className="bag-new" role="img" aria-label={t('gear.new')} />}

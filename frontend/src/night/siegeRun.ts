@@ -43,7 +43,7 @@ import { players as everyone } from '../net/players.ts';
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 4;
 /** How long one of the `many` stands, of what the group it came beside does: a strong hero sweeps through them. */
-const MANY_STAND = 0.5;
+const MANY_STAND = 0.7;
 /** And they wait while so many stand already: a phone draws and moves every one of them. */
 const MANY_AT_ONCE = 24;
 /** Nothing is placed nearer a player than this, metres. */

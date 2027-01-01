@@ -10,6 +10,7 @@ import { settled } from '../game/road.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { inTrouble } from '../store/words.ts';
+import { inviteIn, invited, isInvite } from '../store/invites.ts';
 import { hudModeNow, useHudMode } from './hudLayout.ts';
 import { useWonGear } from './wonGear.ts';
 import { useFriendNews } from './friendNews.ts';
@@ -56,6 +57,8 @@ export function useNotices() {
         const n = toNotification(message, type, opts);
         const state = useGameStore.getState(), { coach, atTitle, gameStarted } = state;
         if (hushed(n, coach, !settled(state))) return;
+        // One new thing to do at a time, for whoever is new.
+        if (isInvite(n.key)) { const wait = inviteIn(state); if (wait) { setTimeout(() => useGameStore.getState().addNotification?.(message, type, opts), wait); return; } }
         const now = Date.now();
         if (tellLater(n) || ((atTitle || gameStarted) && !(begun.current && tabUp() && inSight(state, getInput().active)))) {
             // The same news twice in the wait is one line, in its latest words, and so is all that was picked up.
@@ -67,6 +70,7 @@ export function useNotices() {
         }
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
+        if (isInvite(n.key)) invited();
         const shown = useShownNotices.getState().notices;
         const twin = joins(shown, n);
         const id = twin ? twin.id : notifId.current++;
