@@ -1,0 +1,16 @@
+ok   title (7 s played in 14 s) {} {"steps":209,"films":1}
+ok   first fight (50 s played in 45 s) {"weapon":"Tidepiercer","dug":0} {"steps":1503,"swings":17,"casts":9,"dodges":5,"roars":1,"metres":239}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 16 s) {"level":3,"coins":66,"at":"12","left":16} {"steps":619,"jumps":1,"metres":55}
+       139s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":306,"metres":32}
+ok   works (26 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":776,"metres":38}
+ok   watchtower (15 s played in 10 s) {"metres":177,"seconds":7.4,"health":265} {"steps":463,"jumps":4,"metres":220}
+  ... first night, 45 s: 7494 steps, {"at":[-10.4,52.8,-3.2],"health":"301/305","alive":true,"level":6,"coins":212,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["pyrehorn 10.8 m"],"panel":[]}
+  ... first night, 90 s: 9769 steps, {"at":[0.1,49.7,23.9],"health":"201/305","alive":true,"level":6,"coins":220,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["pyrehorn 5.1 m"],"panel":[]}
+ok   first night (189 s played in 108 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":5725,"swings":259,"casts":59,"dodges":46,"heavies":3,"roars":3,"jumps":7,"drinks":2,"films":1,"metres":1233}
