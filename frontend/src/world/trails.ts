@@ -4,6 +4,7 @@ import { getClimateSeed } from './climate.ts';
 import { landmarkAt } from './shrines.ts';
 import { CHUNK_SIZE } from './chunkLayout.js';
 import { HEARTH_RADIUS } from './homeAnchor.js';
+import { hash01 } from '../game/grassVariation.ts';
 
 /** How far out a stone may stand and still have a trail, metres, and how many have one. */
 const REACH = 170;
@@ -56,8 +57,11 @@ export function trodden(x: number, z: number): number {
   for (const t of laid()) {
     const at = beside(t, x, z);
     if (!at) continue;
-    const { off } = at;
-    most = Math.max(most, 1 - Math.min(1, Math.max(0, (off - HALF) / FRAY)));
+    // Wider where people stood to talk, hardly a step across where they went one behind the other.
+    const half = HALF * (0.62 + 0.55 * Math.sin(at.along * 0.11 + t.phase * 3) * Math.sin(at.along * 0.37 + t.phase));
+    most = Math.max(most, 1 - Math.min(1, Math.max(0, (at.off - half) / FRAY)));
   }
+  // Here and there the grass has come back in it.
+  if (most > 0 && hash01(Math.floor(x), Math.floor(z), 77) < 0.16) most *= 0.62;
   return most * most * (3 - 2 * most);
 }
