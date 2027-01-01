@@ -174,14 +174,16 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
       // WALLS LAID IN COURSES, each stone of its own tone, its edges worn round and the joint between two dark.
       const gap = float(0).toVar();
       // (A colossus is built of blocks as great as a cart, or it is a toy that stands near.)
-      const colossus = laidUp.x.lessThan(-1.5), course = select(colossus, float(2.5), float(COURSE)), block = select(colossus, float(4.1), float(2.1));
-      If(laidUp.x.notEqual(0).and(layer.equal(CLIFF).or(colossus.and(layer.equal(ROCK)))).and(p.y.greaterThan(laidUp.y)).and(abs(facetUp.y).lessThan(0.85)).and(far.lessThan(700)), () => {
-        const up58 = max(p.y.add(9).div(67), 0), mid = axis.xy.add(axis.zw.mul(up58.pow(1.15))), out = p.xz.sub(mid).toVar(), round = laidUp.x.greaterThan(0);
+      // What a round tower stands on, under its first course, is built as one is.
+      const legs = laidUp.x.greaterThan(0).and(p.y.lessThan(laidUp.y)).toVar(), from = select(legs, float(2.2), laidUp.y).toVar();
+      const colossus = laidUp.x.lessThan(-1.5).or(legs).toVar(), course = select(colossus, float(2.5), float(COURSE)), block = select(colossus, float(4.1), float(2.1));
+      If(laidUp.x.notEqual(0).and(layer.equal(CLIFF).or(colossus.and(layer.equal(ROCK)))).and(p.y.greaterThan(from)).and(abs(facetUp.y).lessThan(0.85)).and(far.lessThan(700)), () => {
+        const up58 = max(p.y.add(9).div(67), 0), mid = axis.xy.add(axis.zw.mul(up58.pow(1.15))), out = p.xz.sub(mid).toVar(), round = laidUp.x.greaterThan(0).and(legs.not());
         const v = p.y.add(sin(p.y.mul(0.9)).mul(0.22)).div(course).toVar(), row = v.floor().toVar();
         const flat = abs(facetUp.x).greaterThan(abs(facetUp.z)), run = select(round, atan(out.y, out.x).div(Math.PI * 2).mul(laidUp.x), select(flat, p.z, p.x).div(block)).add(row.mul(0.5)).add(hash3(vec3(row, 3, 7)).mul(0.34)).toVar();
         const stoneNo = run.floor().toVar(), wide = select(round, length(out).mul(Math.PI * 2).div(max(laidUp.x, 1)), block);
         const inU = float(0.5).sub(abs(run.sub(stoneNo).sub(0.5))).mul(wide), inV = float(0.5).sub(abs(v.sub(row).sub(0.5))).mul(course);
-        const wall = smoothstep(laidUp.y, laidUp.y.add(0.4), p.y).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).toVar();
+        const wall = smoothstep(from, from.add(0.4), p.y).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).toVar();
         gap.assign(smoothstep(select(colossus, float(0.13), float(0.15)), 0.015, min(inU, inV).add(colour.y.sub(1).mul(0.06))).mul(wall).mul(float(1).sub(smoothstep(70, select(colossus, float(330), float(190)), far))));
         // (Here and there rain has worn a colossus's stones into one: a net of joints all alike is a drawing of blocks.)
         const worn = sin(p.x.mul(0.43).add(p.y.mul(0.31)).add(sin(p.y.mul(0.53)))).mul(sin(p.z.mul(0.39).sub(p.y.mul(0.27))));
