@@ -9,6 +9,7 @@ import { runAt, SIZE, STRUCK } from '../world/standingWave.ts';
 import { aurora, auroraNow } from './aurora.ts';
 import type { Tier } from './tierGovernor.ts';
 import { seams } from './seams.ts';
+import { peakThrough } from './skyLightNode.ts';
 import { skyAlong, water } from './waterNodes.ts';
 import { windTime } from './windNode.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
@@ -52,12 +53,14 @@ export function waveIce(tier: Tier) {
   const behind = pow(max(dot(look, water.keyDir), 0), 2.5), over = max(water.keyDir.y, 0), edge = pow(float(1).sub(max(dot(n, look.negate()), 0)), 5).mul(0.8).add(0.03);
   const tint = mix(c3('#0A7F86'), c3('#7FF5DC'), thin) as Vec3, sun = (water.sunLight as unknown as Vec3).mul(behind.mul(0.85).add(over.mul(0.1)).add(0.03)), sky = (water.skyLight as unknown as Vec3).mul(0.3);
   const through = tint.mul(sun.mul(thin.mul(thin).mul(0.9).add(0.16)).add(sky.mul(thin.mul(0.7).add(0.6)))).mul(fine.a.mul(0.5).add(0.72)).mul(white.mul(0.45).oneMinus());
+  // The last red of the day, that is on the peaks, goes into its crest too: what is lit from outside alone stays green ice.
+  const last = peakThrough(positionWorld.y).mul(mix(c3('#FF9A86'), c3('#FFD9C4'), fine.a)).mul(thin.mul(0.5).add(0.16)).mul(fine.a.mul(0.5).add(0.72)) as Vec3;
   const wave = sin(run.mul(0.13).add(windTime.mul(0.5)).add(broad.r.mul(9))).mul(0.5).add(0.5) as Float, lights = mix(c3('#19F2A6'), c3('#7E58FF'), smoothstep(0.35, 0.75, broad.b)).mul(wave.mul(wave).mul(0.5).add(0.1)).mul(fine.a.mul(0.8).add(0.3)).mul(auroraNow).mul(thin.mul(0.6).add(0.35));
   const back = reflect(look, n).toVar() as Vec3, mirror = skyAlong(back).add(aurora.node(back).mul(auroraNow)).mul(edge).mul(white.oneMinus());
   // A pane that was struck: long splinters out from one place, smaller the nearer to it.
   const d = vec2(across.sub(STRUCK_A), run.sub(STRUCK_RUN)).toVar(), r = length(d).max(0.05).toVar(), star = seamWhere(vec2(log2(r).mul(0.7), atan(d.y, d.x).mul(2.5465)).add(fine.rb.sub(0.5).mul(0.16)).add(40), float(46).sub(r)).mul(r);
   const gold = smoothstep(float(0.2).add(far.mul(0.0024)), 0, star.sub(0.03)).mul(smoothstep(46, 6, r.add(broad.r.mul(20)))).toVar(), halo = smoothstep(32, 0, r).pow(2).mul(0.12);
-  m.emissiveNode = (through.add(mirror).add(lights) as Vec3).mul(snow.oneMinus()).add((c3('#FFB23E') as Vec3).mul(gold.mul(2.6).add(halo)));
+  m.emissiveNode = (through.add(last).add(mirror).add(lights) as Vec3).mul(snow.oneMinus()).add((c3('#FFB23E') as Vec3).mul(gold.mul(2.6).add(halo)));
   m.name = `standing wave (${tier})`;
   return m;
 }
