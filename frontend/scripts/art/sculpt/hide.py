@@ -17,7 +17,7 @@ from tidewyrm import BACK, BELLY, FIN, FIN_EDGE, PALE, SIDE, SPAR  # noqa: E402
 
 N, SKIN = 1024, 0.82          # texels a side; how much of the width is skin
 HIDE_M, ROUND_M = 7.0, 9.4    # metres down the picture, and round the skin
-DEEP = '#0A3A52'
+DEEP = '#07293A'
 v, u = (np.mgrid[0:N, 0:N] + 0.5) / N
 s = np.clip(u / SKIN, 0, 1)
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))  # noqa: E731
@@ -31,7 +31,8 @@ def soft(rows, cols, seed):
 
 def scales(rows, cols, long=1.75, seed=1):
     """(how high a scale stands here, 0 to 1; which one it is; how near its free edge) for rows of scales, each row over the next toward the tail."""
-    y, x = v * rows, s * cols
+    # Grown, not laid: the rows wander, and crowd and spread as they go.
+    y, x = v * rows + .55 * soft(4, 3, seed + 20) + .16 * soft(19, 17, seed + 30), s * cols + .40 * soft(6, 4, seed + 40) + .14 * soft(23, 19, seed + 50)
     high, who, rim = np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N))
     done = np.zeros((N, N), bool)
     hue = np.random.default_rng(seed).uniform(0, 1, (rows, cols + 1))
@@ -56,7 +57,8 @@ small, who, rim = scales(38, 34)
 large, who2, rim2 = scales(22, 20, seed=2)                    # broader ones over the back
 t = smooth(.35, .55, up + .06 * lump)
 high, who, rim = small * (1 - t) * .8 + large * t, np.where(t > .5, who2, who), np.where(t > .5, rim2, rim)
-plate = (v * 20) % 1.0                                        # the belly's plates run right across
+across = np.minimum(s, 1 - s) / .14                            # 0 at the middle of the belly, 1 where it ends
+plate = (v * 20 - .45 * across ** 2 + .22 * soft(7, 4, 11)) % 1.0  # the belly's plates run right across, bowed
 belly = smooth(-.62, -.76, up + .03 * lump)
 high = high * (1 - belly) + belly * (0.2 + 0.8 * plate ** .8 * smooth(1.0, .94, plate))
 
@@ -69,11 +71,16 @@ col = mix(col, c(DEEP), .72 * bars)
 line = np.exp(-((up + .22 + .05 * lump) / .10) ** 2)          # a pale line along its side, broken into spots
 col = mix(col, c(PALE), .85 * line * smooth(-.35, .35, np.cos(2 * np.pi * v * 11) + .5 * fine))
 col = mix(col, c(PALE), smooth(-.38, -.58, up + .05 * lump) * .8)
+stain = smooth(-.15, .55, soft(9, 9, 12) + .5 * fine + .35 * across)
 col = mix(col, c(BELLY), belly)
+col = mix(col, c('#6E6A3E'), .42 * belly * stain)             # old weed in it, more toward the sides
 sheen = np.array([.35, .10, -.25])                            # one scale is greener, the next bluer
-col = col * (1 + .26 * (who[..., None] - .5) * (1 + sheen) * (1 - belly[..., None])) * (.62 + .50 * np.clip(high, 0, 1))[..., None] * (1 + .10 * fine[..., None])
+col = col * (1 + .46 * (who[..., None] - .5) * (1 + sheen) * (1 - belly[..., None])) * (.44 + .66 * np.clip(high, 0, 1))[..., None] * (1 + .10 * fine[..., None])
 col = mix(col, col * 1.55 + .015, .45 * rim * (1 - belly))
-metres = .040 * high + .003 * fine
+metres = .040 * high * (.75 + .5 * who) + .003 * fine
+scar = np.exp(-((soft(3, 4, 15) + .10 * fine) / .020) ** 2) * smooth(.2, .6, soft(5, 5, 16)) * (1 - belly)   # where a hook or a tooth once went along it
+col = mix(col, c('#6FA39A'), .30 * scar)
+metres = metres * (1 - .7 * scar)
 rough = .50 - .20 * np.clip(high, 0, 1) + .08 * fine + .10 * belly
 ao = .55 + .45 * smooth(.15, .6, high)
 
