@@ -1,0 +1,5 @@
+ok   title (6 s played in 17 s) {} {"steps":192,"films":1}
+  ... first fight, 45 s: 592 steps, {"at":[-19.5,49.6,33.5],"health":"190/190","alive":true,"level":2,"coins":38,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skitterling 1.5 m","emberhusk 8.5 m","zombie 13.7 m"],"panel":[]}
+ok   first fight (36 s played in 78 s) {"weapon":"Tidepiercer","dug":0} {"steps":1097,"swings":21,"casts":11,"dodges":3,"roars":2,"metres":240}
+  holds 307 MB and 387 MB on the card (387 at the most), with 53 models, before: 65.2 MB  1390 of buffer  small; 20.0 MB  15 of 1024x1024x1 rgba8unorm-srgb; 19.5 MB  2 of 1536x1248x1 rgba8unorm; 17.3 MB  1 of 512x512x13 rgba8unorm-srgb; 17.3 MB  1 of 512x512x13 rgba8unorm; 16.9 MB  2 of 1792x618x1 rgba16float; 13.5 MB  3 of buffer  4.5 MB; 13.3 MB  1 of 512x512x10 rgba8unorm-srgb
+  ... long haul, 45 s: 2949 steps, {"at":[33.2,47.3,196.2],"health":"260/260","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skitterling 5.1 m","skitterling 6.2 m"],"panel":[]}
