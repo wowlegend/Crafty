@@ -2,11 +2,11 @@
 // a thrown axe, a wave of light, cracked ground, bolts. A lazy chunk (ArmsSlot.tsx). It also steps arms/armsWorld.ts, so
 // a flight and its picture are one thing on one clock.
 //
-// Every mesh is made once at mount and shown when needed: a material made mid-fight compiles mid-fight. Light is additive
-// vertex colour, black being nothing, so one basic material reads the same on both renderers.
+// Every mesh is made once at mount and shown when needed: a material made mid-fight compiles mid-fight. What is light is in armsLight.ts.
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { MeshBasicNodeMaterial } from 'three/webgpu';
 import type { Element } from '../store/gameState.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
@@ -29,7 +29,8 @@ import { FROST_FILL_S } from './strike.ts';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
-import { flashLook, makeSkyPieces } from './skyPieces.ts';
+import { cold, flash, frost, gust, lance, quake, wave, whirl } from './armsLight.ts';
+import { makeSkyPieces } from './skyPieces.ts';
 import { registerPooledLight } from '../render/lightPool.tsx';
 import { PuffFire } from '../render/puffFire.tsx';
 import { giveVerbs } from './verbGifts.ts';
@@ -47,67 +48,7 @@ const ICE = 48;
 /** The Ghost Blades at their best tier are 4, and the Rift's boon three times over is 6 more: as many for a player and four friends. */
 const BLADES = 50;
 
-/** Light: vertex colours added to what is behind. `gain` over 1 is what the bloom picks up. */
-const light = (color: string, gain = 1.6) => new THREE.MeshBasicMaterial({
-  vertexColors: true, color: new THREE.Color(color).multiplyScalar(gain), transparent: true, opacity: 1, depthWrite: false,
-  side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
-});
-
-/** A strip between two curves: `at(u, v)` gives a point, `lit(u, v)` its brightness. */
-type Spot = (u: number, v: number) => Triple;
-function strip(n: number, rows: readonly number[], at: Spot, lit: (u: number, v: number) => number) {
-  const pos: number[] = [], col: number[] = [], index: number[] = [];
-  for (let i = 0; i <= n; i++) for (let j = 0; j < rows.length; j++) {
-    const u = i / n, v = rows[j];
-    pos.push(...at(u, v));
-    const l = lit(u, v);
-    col.push(l, l, l);
-    if (i < n && j < rows.length - 1) {
-      const a = i * rows.length + j, b = a + rows.length;
-      index.push(a, b, a + 1, a + 1, b, b + 1);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(index);
-  return g;
-}
 const TAU = Math.PI * 2;
-const onGround = (r: number): Spot => (u, v) => [Math.cos(u * TAU) * (r + v), 0, Math.sin(u * TAU) * (r + v)];
-
-/** A low wall of cold standing round it. */
-const wallGeometry = () => strip(72, [0, 0.4, 1], (u, v) => [Math.cos(u * TAU), v, Math.sin(u * TAU)], (u, v) => (1 - v) ** 2 * (0.7 + 0.3 * Math.sin(u * TAU * 23)));
-/** Across a blade's light, from behind its edge (0) to the edge: bright lines with dark ones between, as fight/effects.ts leaves them, and nothing at the rim. */
-const BRUSH: ReadonlyMap<number, number> = new Map([[-0.9, 0], [-0.66, 0.1], [-0.55, 0.03], [-0.42, 0.24], [-0.33, 0.06], [-0.22, 0.46], [-0.14, 0.14], [-0.055, 0.9], [-0.015, 2.1], [0.02, 0]]);
-const brush = (v: number) => [...BRUSH].find(([k]) => Math.abs(k - v) < 1e-4)?.[1] ?? 0;
-/** A ring on the ground, dying away toward the middle. */
-const ringGeometry = (depth: number) => strip(72, [...BRUSH.keys()].map((v) => v * depth), onGround(1), (u, v) => brush(v / depth) * (0.8 + 0.2 * Math.sin(u * TAU * 7 + v * 30)) * 0.7);
-/** A blade's whole circle, brightest where it is now. */
-const whirlGeometry = () => strip(72, [...BRUSH.keys()], onGround(1), (u, v) => u ** (2.2 - v) * brush(v) * 0.7);
-/** A crescent opening along +Z: the wave. */
-const crescentGeometry = () => strip(48, [...BRUSH.keys()], (u, v) => {
-  const a = (u - 0.5) * 2.7;
-  const w = v * Math.max(0, Math.cos(a * 1.1)) ** 1.2;
-  return [Math.sin(a) * (1 + w), 0, Math.cos(a) * (1 + w) - 0.7];
-}, (u, v) => brush(v) * Math.sin(u * Math.PI) ** (0.7 - v));
-/** A lance of light along +Z, 1 long, two planes crossed. */
-function lanceGeometry() {
-  const g = new THREE.BufferGeometry();
-  const pos: number[] = [], col: number[] = [], index: number[] = [];
-  for (const [ax, ay] of [[1, 0], [0, 1]]) {
-    const o = pos.length / 3;
-    for (const [z, w, l] of [[0, 0.02, 0], [0.55, 0.1, 0.5], [0.9, 0.12, 1.3], [1, 0.005, 1.6]]) {
-      pos.push(-ax * w, -ay * w, z, 0, 0, z, ax * w, ay * w, z);
-      col.push(0, 0, 0, l, l, l, 0, 0, 0);
-    }
-    for (let i = 0; i < 3; i++) for (const k of [0, 1]) { const a = o + i * 3 + k; index.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
-  }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(index);
-  return g;
-}
 /** Crystals of clear ice, each `[x, z, tall, wide, lean]`, leaning the way out of (0, 0). A facet is pale at its edges and deep in its middle, as ice
  *  is that light goes round in; the colours carry that, so one plain lit material does for both renderers. */
 function crystals(list: readonly (readonly [x: number, z: number, tall: number, wide: number, lean: number])[]) {
@@ -185,22 +126,22 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3
 function build() {
   const root = new THREE.Group();
   root.name = 'arms-vfx';
-  const mesh = (geometry: THREE.BufferGeometry, material: THREE.MeshBasicMaterial, n: number) => Array.from({ length: n }, () => {
-    const m = new THREE.Mesh(geometry, material.clone());
-    m.visible = false;
-    m.frustumCulled = false;
-    m.renderOrder = 5;
-    root.add(m);
-    return m;
-  });
-  const ring = ringGeometry(0.34), thin = ringGeometry(0.16), wall = wallGeometry(), whirl = whirlGeometry();
-  const white = light('#ffffff');
-  const kinds = {
-    flash: mesh(new THREE.SphereGeometry(1, 32, 20), flashLook() as unknown as THREE.MeshBasicMaterial, 3),
-    nova: mesh(ring, light('#8FE6FF', 2.2), 2), cold: mesh(wall, light('#8FE6FF', 1.3), 2),
-    quake: mesh(thin, white, 3), whirl: mesh(whirl, white, 2), gust: mesh(thin, white, 2),
-    thrust: mesh(lanceGeometry(), white, 3), wave: mesh(crescentGeometry(), light('#FFD9A0', 2.4), 3),
+  const ready: THREE.Mesh[] = [];
+  const some = ({ shape, look }: { shape: THREE.BufferGeometry; look: MeshBasicNodeMaterial }, n: number) => {
+    ready.push(new THREE.Mesh(shape, look));
+    return Array.from({ length: n }, () => {
+      const m = new THREE.Mesh(shape, look.clone());
+      m.visible = false;
+      m.frustumCulled = false;
+      m.renderOrder = 5;
+      root.add(m);
+      return m;
+    });
   };
+  const round = whirl();
+  const kinds = { flash: some(flash(), 3), nova: some(frost(), 2), cold: some(cold(), 2), quake: some(quake(), 3), whirl: some(round, 2), gust: some(gust(), 2), thrust: some(lance(), 3), wave: some(wave(), 3) };
+  for (const m of kinds.cold) m.material.color.set('#8FE6FF').multiplyScalar(1.3);
+  for (const m of kinds.wave) m.material.color.set('#FFC27A').multiplyScalar(1.9);
   const instanced = (geometry: THREE.BufferGeometry, material: THREE.Material, n: number) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
     m.count = 0;
@@ -215,7 +156,8 @@ function build() {
   const axes = Array.from({ length: 4 }, () => {
     const g = new THREE.Group();
     const model = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
-    const trail = new THREE.Mesh(whirl, light('#EAF4FF', 1.2));
+    const trail = new THREE.Mesh(round.shape, round.look.clone());
+    trail.material.color.set('#EAF4FF').multiplyScalar(1.2);
     trail.scale.setScalar(0.68);
     model.rotation.x = Math.PI / 2;
     g.add(model, trail);
@@ -227,7 +169,7 @@ function build() {
   const floe = instanced(slabGeometry(), new THREE.MeshStandardMaterial({ color: '#D6F4FF', emissive: '#3FA9D8', emissiveIntensity: 0.22, roughness: 0.22, flatShading: true }), 260);
   floe.receiveShadow = true;
   const ghosts = instanced(ghostBlade(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.92, toneMapped: false }), BLADES);
-  const called = makeSkyPieces();
+  const called = makeSkyPieces(ready);
   root.add(called.root);
   return { root, kinds, ice, shards, rocks, axes, ghosts, floe, called };
 }
