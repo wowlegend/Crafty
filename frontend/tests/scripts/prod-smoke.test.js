@@ -13,6 +13,8 @@ describe('prod-smoke refuses a broken bundle', () => {
     for (const t of ['Failed to load resource: favicon.ico 404', 'NotAllowedError: A user gesture is required to request Pointer Lock.', '', null]) {
       expect(isFatalMessage(t), String(t)).toBe(false);
     }
+    const gone = 'Failed to load resource: the server responded with a status of 404 (Not Found)';
+    expect([isFatalMessage(gone, 'http://localhost:4173/api/hero'), isFatalMessage(gone, 'http://localhost:4173/assets/api/three.js'), isFatalMessage(gone)]).toEqual([false, true, true]);
   });
 
   it('a shader the card refused, or never finished, a page that built none, or a coast with no sea', () => {

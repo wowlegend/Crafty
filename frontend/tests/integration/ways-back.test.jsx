@@ -48,12 +48,14 @@ beforeEach(() => {
   window.HTMLMediaElement.prototype.play = () => Promise.resolve();
   window.HTMLMediaElement.prototype.pause = () => {};
   document.exitPointerLock = vi.fn();
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }); // jsdom lays nothing out, and has no workers: the shop's book stays unpainted
+  vi.stubGlobal('Worker', class { postMessage() {} terminate() {} });
   resetInput();
   asks = vi.fn();
   useGameStore.setState({ ...useGameStore.getInitialState(), gameStarted: true, isAlive: true, isSpawnChunkLoaded: true, worldDrawn: true, requestPointerLock: asks,
     selectedVillager: BRAM, activeChestCoords: '1_2_3' });
 });
-afterEach(() => { cleanup(); resetInput(); h.touch = false; delete document.exitPointerLock; });
+afterEach(() => { cleanup(); resetInput(); h.touch = false; delete document.exitPointerLock; vi.unstubAllGlobals(); });
 
 describe.each([['a mouse', false], ['a finger', true]])('with %s', (_hand, touch) => {
   beforeEach(() => { h.touch = touch; });

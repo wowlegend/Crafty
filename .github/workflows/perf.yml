@@ -14,6 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       what: { description: 'which of the measurements below, as a list', default: '["card"]' }
+      args: { description: 'parts: what scripts/perf/card-parts.mjs is asked', default: '--places field,night' }
   pull_request:
     types: [labeled] # `speed-test`: the game's own speed test, here and in Safari (safari.yml)
 
@@ -49,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ${{ fromJSON(inputs.what || (github.event_name == 'pull_request' && '["test"]') || (contains(github.event.head_commit.message, '[measure stops]') && '["stops"]') || '["split"]') }}
+        what: ${{ fromJSON(inputs.what || (github.event_name == 'pull_request' && '["test"]') || (contains(github.event.head_commit.message, '[measure stops]') && '["stops"]') || (contains(github.event.head_commit.message, '[measure parts ') && '["parts"]') || '["split"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,7 +63,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - name: Build this commit
-        if: contains(fromJSON('["passes","profile","card","busy","begin","test","split","stops"]'), matrix.what)
+        if: contains(fromJSON('["passes","profile","card","busy","begin","test","split","stops","parts"]'), matrix.what)
         env:
           CRAFTY_READABLE: ${{ contains(fromJSON('["profile","split","stops"]'), matrix.what) && '1' || '' }}
         run: npm run build
@@ -130,6 +131,20 @@ jobs:
         shell: bash --noprofile --norc {0}
         run: |
           sleep 20; node scripts/perf/card.mjs; node scripts/perf/card.mjs
+      # What single things in the picture ask of it, and how they look on it.
+      - name: What the things that are asked about cost the card, and their pictures
+        if: matrix.what == 'parts'
+        shell: bash --noprofile --norc {0}
+        env: { ARGS: '${{ inputs.args }}', SAID: '${{ github.event.head_commit.message }}' } # or a commit says it: `[measure parts --places walk,night --cases 'without cape']`
+        run: |
+          sleep 20; [ -n "$ARGS" ] || ARGS=$(sed -n 's/.*\[measure parts \(.*\)\].*/\1/p' <<< "$SAID" | head -1)
+          args=(); while IFS= read -r a; do args+=("$a"); done < <(xargs -n1 <<< "$ARGS")
+          node scripts/perf/card-parts.mjs "${args[@]}"
+          node scripts/perf/card-parts.mjs --tiers high --cases none --shots "$RUNNER_TEMP/parts" "${args[@]}"
+          cd "$RUNNER_TEMP/parts" && for p in *.png; do sips -s format jpeg -s formatOptions 80 -Z 1800 "$p" --out "${p%.png}.jpg" > /dev/null && rm "$p"; done # a screen of a laptop's is ten megabytes
+      - uses: actions/upload-artifact@v7
+        if: matrix.what == 'parts'
+        with: { name: parts, path: '${{ runner.temp }}/parts', if-no-files-found: ignore, retention-days: 3 }
       # What a player's phone runs from the game's settings (src/speedTest/), at the sizes of a phone, a tablet and a laptop:
       # its numbers here and there are of the same scenes, by the same timers.
       - name: The game's own speed test
@@ -172,3 +187,18 @@ jobs:
         run: |
           sleep 40; uptime
           node scripts/perf/play-perf.mjs --tier high --only load,walk,night,stream --loads 1 --profile --label head
+
+  seen: # git fetch origin refs/look/<sha>-parts
+    name: their pictures
+    needs: measure
+    if: always() && (contains(inputs.what, 'parts') || contains(github.event.head_commit.message, '[measure parts ')) && needs.measure.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # the pictures, outside refs/heads
+    defaults: { run: { working-directory: . } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { pattern: parts, path: seen, merge-multiple: true }
+      - run: frontend/scripts/ci/publish-ref.sh seen "refs/look/${{ github.sha }}-parts"

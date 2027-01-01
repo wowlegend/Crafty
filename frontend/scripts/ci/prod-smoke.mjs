@@ -96,8 +96,10 @@ export function offlineVerdict({ active, precached, expected, booted, fromWorker
 }
 
 /** PURE: is this console/page message worth failing over? */
-export function isFatalMessage(text) {
+export function isFatalMessage(text, url = '') {
   if (!text) return false;
+  // `vite preview` serves the files and has no server of the game's: what a page asks of one is answered by nobody here.
+  if (/status of 404/.test(text) && /^https?:\/\/[^/]+\/api\//.test(url)) return false;
   // React dev warnings cannot appear in a production build, so anything here is real. The two exclusions
   // are environment noise with no bearing on whether the app runs.
   // NARROW on purpose. `favicon` alone once excluded "TypeError: cannot read favicon of undefined in
@@ -134,7 +136,7 @@ if (import.meta.main) {
     const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage();
     page.on('pageerror', (e) => errors.push(`pageerror: ${e && e.message ? e.message : e}`));
     page.on('console', (m) => {
-      if (m.type() === 'error' && isFatalMessage(m.text())) errors.push(`console.error: ${m.text()}`);
+      if (m.type() === 'error' && isFatalMessage(m.text(), m.location().url)) errors.push(`console.error: ${m.text()}`);
     });
     await page.addInitScript(takeSoftCard);
     await page.addInitScript(watchTheCard);

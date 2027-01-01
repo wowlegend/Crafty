@@ -4,6 +4,7 @@
 // and the clock runs until the card is done, so a machine that is busy with something else hardly shows.
 //   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,fight,night] [--software]
 //   --land 1112396542009   in another land than the first, or in it under a law (src/world/law.ts)
+//   --founder   by who has the founder's pack: the cape, the crowned lantern and the name in the wall by the fire (places wall, wall-night, walk, night)
 //   --by-pass   instead: every pass of the frame left out in turn, by its size and kind, the world's also with its corners and without its points, and what is
 //               left when none is drawn
 //   --shots <dir> [--cases 'all points']   no timing: the same moments drawn each way, in motion, as pictures
@@ -52,6 +53,8 @@ const POSES = {
   wreck: { position: [-99.4, 12.3, -635.7], lookAt: [-113, 11, -637] }, 'wreck-hold': { position: [-109.5, 9, -634.6], lookAt: [-115.2, 7.9, -637.5] },
   // Before the pools of the nearest warm spring.
   spring: { by: 'hotspring', position: [1096.6, 70.4, 484.5], lookAt: [1112, 67, 488] },
+  // Before the low wall by the village's fire that has its keeper's name in it (render/KeepersStone.tsx).
+  wall: { position: [-2.2, 53.6, -0.8], lookAt: [-4.5, 52.4, -6] }, 'wall-night': { hour: 0.76, position: [-2.2, 53.6, -0.8], lookAt: [-4.5, 52.4, -6] },
   // Before a cliff over a river, dressed (world/cliffSide.ts).
   cliff: { position: [-712, 31, 292], lookAt: [-740, 35, 272] },
   torrent: { position: [122, 39, 1205], lookAt: [133, 62, 1306] },
@@ -118,7 +121,7 @@ const CASES = {
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'no sky in the shine': { less: ['shine'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   'no lamps': { less: ['lamps'] }, 'the sky behind all': { less: ['sky last'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', wreck: '^sunken-ship$', grotto: '^blue-grotto$', bay: '^frozen-bay$', wyrm: '^pale-wyrm$', fireworks: '^(fireworks|paper-lanterns)$', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', 'the crowd': '^crowd', 'what is seen through': SEEN_THROUGH, shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^trees', wreck: '^sunken-ship$', grotto: '^blue-grotto$', bay: '^frozen-bay$', wyrm: '^pale-wyrm$', fireworks: '^(fireworks|paper-lanterns)$', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', 'the crowd': '^crowd', 'what is seen through': SEEN_THROUGH, shadows: '-shadows$', cape: '^founder cape$', lantern: '^lantern( glass| flame)?$', 'the name in the wall': '^keepers (stone|flame)$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
@@ -215,6 +218,12 @@ async function on({ share, grass = 'thick', frames = 30 }) {
   for (let i = 0; i < frames; i++) { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); await queue.onSubmittedWorkDone(); }
   window.__clock = clock;
 }
+/** IN THE PAGE, before the game: this browser's hero has the founder's pack (net/keptHero.ts), and wears it. */
+function founder() {
+  const none = {};
+  localStorage.setItem('crafty_kept_hero', JSON.stringify({ hero: '0'.repeat(16), rev: 1, worlds: none, away: none, left: none, sent: none, line: none, owns: ['founder'] }));
+  localStorage.setItem('crafty.look', '0.0.0.0.0.0.0.0.0.0.1.1');
+}
 /** And the crowd of the night by day, with powers thrown into it. */
 const SCENES = { ...TIMED, fight: {
   async enter(p) { const made = await TIMED.night.enter(p); await openBook(p); await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); }); await delay(1500); return made; },
@@ -240,7 +249,7 @@ let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
-    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: arg('--land') ? [leavePasses, `localStorage.setItem('crafty_world_save_local_card', JSON.stringify({ game_state: { worldSeed: ${Number(arg('--land'))} } })); sessionStorage.setItem('crafty.boot', JSON.stringify({ fresh: true, world: 'local_card' }));`] : leavePasses, search: arg('--search', '&grass=thick') });
+    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: [...(process.argv.includes('--founder') ? [founder] : []), ...(arg('--land') ? [leavePasses, `localStorage.setItem('crafty_world_save_local_card', JSON.stringify({ game_state: { worldSeed: ${Number(arg('--land'))} } })); sessionStorage.setItem('crafty.boot', JSON.stringify({ fresh: true, world: 'local_card' }));`] : [leavePasses])], search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
       if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.weather(at.weather ?? null); window.__craftyLookbook.setCycle(at.hour ?? 0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].towers ? await withTowers(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {

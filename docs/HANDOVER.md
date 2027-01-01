@@ -90,7 +90,8 @@ Nothing is half built. These are the ends that are loose, and how much is known 
   like "break 30 blocks". Digging and building stay.
 - **For everybody,** children to adults: a young player is never a reason to make it shallower, softer or without real stakes. Easy to read is the
   virtue. A level gained fills health and mana on purpose.
-- **Money:** nothing in the game is sold today. Crates cost coins that are earned by playing, their chances are shown, and a repeat becomes useful.
+- **Money:** nothing in the game is sold today. A founder's pack is built and shut (`decisions.d/2027-01-01-the-shop.md`): what is sold for money makes nobody stronger, and is
+  never won by chance. Crates cost coins that are earned by playing, their chances are shown, and a repeat becomes useful.
 - **Friends** come by a private link and there is no open chat.
 - **The main address** is crafty.neondrop.gg. The one before, crafty-game.vercel.app, stays up, hands its saved worlds over and sends players on
   as long as `frontend/public/home.json` says so.
@@ -98,7 +99,8 @@ Nothing is half built. These are the ends that are loose, and how much is known 
 ## Only its owner
 
 - What strangers may come into: `vars` in `wrangler.jsonc`. The open worlds, AI agents as players and villages kept by friends are open at their word
-  since 31 December; "Save my hero" (`HEROES_KEPT`) is built and shut until they say so.
+  since 31 December; "Save my hero" (`HEROES_KEPT`) is built and shut until they say so. So is the
+  shop, whose switch is a secret of the Worker's that `frontend/scripts/shop/setup.mjs` sets on their computer, and it opens "Save my hero" too.
 - Anything that costs money, GitHub's settings and releases, what a real phone feels like, the sound mix by ear.
 - Main refuses a forced push by a rule of theirs. Never go round it. Its history was written anew once, on 24 December (16:05 UTC), so that every
   commit carries the owner's name. Never merge a branch from before that: bring over only what main lacks, on a new branch.

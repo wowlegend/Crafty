@@ -5,6 +5,7 @@ name: cloudflare
 # With the label `there`, a Mac plays it at its own address, in Chrome, Firefox, Safari and an iPhone's Safari.
 # Three machines also try a village there, one after the other: started, built on by a friend, found again and ended (frontend/scripts/cloud/village-there.mjs).
 # With the label `move`, a Mac opens the game's old address with worlds kept there, in each browser, and looks for them at the new one.
+# Another machine serves it with its shop open, and whole purchases are tried in a browser with a Stripe that takes no money (frontend/scripts/cloud/see-shop.mjs).
 # With the label `cost`, a Mac also counts what one visit asks of whoever serves the game (frontend/scripts/perf/visit-cost.mjs).
 on:
   pull_request:
@@ -15,6 +16,11 @@ on:
       - 'frontend/api/**'
       - 'frontend/src/net/**'
       - 'frontend/src/open/**'
+      - 'frontend/src/shop/**'
+      - 'frontend/src/ui/shop/**'
+      - 'frontend/src/ui/book/**'
+      - 'frontend/scripts/shop/**'
+      - 'frontend/public/brand/gift.html'
       - 'frontend/scripts/cloud/**'
       - 'frontend/public/_headers'
       - 'frontend/package.json'
@@ -47,7 +53,7 @@ jobs:
         env: { OPEN_WORLDS: 'yes' } # the title's door to them
         run: |
           npx --yes wrangler@4.177.0 dev --port 8787 --host localhost:8787 --var OPEN_WORLDS:yes --var HEROES_KEPT:yes --var AGENTS:yes --var VILLAGES:yes --var CROWD:yes > "$RUNNER_TEMP/served.txt" 2>&1 &
-          for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:8787/ && exit 0; sleep 3; done
+          for _ in $(seq 110); do curl -sf -o /dev/null http://localhost:8787/ && exit 0; sleep 3; done
           tail -50 "$RUNNER_TEMP/served.txt"; exit 1
       - name: An open world, with a crowd in it and with those who do not behave
         run: cd frontend && node scripts/cloud/crowd.mjs --players 12 --seconds 10 --check --at ws://localhost:8787 && node scripts/cloud/rude.mjs --at http://localhost:8787
@@ -83,6 +89,32 @@ jobs:
       - if: failure()
         run: tail -100 "$RUNNER_TEMP/served.txt"
 
+  sells: # the same with its shop open, and a Stripe beside it that takes no money
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Serve it, and the pretend Stripe
+        run: |
+          npx --yes wrangler@4.177.0 dev --port 8787 --host localhost:8787 --var HEROES_KEPT:no --var CROWD:yes --var SHOP:yes --var STRIPE_KEY:rk_test_pretend --var STRIPE_HOOK:whsec_pretend \
+            --var STRIPE_AT:http://localhost:8799 --var SHOP_CONTACT:pay@example.com > "$RUNNER_TEMP/served.txt" 2>&1 &
+          (cd frontend && node scripts/shop/pretend.mjs --port 8799 --hook 'http://localhost:8787/api/hero?stripe' > "$RUNNER_TEMP/stripe.txt" 2>&1) &
+          for _ in $(seq 110); do curl -sf -o /dev/null http://localhost:8787/ && exit 0; sleep 3; done
+          tail -50 "$RUNNER_TEMP/served.txt"; exit 1
+      - run: cd frontend && npx playwright install chromium
+      - name: The founder's pack is bought, given up, paid twice, given by a grown-up and given back
+        run: |
+          set -o pipefail; mkdir -p "$RUNNER_TEMP/open/shop"
+          cd frontend && node scripts/cloud/see-shop.mjs --at http://localhost:8787 --stripe http://localhost:8799 --out "$RUNNER_TEMP/open/shop" 2>&1 | tee "$RUNNER_TEMP/open/shop/log.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: open-shop, path: '${{ runner.temp }}/open', if-no-files-found: ignore, retention-days: 3 }
+      - if: failure()
+        run: tail -40 "$RUNNER_TEMP/stripe.txt"; grep -v 'custom build' "$RUNNER_TEMP/served.txt" | tail -60
+
   seen: # git fetch origin refs/robot/<sha>-open
     name: what they saw
     needs: serves
@@ -96,6 +128,20 @@ jobs:
       - uses: actions/download-artifact@v7
         with: { pattern: open, path: seen, merge-multiple: true }
       - run: frontend/scripts/ci/publish-ref.sh seen "refs/robot/${{ github.event.pull_request.head.sha }}-open"
+
+  sold: # git fetch origin refs/robot/<sha>-shop
+    name: what the shop looks like
+    needs: sells
+    if: always() && needs.sells.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # the pictures, outside refs/heads
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { pattern: open-shop, path: seen, merge-multiple: true }
+      - run: frontend/scripts/ci/publish-ref.sh seen "refs/robot/${{ github.event.pull_request.head.sha }}-shop"
 
   there:
     if: github.event.action == 'labeled' && github.event.label.name == 'there'
