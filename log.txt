@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 812 steps, {"at":[251.8,87,-112.6],"health":"320/320","alive":true,"level":7,"coins":1425,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-1.6,0.1,16.2],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["zombie 6.1 m"],"panel":["showInventory"]}
+  ... anything goes, 90 s: 4987 steps, {"at":[233.3,75.7,-157.6],"health":"310/310","alive":true,"level":7,"coins":1428,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"mirror","goal":"mission.mirror.go.three","local":[-46.6,-11.2,34.7],"record":{"turns":{"a":3,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":true,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (215 s played in 102 s) {"where":"mirror","acts":380,"buttons":147,"panels":"Powers BuildingTools Achievements LandMap Settings QuestLog Inventory FieldGuide WorldManager Controls","falls":0} {"steps":6500,"swings":1,"jumps":1,"metres":802}
+       22s presses anything at mirror
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+ok   new world (20 s played in 35 s) {"land":203692246896} {}
+
+robot (keys, dice 2676): 4 of 4 legs, 4 min of play in 2.5 min
