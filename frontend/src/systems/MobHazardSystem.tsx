@@ -223,7 +223,7 @@ function throwChips(g: Stage, h: Hazard, count: number, colors: readonly string[
 function burstLooks(g: Stage, h: Hazard, x: number, y: number, z: number) {
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * 6.283 + rnd() * 0.4, v = h.r * (1.2 + rnd() * 1.5);
-    writePuff(g, next(g), PUFF.burst, x, y + 0.35, z, Math.cos(a) * v, 0.8 + rnd() * 3.2, Math.sin(a) * v, 1.2, 0.7, 1.3 + h.r * 0.25, 1, 1, 1, 0.5 + rnd() * 0.35);
+    writePuff(g, next(g), PUFF.jet, x, y + 0.35, z, Math.cos(a) * v, 0.8 + rnd() * 3.2, Math.sin(a) * v, 1.2, 0.6, 1.3 + h.r * 0.25, 1, 0, 0, 0.5 + rnd() * 0.35);
   }
   for (let i = 0; i < 5 * air(); i++) writePuff(g, next(g), thick(0.5), x, y + 0.6, z, (rnd() - 0.5) * 2.5, 1.5 + rnd() * 2, (rnd() - 0.5) * 2.5, 0.8, 0.8, 2.4, 0.1, 0.09, 0.085, 1.2 + rnd() * 0.7);
   embers(g, x, y + 0.4, z, 18, 5.5);

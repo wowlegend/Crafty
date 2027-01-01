@@ -30,6 +30,7 @@ import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.t
 import { GameMethods } from '../GameMethods.ts';
 import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { makeSkyPieces } from './skyPieces.ts';
+import { registerPooledLight } from '../render/lightPool.tsx';
 import { PuffFire } from '../render/puffFire.tsx';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics, theirBlades } from './relicPowers.ts';
@@ -282,6 +283,7 @@ export function ArmsVfx() {
     });
     return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);
+  useEffect(() => { const off = registerPooledLight(kit.called.light); return () => { off(); }; }, [kit]);
   useEffect(() => () => {
     resetArms();
     kit.root.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose(); } });

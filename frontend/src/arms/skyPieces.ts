@@ -6,6 +6,7 @@ import { Discard, Fn, If, abs, clamp, cos, float, length, mix, normalView, norma
 import { fbm, lavaLook, own, rockLook, rockShape, trailLook, trailShape } from '../render/molten.ts';
 import { PREMULTIPLIED } from '../render/hazardMarkMaterial.ts';
 import { makeFire } from '../render/puffFire.tsx';
+import { makeLightRequest } from '../render/lightPool.tsx';
 import { makeWarmUp } from '../render/warmUp.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { DECAL_LIFT, placeDecal } from '../dragon/marks.ts';
@@ -121,24 +122,30 @@ export function makeSkyPieces() {
     }
   }
 
+  // What is up lights the land about it: the nearest to done is the brightest.
+  const light = { ...makeLightRequest(), anchor: new THREE.Object3D() };
+  const lit = (color: string, intensity: number, distance: number, x: number, y: number, z: number) => { light.color.set(color); light.intensity = intensity; light.distance = distance; light.anchor.position.set(x, y, z); };
+
   return {
-    root, fire,
+    root, fire, light,
     /** One frame: `all`, what is called down now. */
     step(all: typeof sky, now: number, dt: number, camera: THREE.Camera, groundAt?: ((x: number, z: number) => number | null) | null) {
       meteor.visible = hole.visible = false;
+      light.intensity = 0;
       first.visible = warm();
       if (first.visible) first.position.copy(camera.position);
       let falling = 0;
       for (const c of all) {
-        if (c.kind === 'burning') { meteor.visible = true; falling = c.at; falls(c, dt); }
+        if (c.kind === 'burning') { meteor.visible = true; falling = c.at; falls(c, dt); lit('#ff7a2c', 14, 26, meteor.position.x, meteor.position.y, meteor.position.z); }
         else if (c.kind === 'conductive') storms(c, dt);
-        else if (c.kind === 'resonant') { hole.visible = true; draws(c, dt, camera); }
+        else if (c.kind === 'resonant') { hole.visible = true; draws(c, dt, camera); lit('#9a5cff', 9 * hole.scale.x, 15, c.x, c.y + 2.4, c.z); }
       }
       if (fell && !falling) lands(now, groundAt);
       fell = falling;
       const left = struck ? 1 - (now - struck) / PIT_MS : 0;
       pit.visible = left > 0;
       pit.userData.hot = left * left;
+      if (left > 0 && !falling) lit('#ff6a1e', 16 * left * left, 16, on.x, on.y + 1.4, on.z);
     },
   };
 }
