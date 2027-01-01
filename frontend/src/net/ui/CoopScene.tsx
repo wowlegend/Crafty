@@ -10,7 +10,7 @@ import { DuelRing } from './DuelRing.tsx';
 
 /** After the world clock, before every system that moves or strikes a mob: they meet the friends' mobs where they are now. */
 const PRIORITY = -9000;
-const PING_MS = 6000;
+const PING_MS = 10_000;
 const _p = new THREE.Vector3();
 const BEAM = new THREE.CylinderGeometry(0.09, 0.09, 1, 8, 1, true).translate(0, 0.5, 0);
 const RING = new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2);
@@ -18,7 +18,7 @@ const RING = new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2);
 interface Pointed { at: Triple; colour: string; born: number }
 type Light = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
-/** A beam and a falling ring where a friend points, for six seconds. */
+/** A beam and a falling ring where a friend points, for as long as it takes the other to turn round and look. */
 function Ping({ at, colour, born }: Pointed) {
   const root = useRef<THREE.Group>(null);
   const ring = useRef<Light>(null);

@@ -1102,6 +1102,60 @@ describe('one crowd of monsters', () => {
     for (const e of [...first.game.ecs.alliesQuery.entities]) first.game.ecs.ecs.remove(e);
   });
 
+  it.each([['host', 'friend', 14, true], ['friend', 'host', 14, true], ['host', 'friend', 70, true], ['friend', 'host', 14, false]])('a creature both fought, caught by the %s, comes to the %s too (at %s m; fought: %s)', async (catches, other, x, fought) => {
+    const { host, friend } = w, one = w[catches], two = w[other], type = 'runekit';
+    await Promise.all(w.both.map((p) => p.game.creatures.loadCreatures()));
+    host.go({ x: x === 70 ? 0 : x - 4, z: 0 }); friend.go({ x: x + 4, z: 0 });
+    const id = host.spawn(type, x, 0), squad = (p) => p.game.ecs.alliesQuery.entities.filter((e) => e.type === type).length;
+    expect(await w.until(() => host.mob(id) && friend.mob(id), 6), 'SETUP').toBe(true);
+    for (const p of w.both) p.store.setState({ binds: 2 });
+    const said = { host: [], friend: [] };
+    for (const name of ['host', 'friend']) w[name].store.setState({ addNotification: (key) => said[name].push(key) });
+    if (fought) two.game.methods.GameMethods.damageMob(id, 1, 'physical', 'player');
+    await w.seconds(0.5);
+    expect(one.game.methods.GameMethods.captureMob(id)).toBeTruthy();
+    await w.seconds(1);
+    expect([squad(one), squad(two)]).toEqual([1, fought ? 1 : 0]);
+    expect(said[catches]).not.toContain('coop.twin');
+    expect(said[other].includes('coop.twin')).toBe(fought);
+    expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
+    for (const p of w.both) for (const e of [...p.game.ecs.alliesQuery.entities]) p.game.ecs.ecs.remove(e);
+  });
+
+  it('nor does it matter which page ran it when it was fought', async () => {
+    const { host, friend } = w, type = 'runekit';
+    await Promise.all(w.both.map((p) => p.game.creatures.loadCreatures()));
+    host.go({ x: 66, z: 0 }); friend.go({ x: 74, z: 0 });
+    const id = host.spawn(type, 70, 0), squad = (p) => p.game.ecs.alliesQuery.entities.filter((e) => e.type === type).length;
+    expect(await w.until(() => friend.mob(id), 6), 'SETUP').toBe(true);
+    for (const p of w.both) p.store.setState({ binds: 2 });
+    expect(host.mob(id).remote, 'SETUP: the host\'s').toBeFalsy();
+    host.game.methods.GameMethods.damageMob(id, 1, 'physical', 'player');
+    host.go({ x: 0, z: 0 });
+    expect(await w.until(() => friend.mob(id) && !friend.mob(id).remote, 8), 'SETUP: it went to the friend').toBe(true);
+    expect(friend.game.methods.GameMethods.captureMob(id)).toBeTruthy();
+    await w.seconds(1);
+    expect([squad(host), squad(friend)]).toEqual([1, 1]);
+    for (const p of w.both) for (const e of [...p.game.ecs.alliesQuery.entities]) p.game.ecs.ecs.remove(e);
+  });
+
+  it('each goes to the other\'s side by one press, and is told why not while the other is in the air', async () => {
+    const { host, friend } = w;
+    host.go({ x: 0, z: 0 }); friend.go({ x: 90, z: 20 });
+    await w.seconds(1);
+    for (const [one, other] of [[host, friend], [friend, host]]) {
+      const { session } = one.game, to = session.currentPlay().friends[0];
+      expect(session.goTo(to.id)).toBe(null);
+      const at = one.S().resumeSpawn, there = other.at();
+      expect([Math.hypot(at.x - there.x, at.z - there.z) < 1, at.stood]).toEqual([true, true]);
+      one.store.setState({ resumeSpawn: null });
+      to.grounded = false;
+      expect([session.goTo(to.id), one.S().resumeSpawn]).toEqual(['coop.goTo.not', null]);
+      Object.assign(to, { grounded: true, y: to.y + 60 });
+      expect([session.goTo(to.id), one.S().resumeSpawn], 'on an island of the sky').toEqual(['coop.goTo.up', null]);
+    }
+  });
+
   it('a friend\'s squad walks beside them here, and is no monster or ally of this player\'s', async () => {
     const { host, friend } = w;
     const shown = host.game.ecs.companionsQuery.entities;
@@ -1526,7 +1580,7 @@ const JUNK = [undefined, null, true, -1, 0, 1.5, 1e99, -1e99, '', 'x'.repeat(500
 const FIELDS = {
   hello: ['v'], welcome: ['v', 'id', 'world'], here: [], join: ['f'], left: ['i'], look: ['w', 'l', 'b'], away: ['v'], emote: ['k'], ping: ['p'], pack: ['a'], cast: ['s', 'p', 'd'], act: ['n', 'a'],
   dig: ['c'], cells: ['c', 'b'], stow: ['k', 'r', 'd'], chest: ['k', 'r', 'b'], clock: ['v'], world: ['v'], notice: ['k', 'y'], moment: ['n', 'a'], dragon: ['m', 'a', 'w'],
-  mob: ['o', 'm', 'p'], gone: ['id'], give: ['to', 'm', 'p', 'r', 'h', 'a', 'w'], lead: ['id', 'f'], retire: ['id'], hit: ['id', 'd', 'y', 'k', 's', 'l'], kill: ['id', 'b', 'p'], strike: ['id', 'to', 'y', 'd', 'p'], arrow: ['p', 'q'], bound: ['id'],
+  mob: ['o', 'm', 'p'], gone: ['id'], give: ['to', 'm', 'p', 'r', 'h', 'a', 'w'], lead: ['id', 'f'], retire: ['id'], hit: ['id', 'd', 'y', 'k', 's', 'l'], kill: ['id', 'b', 'p'], strike: ['id', 'to', 'y', 'd', 'p'], arrow: ['p', 'q'], bound: ['id'], twin: ['id', 'b'],
 };
 /** The host's world, as far as a friend must not be able to change it. */
 const state = ({ S, mobs }) => {

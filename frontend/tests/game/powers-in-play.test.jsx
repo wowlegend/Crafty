@@ -599,9 +599,9 @@ it('the Journal\'s two feats of magic can be earned: a monster taken with the ha
 it('a reward worth several levels teaches everything they bring, and a save opened at a high level teaches nothing again', () => {
   const said = () => S().addNotification.mock.calls.map(([key]) => key);
   act(() => useGameStore.setState({ level: 1 }));
-  act(() => { useGameStore.setState({ level: 4 }); emit(EVENTS.levelUp, 4); });
+  act(() => { useGameStore.setState({ level: 4 }); emit(EVENTS.levelUp, 4); useGameStore.setState({ binds: 2 }); });
   expect(said()).toEqual(['notice.element.frost', 'notice.element.storm', 'notice.bind']);
-  act(() => { useGameStore.setState((s) => ({ level: 20, worldLoadedAt: s.worldLoadedAt + 1 })); emit(EVENTS.levelUp, 20); });
+  act(() => { useGameStore.setState((s) => ({ level: 20, binds: 4, worldLoadedAt: s.worldLoadedAt + 1 })); emit(EVENTS.levelUp, 20); });
   expect(said()).toHaveLength(3);
 });
 

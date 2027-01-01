@@ -2,7 +2,6 @@
 // lands, and nothing to see: what is drawn is TouchControlsSurface.tsx, on the same rectangles (thumbCluster.ts).
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { settled } from '../game/road.ts';
 import { useT } from '../i18n/i18n.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
@@ -141,8 +140,8 @@ export default function TouchControls() {
     };
   }, []);
 
-  const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
-  const binds = useGameStore((s) => s.binds > 0 && settled(s));
+  const atWheel = useGameStore((s) => s.shipState === 'wheel' || s.shipState === 'gun'); // both hands are full: the gun is the big button's
+  const binds = useGameStore((s) => s.binds > 0);
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), hand = useHand();
   // Under the waking painting nobody sees them, and the browser would build twenty small programs of its own to draw them, just as the game asks for the card.

@@ -2,6 +2,8 @@
 // (a blade, a bomb, a bubble: ../wonders.ts). Instanced draws
 // in the scene's own light, on either renderer.
 import * as THREE from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { opens } from '../../render/seeThroughNode.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { idols, orbit, orbs, pillars } from '../fields.ts';
 import { bearer, inHandOf, stoneOf, theirs } from '../mirror.ts';
@@ -89,8 +91,9 @@ const CIRCLES_M = 0.42;
 export function makeSolids() {
   const group = new THREE.Group();
   group.name = 'powers-solids';
-  const ice = new THREE.InstancedMesh(crystal(), new THREE.MeshStandardMaterial({ color: '#BDE6FF', emissive: '#2A86C8', emissiveIntensity: 0.32, roughness: 0.14, metalness: 0, transparent: true, opacity: 0.86, flatShading: true }), ICE);
-  const rock = new THREE.InstancedMesh(stone(), new THREE.MeshStandardMaterial({ color: '#857A6D', roughness: 0.96, flatShading: true }), STONES);
+  // What stands up out of the ground opens before the lens: the hero's own pillar hid whom they struck.
+  const ice = new THREE.InstancedMesh(crystal(), opens(new MeshStandardNodeMaterial({ color: '#BDE6FF', emissive: '#2A86C8', emissiveIntensity: 0.32, roughness: 0.14, metalness: 0, transparent: true, opacity: 0.86, flatShading: true })), ICE);
+  const rock = new THREE.InstancedMesh(stone(), opens(new MeshStandardNodeMaterial({ color: '#857A6D', roughness: 0.96, flatShading: true })), STONES);
   const blade = new THREE.InstancedMesh(steel(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#5A3208', emissiveIntensity: 0.16, roughness: 0.34, metalness: 0.45, side: THREE.DoubleSide }), BLADES);
   const ball = new THREE.InstancedMesh(bomb(), new THREE.MeshStandardMaterial({ color: '#23262E', emissive: '#20242E', emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.2 }), FEW);
   const film = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardMaterial({ color: '#CDF4FF', emissive: '#5FC8E8', emissiveIntensity: 0.22, roughness: 0.05, transparent: true, opacity: 0.26, depthWrite: false }), FEW);

@@ -8,6 +8,7 @@ import { playerPoint } from '../game/playerPoint.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 import { company } from './company.ts';
+import type { DeckPlace } from './codec.ts';
 import type { Card, PlayerId } from './messages.ts';
 import type { Ways } from './ways.ts';
 
@@ -38,6 +39,8 @@ export interface Player extends Point {
   hero?: number;
   /** A program plays them. */
   agent?: boolean;
+  /** Where a friend stands on the ship, or on a back that carries them, in its own space: their place in the world is a frame behind it. */
+  deck?: DeckPlace | null;
   /** What a friend does beside walking and fighting. */
   ways?: Ways;
   /** This player does not want to see them. */

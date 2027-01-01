@@ -3,8 +3,9 @@ import { useGameStore } from '../../store/useGameStore';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
 import { Counter } from '../../ui/menu/Counter.jsx';
+import { heldBack } from '../../ui/map/places.ts';
 import { nameText, whoText } from '../names.ts';
-import { closeWorld, endVillage, goBackTo, goHome, hide, hideBuilds, letIn, newCode, newLink, openWorld, putOutFor, removeFriend, report, showBuilds, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
+import { closeWorld, endVillage, goBackTo, goHome, goTo, hide, hideBuilds, letIn, newCode, newLink, openWorld, putOutFor, removeFriend, report, showBuilds, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
 import { CODE_LENGTH } from '../../../api/_coop/rooms.js';
 import { openHere } from '../openLink.ts';
@@ -132,6 +133,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
   const t = useT(), pad = usePad();
   const { role, status, problem, code, link, requests, friends, open, hidden, lessBuilt, started: starter } = useCoop();
   const [about, setAbout] = useState<{ id: number; told: boolean } | null>(null);
+  const [stays, setStays] = useState<{ id: number; why: Line } | null>(null); // why this player can't go to that friend now
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
   const solo = role === 'solo', Night = useGameStore((s) => s.lordViews?.Send);
@@ -184,6 +186,12 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
               <Gem colour={f.colour} />
               <b>{whoText(f, locale)}</b>
               <small>{f.here ? t('coop.level', { n: f.level }) : t('coop.arriving')}</small>
+              {!open && f.here !== false && started && (
+                <>
+                  {stays?.id === f.id && <small className="friend-said" role="status">{t(stays.why)}</small>}
+                  <Button size="sm" variant="secondary" onClick={() => { const why = heldBack(useGameStore.getState(), 'friend') ?? goTo(f.id); if (why) setStays({ id: f.id, why }); else onClose(); }} data-testid="coop-go-to">{t('coop.goTo')}</Button>
+                </>
+              )}
               {role === 'host' && <Button size="sm" variant="ghost" onClick={() => removeFriend(f.id)}>{t('coop.remove')}</Button>}
               {open && (about?.id === f.id ? (about.told ? !village && <small className="friend-said" role="status">{t('coop.reported')}</small> : (
                 <>

@@ -52,7 +52,8 @@ function wire({ late = 55, lose = 0.12 } = {}) {
 
 describe('one ship, two browsers', () => {
   let host, guest, net;
-  const step = (each) => { clock += FRAME; net.deliver(); for (const b of [host, guest]) b.frame(clock, FRAME / 1000); each?.(); };
+  let frame = FRAME;
+  const step = (each) => { clock += frame; net.deliver(); for (const b of [host, guest]) b.frame(clock, frame / 1000); each?.(); };
   const run = (secs, each) => { for (const until = clock + secs * 1000; clock < until;) step(each); };
   const apart = () => { const a = host.ship.hull(), b = guest.ship.hull(); return Math.hypot(a.x - b.x, a.z - b.z); };
   /** Beside her, near enough to climb aboard. */
@@ -62,6 +63,7 @@ describe('one ship, two browsers', () => {
 
   beforeEach(async () => {
     clock = 1000;
+    frame = FRAME;
     vi.spyOn(performance, 'now').mockImplementation(() => clock);
     host = await browser();
     guest = await browser();
@@ -117,7 +119,7 @@ describe('one ship, two browsers', () => {
 
   it('the one at the wheel is told of a friend who goes into the sea, once, and not of one who steps onto the dock', () => {
     const told = [];
-    host.store.setState({ addNotification: (key, _kind, more) => told.push([key, more?.vars?.name]) });
+    host.store.setState({ addNotification: (key, _kind, more) => { if (key !== 'ship.aboard') told.push([key, more?.vars?.name]); } });
     beside(host); beside(guest); run(0.4);
     host.ship.use(); run(0.4);
     const h = host.ship.hull(), aside = (m, y) => guest.stand(h.x + m * Math.cos(h.yaw), y, h.z - m * Math.sin(h.yaw));
@@ -321,6 +323,69 @@ describe('one ship, two browsers', () => {
     expect(seen).toBeGreaterThan(5);
     run(4);
     expect(blasts).toEqual({ host: 2, guest: 0 });
+  });
+
+  it.each([['the friend', 'guest', 'host', 60], ['the host', 'host', 'guest', 60], ['the friend', 'guest', 'host', 25]])('%s fires the gun while the other steers: both see it, it breaks things once, and each knows that the other is there (%s, %s, %i frames a second)', (_who, hand, wheel, fps) => {
+    frame = 1000 / fps;
+    const both = { host, guest }, gunner = both[hand], steers = both[wheel], blasts = { host: 0, guest: 0 }, told = { host: [], guest: [] };
+    for (const [name, b] of Object.entries(both)) {
+      b.onBlast(() => { blasts[name]++; });
+      b.store.setState({ addNotification: (key) => told[name].push(key) });
+    }
+    beside(steers); run(0.3);
+    steers.ship.use(); run(0.5);
+    const at = gunner.ship.onShip({ x: 0, y: 3.6, z: -5.6 }, new gunner.THREE.Vector3());
+    gunner.stand(at.x, at.y + 1.2, at.z); run(0.02);
+    for (let y = 1.2; y > -1 && !gunner.ship.aboard(); y -= 0.1) { gunner.stand(at.x, at.y + y, at.z); run(0.02); }
+    expect(gunner.ship.aboard(), 'SETUP: on the foredeck').toBe(true);
+    run(0.4);
+    expect(told.host).toContain('ship.aboard');
+    expect(told.guest).toContain('ship.aboard');
+    expect(gunner.store.getState().shipState).toBe('man');
+    expect(gunner.ship.use()).toBe(true);
+    steers.keys = { moveF: true };
+    run(7);
+    expect(Math.hypot(steers.ship.hull().vx, steers.ship.hull().vz), 'SETUP: under full sail').toBeGreaterThan(12);
+    expect([gunner.store.getState().shipState, steers.store.getState().shipState]).toEqual(['gun', 'wheel']);
+    expect(told[wheel]).toContain('ship.gunner');
+    expect(steers.ship.verb(), 'the click is still hers').toBe(true);
+    run(0.3);
+    expect(steers.gun.balls.some((b) => b.on), 'but the gun is the gunner\'s').toBe(false);
+    gunner.camera.rotation.set(-0.02, gunner.ship.hull().yaw + 0.6, 0); run(0.5);
+    expect(Math.abs(steers.gun.yaw - gunner.gun.yaw), 'it turns on both pages').toBeLessThan(0.1);
+    expect(gunner.ship.verb()).toBe(true);
+    let flew = 0;
+    run(0.8, () => { if ([...steers.seen, ...steers.gun.balls].some((b) => b.on)) flew++; });
+    expect(flew).toBeGreaterThan(5);
+    run(4);
+    expect(blasts).toEqual({ host: 1, guest: 0 });
+    gunner.keys = { moveB: true }; run(0.2);
+    expect(gunner.ship.steering()).toBe(false);
+    expect(gunner.ship.aboard()).toBe(true);
+  });
+
+  it('two who take the gun in one moment are told whose it is, and one has it', () => {
+    const told = { host: [], guest: [] };
+    for (const [name, b] of Object.entries({ host, guest })) {
+      b.store.setState({ addNotification: (key) => told[name].push(key) });
+      for (let y = 2; y > -1 && !b.ship.aboard(); y -= 0.1) { const at = b.ship.onShip({ x: 0, y: 3.6, z: -5.1 }, new b.THREE.Vector3()); b.stand(at.x, at.y + y, at.z); run(0.02); }
+    }
+    run(0.3);
+    expect([host.ship.use(), guest.ship.use()]).toEqual([true, true]);
+    run(1);
+    expect([host.store.getState().shipState, guest.store.getState().shipState === 'gun']).toEqual(['gun', false]);
+    expect([told.host.includes('ship.gunner.has'), told.guest.includes('ship.gunner.has')]).toEqual([false, true]);
+  });
+
+  it('whoever goes to a friend under full sail stands on her deck once they are there, however long the way took', () => {
+    beside(host); run(0.3);
+    host.ship.use(); host.keys = { moveF: true }; run(6);
+    const to = guest.ship.joins();
+    guest.store.setState({ resumeSpawn: to });
+    guest.stand(to.x, to.y, to.z); run(3);
+    expect(Math.hypot(to.x - host.ship.hull().x, to.z - host.ship.hull().z), 'SETUP: she has sailed on').toBeGreaterThan(20);
+    guest.store.setState({ resumeSpawn: null }); run(0.3);
+    expect(guest.ship.aboard()).toBe(true);
   });
 
   it('a helmsman who fires as they go does not stop her under a friend\'s feet', () => {

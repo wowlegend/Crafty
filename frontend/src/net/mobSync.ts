@@ -10,18 +10,16 @@ import { HARDEST, isAffix, isTrait } from '../game/traits.ts';
 import { BALANCE, holdGreat } from '../game/greatOnes.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { isMighty } from '../game/eliteRank.ts';
+import { ELITE_RANKS, isMighty } from '../game/eliteRank.ts';
 import * as THREE from 'three';
 import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { canBind, snareTakes } from '../game/allegiance.ts';
 import { BEATEN_MS } from '../game/spare.ts';
-import { ELITE_RANKS } from '../game/eliteRank.js';
-import { DAMAGE_KINDS, GameMethods, type DamageKind } from '../GameMethods.ts';
-import type { DamageSource, Judged } from '../GameMethods.ts';
+import { DAMAGE_KINDS, GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { leavesHome } from '../world/squadChoices.ts';
+import { leavesHome, sentHome } from '../world/squadChoices.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { ownChild } from '../game/heroes.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -37,11 +35,11 @@ import { blowsIn, M } from './codec.ts';
 import type { MobState } from './codec.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
 import type { Handlers, Heard, Message, Messages, PackedMob, PlayerId } from './messages.ts';
-import { me } from './players.ts';
-import type { Player } from './players.ts';
+import { me, type Player } from './players.ts';
 import { leaderAhead, net, setLeaderAhead } from './role.ts';
 import { isHazardKind, spawnHazard } from '../game/mobHazards.ts';
 import { createHoldSync, type Held } from './holdSync.ts';
+import { createTwins } from './twins.ts';
 
 /** A mob is shown to a player within this, metres, and dropped past the second number: apart, so none flickers. */
 export const SHOW_M = 96;
@@ -249,6 +247,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   type Budgets = Map<PlayerId, ReturnType<typeof allowance>>;
   const budgets: Budgets = new Map(), told: Budgets = new Map();
   let rolled = 0;
+  const twins = createTwins({ host, led, self, send, friends });
   /** Who first told the leader of a mob. */
   const brought = new Map<number, PlayerId>();
   /** The blows landed here and not told yet: those of one kind on one mob go as one. */
@@ -394,9 +393,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   }
 
   function give(e: Mob, to: PlayerId) {
-    const now = worldNow();
-    const m = packMob(e);
-    const pos = at(e);
+    const now = worldNow(), m = packMob(e), pos = at(e);
+    if (e.fought) twins.strikes(e); // what its next page knows of that is nothing
     if (!host && !shownTo(to).has(e.id)) send(to, { t: 'mob', o: self(), m, p: pos });
     send(to, { t: 'give', to, m, p: pos, r: e.rotation, h: e.health, a: !!e.isAggro, w: Math.max(0, (e.windupUntil || 0) - now) });
     // Its blow ends with its run here: it would land, with nothing to read, on the moment it came back.
@@ -722,21 +720,23 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       const by = host ? from : isInt(b) ? b : 0, r = named(id);
       if (r) {
         if (host && r.owner !== from) { send(r.owner, { t: 'bound', id, b: from }); bids.set(id, r.owner); }
-        if (host && near(from, r)) emit(EVENTS.mobBound, id);
+        if (host && near(from, r)) { emit(EVENTS.mobBound, id); twins.went(id, from, r.owner); }
         forget(id);
         boundBy.set(id, from);
         return;
       }
       const e = find(id), whose = boundBy.get(id);
-      if (isMine(e) && (!host || (canBind(e) && near(from, e.position)))) { emit(EVENTS.mobBound, id); retireMob(e); boundBy.set(id, by); }
+      if (isMine(e) && (!host || (canBind(e) && near(from, e.position)))) { emit(EVENTS.mobBound, id); retireMob(e); boundBy.set(id, by); if (e.fought) twins.strikes(e); twins.went(id, by); }
       else if (isMine(e) || (whose !== undefined && whose !== by)) send(from, { t: 'lost', id, ...(!host && { b: by }) });
     },
+    twin(_from, { id, b }) { if (!host && isInt(id) && isInt(b)) twins.went(id, b); },
     lost(from, { id, b }) {
       if (!isInt(id) || bids.get(id) !== from) return;
       bids.delete(id);
       const by = host && isInt(b) ? b : self();
       if (by !== self()) { if (boundBy.get(id) === by) send(by, { t: 'lost', id }); boundBy.set(id, from); return; }
       const ally = alliesQuery.entities.find((e) => e.id === id);
+      if (twins.keeps(ally ?? sentHome(id), isInt(b) && !host ? b : from)) return;
       if (ally) ecs.remove(ally); else if (!leavesHome(useGameStore, id)) return;
       useGameStore.getState().addNotification?.('coop.bindLost', 'info');
     },
@@ -806,6 +806,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   net.hit = (e, damage, type, source, seeps = false, how = {}) => {
     const r = known.get(e.id);
     if (!r) return;
+    twins.strikes(e);
     const now = r.blowAt = performance.now(), own = isPlayerSource(source) || source === 'ally' && ownChild(), key = `${e.id} ${type} ${own} ${seeps}`;
     const b = blows.get(key) ?? { e, d: 0, y: type, own, seeps, due: Infinity, how: {} };
     b.d += Math.round(damage);
@@ -837,6 +838,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   };
   net.taken = (e) => {
     boundBy.set(e.id, self());
+    twins.went(e.id, self(), known.get(e.id)?.owner);
     if (e.remote) {
       if (together) { // how weak it is was struck a moment ago, and has to be known first
         for (const [key, b] of blows) if (b.e === e) blowOut(key, b, worldNow());

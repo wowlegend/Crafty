@@ -10,6 +10,8 @@ import { worldNow } from '../game/worldClock.ts';
 import { me } from '../net/players.ts';
 import { later, show } from '../powers/stage.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { isTouchDevice } from '../input/touchDevice.ts';
+import { padHeld } from '../input/pad.ts';
 import type { Line } from '../i18n/i18n.ts';
 import { breaksHere, breakShield, halvesOf, isGreat, mendable, mendAll, stormAnswers } from './traitRules.ts';
 
@@ -25,7 +27,8 @@ function teach(what: 'ward' | 'pounce' | 'plate' | 'mend' | 'thorns') {
   if (told.has(what)) return;
   told.add(what);
   try { localStorage.setItem(TOLD_KEY, [...told].join(',')); } catch { /* said once a visit */ }
-  S().addNotification?.(`trait.${what}.how` as Line, 'info');
+  const keyed = (key: string) => (isTouchDevice() && !padHeld() ? '' : { key: 'notice.keyHint' as Line, vars: { key } });
+  S().addNotification?.(`trait.${what}.how` as Line, 'info', { vars: { guard: keyed('E'), roll: keyed('Shift') } });
 }
 const rang = new WeakMap<Mob, number>();
 /** A blow rings on what covers it: heard, but no more often than it can be told apart. */

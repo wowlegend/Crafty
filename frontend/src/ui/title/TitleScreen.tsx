@@ -15,6 +15,7 @@ import { worldName } from '../worldName.ts';
 import { childAt, chooseHero, HEROES, useOwnHero } from '../../game/heroes.ts';
 import { goToWorld } from '../../game/worldSwitch.ts';
 import { net } from '../../net/role.ts';
+import { company } from '../../net/company.ts';
 import { recoverFromContextLoss } from '../../game/contextRecovery.ts';
 import { sessionStore } from '../../game/worldSwitch.ts';
 import { reloadPage } from '../../game/pageReload.ts';
@@ -87,6 +88,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const [offers] = useState(() => !inside && !!world && !window.__home && homeWord() !== null);
   const play = () => { if (lost) { recover(); return; } if (offers) homeSaid(); onPlay(); };
 
+  const visit = visiting() ? company.visit : null;
   const list = useRef<HTMLElement>(null!);
   const onKeyDown = useCallback((e: KeyboardEvent) => {
     const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number | undefined>)[e.key];
@@ -120,9 +122,9 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
         <nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list">
           <div>
             <Button variant="primary" size={null} onClick={play} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
-              {vigil ? t('menu.hold') : world ? t('menu.continue') : t('menu.start')}
+              {vigil ? t('menu.hold') : visit ? (visit.to ? t('coop.title.go', { name: visit.to }) : t('coop.world.go')) : world ? t('menu.continue') : t('menu.start')}
             </Button>
-            {world && <p data-testid="title-continue-meta" className="title-note">{vigil ? t('menu.hold.meta', { n: vigil.held, best: vigil.best }) : continueCaption(world, t, locale)}</p>}
+            {world && <p data-testid="title-continue-meta" className="title-note">{vigil ? t('menu.hold.meta', { n: vigil.held, best: vigil.best }) : visit ? t('coop.title.you', { me: visit.as, n: world.level }) : continueCaption(world, t, locale)}</p>}
             {Tonight && <Tonight />}
             {Road && <Road />}
             {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
@@ -131,7 +133,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
             )}
           </div>
           {!world && held && held.reason !== 'unreadable' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t(held.reason === 'newer' ? 'noCard.again' : 'menu.openAnyway')}</Line>}
-          {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
+          {world && !visit && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
           {/* Who hands the game to a child of four never opens the bag to find the hero whom nothing can hurt. */}
           {!world && !vigil && !visiting() && !little && <Line icon="paw" onClick={() => { chooseHero(LITTLE); play(); }} data-testid="title-little">{t('menu.little')}</Line>}
           {!vigil && !visiting() && <Line icon="moon" onClick={() => { location.search = 'hold=friends'; }} data-testid="title-hold">{t('menu.hold.friends')}</Line>}

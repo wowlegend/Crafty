@@ -14,6 +14,8 @@ export const company = { role: 'solo' as Role, friends: 0,
   hears: null as ReadonlySet<string> | null,
   /** A guest who has never played: their own first night is still ahead of them (net/boot.tsx). */
   firstGame: false,
+  /** What a guest's title says instead of Continue: whose world it is, null where it is open to all, and who this player is in it. */
+  visit: null as { to: string | null; as: string } | null,
   /** A guest who was in this world a moment ago and is stood where they were: on their feet somewhere, or aboard the ship, wherever she lies by now. */
   cameBack: null as 'ashore' | 'aboard' | null };
 

@@ -6,9 +6,11 @@ import type { EntityId } from '../ecs/entity.ts';
 export const SNARE_CHANNEL_SEC = 1.1;
 export const SNARE_COOLDOWN_SEC = 1.5;
 
-/** The levels at which one more creature can follow: with the first of them comes the binding itself, and two places. */
+/** The levels at which one more creature can follow: with the first of them at the latest comes the binding itself, and two places
+ *  (arms/verbGifts.ts has what brings it sooner). */
 export const PLACES_AT = [4, 8, 12] as const;
 export const BIND_LEVEL = PLACES_AT[0];
+export const FIRST_PLACES = 2;
 /** Bound creatures a player of `level` may hold; none is no binding yet. */
 export const placesAt = (level: number) => (level < BIND_LEVEL ? 0 : 1 + PLACES_AT.filter((at) => level >= at).length);
 /** How many a squad may be before the weakest is let go: whoever already follows somebody who has yet to learn the binding stays. */

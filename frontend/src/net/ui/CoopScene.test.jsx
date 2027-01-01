@@ -14,13 +14,13 @@ let root;
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }); });
 afterEach(async () => { await root.unmount(); vi.useRealTimers(); });
 
-it('a place pointed at is marked for six seconds, and nothing of the mark is left after, whatever was drawn meanwhile', async () => {
+it('a place pointed at is marked for ten seconds, and nothing of the mark is left after, whatever was drawn meanwhile', async () => {
   root = await mountR3F(<CoopScene />);
   const seen = () => { let n = 0; root.three().scene.traverse((o) => { if (o.isMesh) n += 1; }); return n; };
   await act(async () => { useCoop.setState({ news: { id: 1, kind: 'ping', name: [1, 1], colour: '#ff0000', at: [1, 2, 3], emote: null } }); });
   await root.step(5);
   expect(seen(), 'the beam and its ring').toBe(2);
-  await act(async () => { vi.advanceTimersByTime(7000); }); // another tab: no frame in all that time
+  await act(async () => { vi.advanceTimersByTime(11_000); }); // another tab: no frame in all that time
   await root.step(1);
   expect(seen()).toBe(0);
 });

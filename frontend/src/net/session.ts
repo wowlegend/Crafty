@@ -27,6 +27,11 @@ import { readWorldPart, SLOT_MOST, worldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
+import type { Line } from '../i18n/i18n.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { BASE_CAPSULE } from '../game/beasts.ts';
+import { besidePlayer } from '../game/beside.ts';
 import { CARD_KEY, readCard } from './card.ts';
 import { cleanName, colourHex, COLOURS } from './names.ts';
 import { isInt, isObject, isPlace, SPEAKS } from './messages.ts';
@@ -364,6 +369,16 @@ function footing() {
   if (!stood || (deeds.grounded && st.isAlive !== false)) stood = savePosition(st);
   return stood;
 }
+/** And beside them, for they came in inside each other, and neither saw that the other was there (playtest, 1 Jan 2027): on the ship's own planks, or on the
+ *  same floor with no wall between. */
+const BESIDE_M = [1.7, 1.2], FEET_M = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
+function besideMe() {
+  const at = footing(), { ship } = GameMethods, deck = ship?.bears(at) ? ship : null;
+  const feet = { x: at.x, y: at.y - FEET_M, z: at.z }, floorAt = useGameStore.getState().getMobFloor;
+  const beside = deck ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ x: at.x + Math.sin(i * 2.36) * BESIDE_M[0], y: at.y, z: at.z + Math.cos(i * 2.36) * BESIDE_M[0] })).find((p) => deck.bears(p) && Math.abs((deck.planksUnder(p) ?? NaN) - (deck.planksUnder(at) ?? NaN)) < 0.5)
+    : floorAt && besidePlayer(floorAt, feet, Math.PI / 2, BESIDE_M);
+  return beside ? { ...at, x: beside.x, y: deck ? at.y : beside.y + FEET_M, z: beside.z } : at;
+}
 
 /** Whether it opens in `ms`. */
 const opened = (link: Link, ms: number) => Promise.race([
@@ -431,7 +446,7 @@ export async function letIn(id: string) {
       const save = buildSaveData(st, { position: savePosition(st) });
       if (first && st._sessionWorldId) keepBeforeVisit(st._sessionWorldId, save);
       visited = true;
-      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: footing(), slot: st._sessionWorldId, level: st.level });
+      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: besideMe(), slot: st._sessionWorldId, level: st.level });
     });
     if (k.who) { inside.set(f.id, k.who); expected.delete(k.who); }
   } catch (err) {
@@ -706,6 +721,29 @@ export const endVillage = () => { endsIt = true; play?.about(0, 'end'); };
 let endsIt = false;
 /** Back to the village and its fire, from wherever this player is stuck. */
 export const toHearth = () => useGameStore.setState({ resumeSpawn: { x: 0.5, y: HEARTH_Y + 2, z: 6.5 } });
+
+/** Higher than this over the land a friend is on an island of the sky: each has its own way up, and whoever came to it by another would stand there
+ *  with no part in what is played on it. */
+const IN_THE_SKY_M = 30;
+/** To a friend's side, wherever they are: two who had lost each other looked for minutes, and one gave up (playtest, 1 Jan 2027). Answers null, or
+ *  why not. Whether this player may leave where they are is the caller's to ask (ui/map/places.ts). */
+export function goTo(id: PlayerId): Line | null {
+  const f = play?.friends.find((o) => o.id === id);
+  if (!f || f.here === false || !f.seen || f.away || !f.alive) return 'coop.goTo.gone';
+  if (f.deck?.on || (!f.deck && f.y - (surfaceBlockAt(f.x, f.z).groundY as number) > IN_THE_SKY_M)) return 'coop.goTo.up';
+  if (!f.deck && (!f.grounded || f.gliding)) return 'coop.goTo.not';
+  // She sails on meanwhile, and there is no floor to wait for where she was.
+  const aboard = f.deck ? GameMethods.ship?.joins() : null, there = aboard ?? { x: f.x, y: f.y - EYE_HEIGHT_M, z: f.z };
+  useGameStore.setState({ resumeSpawn: aboard ?? { ...there, stood: true } });
+  // The land there may not be on this page yet, so a place beside them is looked for once it is.
+  const off = f.deck ? null : useGameStore.subscribe((s) => {
+    if (s.resumeSpawn) return;
+    off!();
+    const feet = { x: f.x, y: f.y - EYE_HEIGHT_M - FEET_M, z: f.z }, at = s.getMobFloor && Math.hypot(there.x - f.x, there.z - f.z) < 3 ? besidePlayer(s.getMobFloor, feet, f.yaw + Math.PI / 2, BESIDE_M) : null;
+    if (at) queueMicrotask(() => useGameStore.setState({ resumeSpawn: { x: at.x, y: at.y + FEET_M, z: at.z } }));
+  });
+  return null;
+}
 
 /** Stop knocking. The page may go on with this player's own world, and nothing of the door is to be seen there. */
 export function giveUp() {

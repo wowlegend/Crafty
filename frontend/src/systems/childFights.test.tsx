@@ -29,6 +29,16 @@ it("leaves a friend's creature its own blow, which their page has weighed", () =
   GameMethods.damageMob!('one', 100, 'physical', 'ally', true, {});
   expect(1000 - e.health).toBe(100);
 });
+it('leaves the end of whoever leads a night to the hand of a hero who is near', () => {
+  chooseHero(0);
+  const e = spawn(1000);
+  e.elite = 'bloodlord';
+  for (let i = 0; i < 30; i++) GameMethods.damageMob!('one', 100, 'physical', 'ally');
+  expect(e.health).toBe(120);
+  e.position.x = 500;
+  GameMethods.damageMob!('one', 130, 'physical', 'ally');
+  expect(e.health, 'one that nobody is near is theirs').toBeLessThanOrEqual(0);
+});
 it('ends what is meant to end', () => {
   const e = spawn(100_000);
   GameMethods.damageMob!('one', 100_001, 'physical', 'player');

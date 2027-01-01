@@ -423,7 +423,7 @@ describe('the hook, thrown by the real Player', () => {
     expect(hookCue.on, 'SETUP: no mark on the cliff before the wheel is taken').toBe(true);
     let steering = true;
     const nothing = () => null;
-    GameMethods.ship = { begin: nothing, film: nothing, waterFace: nothing, move: nothing, verb: nothing, seenFromOutside: nothing, aboard: () => steering, footing: () => (steering ? { grounded: true, steering, over: 0, roll: 0 } : null) };
+    GameMethods.ship = { begin: nothing, film: nothing, waterFace: nothing, move: nothing, verb: nothing, seenFromOutside: nothing, steering: () => steering, aboard: () => steering, footing: () => (steering ? { grounded: true, steering, over: 0, roll: 0 } : null) };
     try {
       frame(60);
       expect(hookCue.on).toBe(false);

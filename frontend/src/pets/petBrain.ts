@@ -247,7 +247,7 @@ export function growPet(won = false) {
 
 /** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
 function petAtHand(s: PetGame) {
-  if (!s.pup || !pet.placed || (s.fightSize ?? 0) > 0 || (deckPet.on && (s.shipState === 'wheel' || s.shipState === 'near'))) return false; // her wheel comes first
+  if (!s.pup || !pet.placed || (s.fightSize ?? 0) > 0 || (deckPet.on && !!s.shipState)) return false; // her wheel comes first
   const p = playerFeet(), dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz);
   if (d > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
   const c = s.gameCamera;

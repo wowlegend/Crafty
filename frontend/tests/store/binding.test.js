@@ -4,6 +4,7 @@ import { buildSaveData, talentsOf } from '../../src/game/saveSchema.js';
 import { giveVerbs } from '../../src/arms/verbGifts.ts';
 import { BIND_LEVEL } from '../../src/game/soulbind.ts';
 import { EVENTS, emit } from '../../src/game/eventBus.js';
+import { company } from '../../src/net/company.ts';
 
 const S = () => useGameStore.getState();
 const onDisk = () => JSON.parse(JSON.stringify(buildSaveData(S())));
@@ -12,6 +13,23 @@ const NONE = { talentPoints: 0, respec: false };
 beforeEach(() => useGameStore.setState(useGameStore.getInitialState(), true));
 
 describe('binding a monster', () => {
+  it('comes with the first morning, or in a friend\'s world at once, and not in the first night', async () => {
+    const stop = giveVerbs(), { role } = company;
+    try {
+      useGameStore.setState({ gameStarted: true, questSpine: { index: 0 } });
+      await null;
+      expect(S().binds).toBe(0);
+      useGameStore.setState({ questSpine: { index: 0, held: true } });
+      await null;
+      expect(S().binds).toBe(2);
+      useGameStore.setState({ binds: 0, questSpine: { index: 0 } });
+      company.role = 'guest';
+      useGameStore.setState({ gameStarted: true });
+      await null;
+      expect(S().binds).toBe(2);
+    } finally { stop(); company.role = role; }
+  });
+
   it('comes with its level, and at the next one to whoever is past it without', () => {
     const stop = giveVerbs();
     try {

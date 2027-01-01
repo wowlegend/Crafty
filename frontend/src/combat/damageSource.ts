@@ -22,3 +22,6 @@ export function isPlayersBlow(source: DamageSource | null | undefined) {
 export function attributionSource(source: DamageSource): DamageSource {
   return isPlayerSource(source) ? 'player' : source;
 }
+
+/** Whether the blow struck this moment is that of a second player at this browser, by the creature they play, and no creature's own (pets/playedCreature.ts). */
+export const byHand = { on: false };

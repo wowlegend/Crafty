@@ -687,7 +687,7 @@ function Friend({ f }: { f: Known }) {
     const tall = form ? form.height + 0.6 : s.wings > 0.5 ? 3.4 : 2.35 * s.size * HEROES[who].tall;
     const over = feet + c.lift + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
-    const size = max(1, dist / 7.5);
+    const size = max(0.45, dist / 7.5); // of one at hand too: it stood over half the picture
     const named = !titleViewOn() && !useGameStore.getState().missionShot && !pictureAsked(); // as every other name (render/Nametags.tsx)
     tag.current.visible = named && near > 0.01;
     if (tag.current.visible) {
