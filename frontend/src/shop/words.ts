@@ -76,7 +76,7 @@ export const SHOP_WORDS = {
     'shop.why.late': 'The 30 days are over. Write to us, and we will see what we can do.',
     'shop.why.stripe': 'The payment page does not answer just now. Nothing was paid. Please try again in a while.',
     'shop.why.shut': 'The shop is closed just now.',
-    'shop.why.later': 'No answer came just now, so it is not known yet whether the money is on its way back. Press again: it goes back only once.',
+    'shop.why.later': 'No answer came just now, so it is not known yet whether the money is on its way back. Please try again: it goes back only once.',
   },
   'zh-CN': {
     'shop.title': '创始者礼包',
