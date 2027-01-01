@@ -1,0 +1,9 @@
+laptop: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently
+yes  laptop: what the third morning shows, and one tap takes it away
+yes  laptop: the pack, its price and the first pages of the player's own book
+yes  laptop: given up, nothing is owned, and the address is clean: yes
+yes  laptop: paid once in two tabs, thanked, and the cape and the lantern are on
+yes  laptop: the whole book is open, and its PDF has 14 pages, 7293 kB, called The Tale of Brave Fox.pdf
+yes  laptop: given back by one press: the money, the cape and the book; the hero and the world stay
+yes  a grown-up pays from the link, the child is thanked while they wait, and the link then asks for nothing
+yes  and all of it is said in Chinese
