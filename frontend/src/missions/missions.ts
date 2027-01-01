@@ -72,6 +72,9 @@ const REST_M = 105;
 const ROOMS_M = 16;
 const TICK_MS = 250;
 
+/** Strangers' worlds (net/shared.ts LED_ACTS) and the lands under a law have the places and none of their stories: nothing there answers, so no line may send anybody to it. */
+const awake = () => worldHears('missions') && story.told;
+
 /** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
 export function makeMissions(deps: MissionDeps<GameState>) {
   setMissionRuns(Object.fromEntries(MISSIONS.map((m) => [m.id, m.make(deps)])));
@@ -84,9 +87,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const mend = makeMend(deps, () => all), ring = makeRing(deps, mend), secrets = makeSecrets(deps), caves = makeCaves(deps), pale = makeLawLantern(deps);
   let told = getState().missions; // the records as they last were
   let goalWas = goalOf(getState());
-  /** Strangers' worlds have the places and none of their stories (net/shared.ts LED_ACTS), and say so once. */
-  const awake = () => worldHears('missions') && story.told;
-  let sleeps = false;
+  let sleeps = false; // said so, once
 
   const here = () => {
     const p = getState().playerPosition;
@@ -304,7 +305,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Told: ToldLine, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Gate: RoadGate, AtTitle: RoadAtTitle, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.leaving?.()) } });
+  store.setState({ missionViews: { Card: MissionCard, Told: ToldLine, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Gate: RoadGate, AtTitle: RoadAtTitle, Giant: GiantBar, open: (s) => awake() && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => awake() && !!(s.missionHere && missionRuns()[s.missionHere]?.leaving?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {
