@@ -1,4 +1,4 @@
-// countryAir.ts: every kind of land has its own air. A swamp lies in green-gold vapour, a savanna in honey, a snowfield is glass; a player who
+// countryAir.ts: every kind of land has its own air. A swamp lies in gold-green vapour under an open sky, a savanna in honey, a snowfield is glass; a player who
 // has been there once knows by the light alone where they are. Laid over the hour's own light (render/colourScript.ts), the sky's low bands
 // (render/skyDriver.ts) and the air over the land (render/air.ts), and eased in as the player walks. Pure but for `countryNow`.
 import type { Color } from 'three';
@@ -42,7 +42,7 @@ export const COUNTRY_AIR: Readonly<Record<Country, CountryAir>> = {
   taiga: air({ light: [0.98, 1, 1.03], fill: [0.93, 1, 1.07], haze: [0.8, 1.01, 1.16], much: 0.6, thick: 0.0014, mist: 0.6 }),
   snow: air({ light: [0.99, 1, 1.03], fill: [0.92, 1, 1.09], haze: [0.86, 1.01, 1.12], much: 0.6, glint: 1 }),
   jungle: air({ light: [1.04, 1.02, 0.86], fill: [0.86, 1.06, 0.92], haze: [0.78, 1.08, 0.86], much: 0.8, sky: 0.6, thick: 0.0045, mist: 1.4, wet: 0.35, wings: 0.8 }),
-  swamp: air({ light: [0.92, 0.84, 0.56], fill: [0.8, 0.94, 0.68], haze: [1.02, 1.05, 0.52], much: 0.92, sky: 1, thick: 0.02, mist: 4, deck: 0.62, wet: 0.8, colour: -0.04, wisps: 1 }),
+  swamp: air({ light: [1.06, 0.98, 0.66], fill: [0.8, 1, 0.8], haze: [1.3, 1.14, 0.62], much: 0.92, sky: 0.6, thick: 0.011, mist: 2.8, deck: 0.1, wet: 0.8, colour: 0.07, wisps: 1 }),
   savanna: air({ light: [1.09, 0.99, 0.78], fill: [1.05, 0.99, 0.9], haze: [1.3, 0.98, 0.58], much: 0.8, sky: 0.5, thick: 0.0016 }),
   desert: air({ light: [1.1, 1.02, 0.86], fill: [1.24, 1, 0.78], haze: [1.24, 1, 0.68], much: 0.7, sky: 0.35, thick: 0.0009, skim: 1 }),
   mesa: air({ light: [1.12, 0.97, 0.8], fill: [1.32, 0.98, 0.78], haze: [1.42, 0.93, 0.62], much: 0.85, sky: 0.5, thick: 0.0014, skim: 0.6 }),
