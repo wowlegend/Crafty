@@ -24,7 +24,7 @@ export const haul = {
     };
     await weigh('before');
     for (let round = 0; round < ROUNDS; round++) {
-      const t0 = p.now();
+      const t0 = p.now(), nights = S().nightCount;
       let crowd = 0;
       for (let k = 0; k < CORNERS; k++) {
         const a = (k * 2 * Math.PI) / CORNERS;
@@ -33,8 +33,11 @@ export const haul = {
       }
       const run = await weigh(`round ${round + 1}, after the run`);
       await p.walk(HEARTH, { within: 5, limit: 400, reach: 6, what: 'the Hearth' });
-      await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay });
-      await p.fight({ home: HEARTH, m: 24, limit: 700, done: () => { crowd = Math.max(crowd, foes(30).length); return S().isDay; } });
+      // A night that fell on the way was fought there: whoever is home by day after it does not stand at the fire until the next.
+      if (!S().isDay || S().nightCount === nights) {
+        await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay });
+        await p.fight({ home: HEARTH, m: 24, limit: 700, done: () => { crowd = Math.max(crowd, foes(30).length); return S().isDay; } });
+      }
       out.rounds.push({ minutes: Math.round((p.now() - t0) / 60000), crowd, run, dawn: await weigh(`round ${round + 1}, at dawn`) });
     }
     const [one, two] = out.rounds.slice(-2), wrong = [];

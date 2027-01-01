@@ -353,7 +353,8 @@ async function main() {
       if (bad.length && r.ok) { r.ok = false; r.error = `the page threw: ${bad[0]}`; }
       console.log(`${r.ok ? 'ok  ' : 'STOP'} ${leg.name} (${r.game.toFixed(0)} s played in ${r.real.toFixed(0)} s) ${JSON.stringify(r.out ?? {})} ${JSON.stringify(r.did)}`);
       for (const s of r.said) console.log(process.env.GITHUB_ACTIONS && / KNOWN /.test(s) ? `::warning title=A known fault (${hands})::${s}` : `       ${s}`);
-      const twice = !r.ok && has('keep-going') && good && !first && !leg.reload && !bad.length; // a crash or a lost save is never dice
+      const twice = !r.ok && has('keep-going') && good && !first && !leg.reload && !bad.length // a crash or a lost save is never dice
+        && !(leg.limit > 900 && /ran out of real time/.test(r.error)); // nor has a machine an hour for one that had its half of it
       if (!r.ok) console.log(process.env.GITHUB_ACTIONS ? `::${twice ? 'warning' : 'error'} title=The robot stopped at "${leg.name}"${twice ? ' the first time' : ''} (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
       if (!r.ok || pictures) r.picture = await shoot(twice ? `${leg.name} 1` : leg.name, 60);
       if (!twice) { results.push(first ? { ...r, first } : r); reached += r.ok ? 1 : 0; }

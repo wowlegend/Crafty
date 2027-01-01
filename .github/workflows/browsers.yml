@@ -46,7 +46,7 @@ jobs:
         run: |
           set -o pipefail
           bad=0
-          for who in chrome brave firefox; do
+          for who in brave firefox chrome; do # the long one last: what the others found is out whatever becomes of it
             mkdir -p out-$who
             node tests/robot/run.mjs --browser $who --keep-going --out out-$who --legs "title,first fight,first errand,mine and forge,save and reload$([ $who = chrome ] && echo ',long haul')" 2>&1 | tee out-$who/log.txt || bad=1
             scripts/ci/publish-ref.sh out-$who "refs/robot/$SHA-$who"
