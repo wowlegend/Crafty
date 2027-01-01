@@ -167,6 +167,9 @@ describe('R with a full fire never meets silence', () => {
   it('at the ship\'s wheel none does: the fire is kept and a line says why, and so for the beast on her deck', () => {
     ship('wheel');
     for (const heart of ['beast', 'dragon', 'giant']) expect([roar(heart), S().ember, said]).toEqual([null, 100, [STRINGS.en['deny.atWheel']]]);
+    useGameStore.setState({ shipState: 'gun' }); // her gun fills both hands too, while a friend has the wheel
+    expect([roar('dragon'), said]).toEqual([null, [STRINGS.en['deny.atGun']]]);
+    useGameStore.setState({ shipState: null });
     ship('deck');
     expect([roar('beast'), S().ember, said]).toEqual([null, 100, [STRINGS.en['deny.onDeck']]]);
   });

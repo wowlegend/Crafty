@@ -23,7 +23,7 @@ import type { VoiceName } from '../audio/voiceNames.ts';
 import { act, leadsWorld, worldHears, type Actor } from '../net/role.ts';
 import { company } from '../net/company.ts';
 import { whoText } from '../net/names.ts';
-import { anyPlayerWithin, me, players, type Player } from '../net/players.ts';
+import { anyPlayerWithin, me, nearestPlayer, players, type Player } from '../net/players.ts';
 import type { TravelFields } from '../store/travel.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { eyeOf } from '../render/playerEye.ts';
@@ -121,6 +121,10 @@ function ray(x: number, y: number, z: number, dx: number, dy: number, dz: number
   Object.assign(_ray.origin, { x, y, z }); Object.assign(_ray.dir, { x: dx, y: dy, z: dz });
   return solid?.castRay?.(_ray, far, true, STANDS_STILL)?.timeOfImpact ?? null;
 }
+/** Three places under her, bow, middle and stern, with her middle at (x, z). */
+const keel = (x: number, z: number, yaw: number) => [-8, 0, 8].map((d) => ({ x: x - Math.sin(yaw) * d, z: z - Math.cos(yaw) * d }));
+/** Whether this page knows what stands under all of her, from `y` down: the world is solid round its own player alone, and the leader may be far from the friend she hangs by. */
+const knows = (under: readonly Flat[], y: number) => under.every((q) => ray(q.x, y, q.z, 0, -1, 0, 300) !== null);
 /** Whether this player has the sail that catches light. */
 const hasSkySail = () => !!useGameStore.getState().travelGear.skysail;
 
@@ -339,12 +343,13 @@ function hail() {
   act('ship.call', { sky: true });
   return true;
 }
-/** Where beside `p` she comes down to, in the air: where what stands there is nearest to their own height and no hill is on her way; and how high she begins it. */
+/** Where beside `p` (eye) she comes down to, in the air: where what stands there is nearest to their own height and no hill is on her way; and how high she begins it. */
 function airBeside(p: Vec) {
   let best = { x: p.x, z: p.z, yaw: 0, y: p.y, from: p.y }, least = Infinity;
   for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2, x = p.x + Math.sin(a) * 8, z = p.z + Math.cos(a) * 8, yaw = a + Math.PI / 2;
-    const y = Math.max(...[-8, 0, 8].map((d) => { const px = x - Math.sin(yaw) * d, pz = z - Math.cos(yaw) * d; return Math.max(waters.face(px, pz), waters.top(px, pz, p.y + 16)); })), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    const a = (i / 12) * Math.PI * 2, x = p.x + Math.sin(a) * 8, z = p.z + Math.cos(a) * 8, yaw = a + Math.PI / 2, fx = -Math.sin(yaw), fz = -Math.cos(yaw), under = keel(x, z, yaw);
+    let y = Math.max(...under.map((q) => Math.max(waters.face(q.x, q.z), waters.top(q.x, q.z, p.y + 16))));
+    if (!knows(under, p.y + 16)) y = Math.max(y, p.y) + BLIND_M - SKY.laid; // they may stand on a tower, and among others
     const from = Math.max(y + 13, ...[8, 16, 24, 32, 40].map((d) => waters.top(x - fx * d, z - fz * d, y + 30) + 2)), off = Math.abs(y - p.y) + (from - y - 13) * 0.5;
     if (off < least) { least = off; best = { x, z, yaw, y, from }; }
   }
@@ -499,7 +504,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   told.fresh = false;
   if (following || dt > 0) {
     if (following) tell(follow(dt));
-    else { followed = false; solid = physics; if (!lies(dt)) note(tell(stepSail(hull, keys, waters, dt, hull.sky > 0 && !rider.on && anyPlayerWithin(hull.x, hull.z, WATCHED_M) && !players().some((q) => !q.self && isAboard(q))))); }
+    else { followed = false; solid = physics; if (!lies(dt)) note(tell(stepSail(hull, keys, waters, dt, sinks()))); }
     turn.setFromEuler(_e.set(hull.pitch, hull.yaw, hull.roll));
     dress(dt, following ? { go: hull.set > 0.8 } : keys, s.isDay === false);
     stepGun(dt, camera, (rider.gunning || (rider.steering && !gunner)) && live, rider.gunning);
@@ -555,8 +560,14 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   } else publish();
   if (rider.on) publish();
 }
-/** From further off nobody is near enough for what she hangs over to be solid, and she would come down through a roof: she stays up. */
-const WATCHED_M = 50;
+/** With nobody aboard she comes down to whoever is this near; where this page is blind only to so far over them and the land, clear of trees and roofs and in reach (UNDER_M). */
+const WATCHED_M = 50, BLIND_M = 18;
+function sinks() {
+  if (!hull.sky || !sailsHere() || rider.on || players().some((q) => !q.self && isAboard(q))) return false;
+  const { player, dist } = nearestPlayer(hull.x, hull.z);
+  if (!player || dist > WATCHED_M) return false;
+  return hull.y > Math.max(player.y, waters.top(hull.x, hull.z, hull.y)) + BLIND_M || knows(keel(hull.x, hull.z, hull.yaw), hull.y);
+}
 let rests = 0;
 /** At rest in the air she is only looked after four times a second: each time asks the land and the walls of her whole length. */
 function lies(dt: number) {

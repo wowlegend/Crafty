@@ -258,8 +258,8 @@ export function makeShip(assets: Worn, { ghost = null }: { ghost?: Ghost | null 
     solid.envMapIntensity = lit.envMapIntensity = MIRROR * (1 - 0.86 * n);
     // On the air her sails are full of light and not of wind.
     canvas.emissiveIntensity = CLOTH_GLOW * (1 - 0.85 * n) + up * (0.5 + 0.06 * Math.sin(t * 1.7));
-    canvas.emissive.copy(CLOTH_PALE).lerp(CLOTH_LIT, up);
     if (!ghost) {
+      canvas.emissive.lerpColors(CLOTH_PALE, CLOTH_LIT, Math.min(1, up)); // brighter than full, she is no other colour
       const sails = (look.sails ?? 0) | 0;
       const cloth = sails === suit ? null : sailSuit(assets.canvas.map!, sails);
       if (cloth) { suit = sails; canvas.map = canvas.emissiveMap = cloth; }

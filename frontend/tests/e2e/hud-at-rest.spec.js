@@ -14,6 +14,7 @@ const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 
 const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind', 'touch-drink'];
 const PETALS = ['pad-petal-fire', 'pad-petal-frost', 'pad-petal-storm', 'pad-petal-void'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
+const CARD_AT = new Set(['440x956', '874x402', '812x320']);
 
 async function enter(page) {
   await page.addInitScript(() => { try { localStorage.setItem('crafty_onboarded', '1'); localStorage.setItem('crafty_controls_seen', '1'); } catch { /* a tip would show as a third notice */ } });
@@ -115,6 +116,16 @@ async function walk(page, sizes, controls) {
     await choosing('by the pirate\'s dock, while an element is chosen', [...HUD, ...controls, 'sea-map-open', 'act-prompt']);
     await stand(0, 60, 0, null);
     await expect(page.locator('[data-testid="sea-map-open"]')).toHaveCount(0);
+    // The first of its kind went home, for the squad is full: its card stands aside after some seconds, and its button is for the thumb. That takes a while, so it is
+    // looked at where the room is least.
+    if (!cdp || !CARD_AT.has(`${width}x${height}`)) continue;
+    await page.evaluate(() => {
+      window.useGameStore.setState({ home: [{ type: 'cow' }], missionCard: null, spineCard: null });
+      window.__craftyTest.call('friendNews', { type: 'cow', kind: 'joined', home: true, first: true });
+    });
+    await page.waitForSelector('[data-testid="friend-card"][data-aside]', { timeout: 30000 }).catch(() => { throw new Error('SETUP: the card of a creature that went home never stood aside'); });
+    await check(page, 'with a creature that went home', [...HUD.filter((id) => id !== 'objective-line'), ...controls, 'friend-along']);
+    await page.evaluate(() => window.useGameStore.setState({ home: [] }));
   }
 }
 

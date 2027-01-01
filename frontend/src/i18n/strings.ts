@@ -461,7 +461,7 @@ const EN = {
     'deny.village.both': 'The village is everybody\'s. Go {m} m further from the fire, and off this straight way out, to build and dig',
     'deny.village.way': 'This way out of the village is everybody\'s. Step {m} m aside, and build and dig there',
     'deny.wentBack': 'It went back: too near somebody\'s house, or too much at once',
-    'deny.atWheel': 'Let go of the wheel first', 'deny.onDeck': 'A beast needs solid ground: go ashore first',
+    'deny.atWheel': 'Let go of the wheel first', 'deny.atGun': 'Leave the gun first', 'deny.onDeck': 'A beast needs solid ground: go ashore first',
     'deny.viewShut': 'There is only this view for now. Change it again in a moment.',
     'deny.oldStone': 'Old stone. No pick will mark it.',
     'deny.worldFloor': 'This is the bottom of the world. No pick goes deeper.',

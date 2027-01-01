@@ -53,6 +53,8 @@ export interface NoticeOptions {
   boss?: boolean;
   /** What it is a repeat of, where that is not its words. */
   key?: string;
+  /** Asked when it has had to wait its turn: whether what it speaks of is still there. */
+  holds?: () => boolean;
 }
 /** A dictionary key or plain words, as a toast: a word written out where it is raised has to be a key. */
 export type AddNotification = <K extends string>(message: string extends K ? K : K extends Line ? K : Line, kind?: NoticeKind, options?: NoticeOptions) => void;

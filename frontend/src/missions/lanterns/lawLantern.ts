@@ -154,7 +154,7 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
         return;
       }
       if (story.away && came && !ride && !told) { told = true; welcomes(); return; }
-      if (!story.away && !told && !been().length && near(TOLD_M)) { told = true; getState().addNotification?.('lawland.heard', 'quest'); }
+      if (!story.away && !told && !been().length && near(TOLD_M)) { told = true; getState().addNotification?.('lawland.heard', 'quest', { holds: () => !story.away }); }
     },
     reset() { ride = null; turned = 0; told = false; hangs = null; },
   };
