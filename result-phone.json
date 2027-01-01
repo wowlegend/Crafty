@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.128,
+   "real": 14.486400000000023,
+   "did": {
+    "steps": 216,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 26.895,
+   "real": 34.78359999999998,
+   "did": {
+    "steps": 815,
+    "swings": 18,
+    "casts": 8,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 163
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 6,
+      "run": {
+       "page": 342,
+       "card": 429,
+       "cardMost": 437,
+       "models": 58
+      },
+      "dawn": {
+       "page": 353,
+       "card": 482,
+       "cardMost": 483,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 370,
+       "card": 525,
+       "cardMost": 533,
+       "models": 76
+      },
+      "dawn": {
+       "page": 380,
+       "card": 546,
+       "cardMost": 550,
+       "models": 80
+      }
+     },
+     {
+      "minutes": 11,
+      "crowd": 5,
+      "run": {
+       "page": 393,
+       "card": 580,
+       "cardMost": 588,
+       "models": 87
+      },
+      "dawn": {
+       "page": 400,
+       "card": 591,
+       "cardMost": 594,
+       "models": 89
+      }
+     }
+    ],
+    "most": 594,
+    "mobs": 14
+   },
+   "game": 1382.733,
+   "real": 809.4409000000002,
+   "did": {
+    "steps": 41901,
+    "swings": 789,
+    "casts": 160,
+    "dodges": 146,
+    "heavies": 19,
+    "roars": 9,
+    "jumps": 115,
+    "drinks": 3,
+    "films": 5,
+    "metres": 8286
+   },
+   "said": [
+    "926s walking to corner 1 (232, 2), no nearer than 143.2 m for 100 s and 9 ways round | {\"at\":[90.6,35.7,20],\"health\":\"340/340"
+   ]
+  }
+ ],
+ "turned": []
+}
