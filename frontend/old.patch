@@ -1,0 +1,111 @@
+diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
+index 42b8031300..c159ac60a3 100644
+--- a/frontend/src/render/coverModels.ts
++++ b/frontend/src/render/coverModels.ts
+@@ -531,7 +531,8 @@ const PINK = lin('#FF6FA8'), CORAL = lin('#FF7F5A');
+ /** An arm of a saguaro off a trunk `trunk` thick at `y`: out toward `a`, round an elbow and up to `top`, thinner at its joint. */
+ function arm(m: Mesh, near: boolean, trunk: number, a: number, y: number, out: number, top: number, r: number, lean = 0, ribs = 9) {
+   const d = [Math.cos(a), 0, Math.sin(a)], side = [-d[2]!, 0, d[0]!], at = (o: number, h: number, w = 0): V3 => [d[0]! * o + side[0]! * w, h, d[2]! * o + side[2]! * w];
+-  const path = [at(trunk * 0.55, y), at(trunk + 0.06, y - 0.02), at(trunk + out * 0.5, y), at(trunk + out * 0.84, y + out * 0.22), at(trunk + out, y + out * 0.66, lean * 0.1), at(trunk + out * 1.02, mix(y + out, top, 0.5), lean * 0.6), at(trunk + out * 0.98, top, lean)].filter((_, k) => near || k === 0 || k % 2 === 0);
++  const turn = out * 0.86, elbow = (near ? [0.06, 0.28, 0.5, 0.72, 0.96] : [0.3, 0.85]).map((q) => at(trunk + out - turn + turn * Math.sin(q * Math.PI / 2), y + turn * (1 - Math.cos(q * Math.PI / 2))));
++  const path = [at(trunk * 0.55, y), ...elbow, ...(near ? [at(trunk + out * 1.02, mix(y + out, top, 0.5), lean * 0.6)] : []), at(trunk + out * 0.98, top, lean)];
+   const end = ribbed(m, near, path, r, near ? ribs : 6, { bare: y > 1.5, girth: (t) => (t < 0.2 ? 0.66 + t * 1.2 : 0.9 + 0.12 * Math.sin(Math.PI * Math.min(1, t * 1.05))) });
+   if (r > 0.1) blossom(m, near, end, UP, 0.085, PETAL_WHITE);
+ }
+@@ -547,7 +548,7 @@ const saguaro = () => both((m, near) => {
+ });
+ const saguaroOld = () => both((m, near) => {
+   const top = trunkOf(m, near, 4.7, 0.31, 15, 2.6);
+-  arm(m, near, 0.29, 0.2, 1.75, 0.5, 3.9, 0.17, 0.12, 8); arm(m, near, 0.29, 2.5, 2.05, 0.42, 3.55, 0.155, -0.1, 7); arm(m, near, 0.29, 4.1, 1.55, 0.6, 3.2, 0.165, 0.16, 7); arm(m, near, 0.29, 5.3, 2.7, 0.3, 3.5, 0.095, 0, 6);
++  arm(m, near, 0.29, 0.2, 1.75, 0.5, 3.9, 0.17, 0.12, 8); arm(m, near, 0.29, 2.5, 2.05, 0.42, 3.55, 0.155, -0.1, 6); arm(m, near, 0.29, 4.1, 1.55, 0.6, 3.2, 0.165, 0.16, 7); arm(m, near, 0.29, 5.3, 2.7, 0.3, 3.5, 0.095, 0, 6);
+   for (let k = 0; k < 3; k++) blossom(m, near, add(top, [Math.cos(k * 1.7) * 0.13, -0.08, Math.sin(k * 1.7) * 0.13]), unit([Math.cos(k * 1.7), 1, Math.sin(k * 1.7)]), 0.09, PETAL_WHITE);
+ });
+ const saguaroYoung = () => both((m, near) => {
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index f77771a1bc..fc5de9d04d 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -441,6 +441,7 @@ function maple(level: number, v: number, seed: number, H: number, leaf: Leaf | n
+   const line = t.trunk({ height: H * 0.82, r0: 0.3, r1: 0.07, lean, wander: 0.5, roots: 4, flare: 1.0 });
+   carry(t, line, { r: 0.12, from: [0.26, 0.96], rise: 0.25 });
+   if (leaf) t.crown({ layers: [LAYER.maple, LAYER.maple2], ...leaf, per: 2.3, size: 0.98, flat: 0.9, hang: 0.35, bendTo: 0.3, through: 1.15 });
++  roots(t, line, 0.34);
+   return t;
+ }
+ 
+@@ -458,6 +459,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+     const line = t.trunk({ height: H * 0.72, r0: 0.46, r1: 0.17, lean, wander: 0.35, roots: 5, flare: 1.7, flareH: 0.055, sides: 15, rings: 12 });
+     carry(t, line, { r: 0.2, from: [0.36, 0.95], sides: 8 });
+     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 2 ? LEAF.oakWarm : LEAF.oak), per: 2.3, size: 1.05, wood: 0.026 });
++    roots(t, line, 0.5);
+     return t;
+   },
+   // The birch: slim pale stems, a tall loose crown the sky shows through, its sprays hanging.
+@@ -559,6 +561,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+       const y1 = Math.max(0.9, y0 - 2.4 - r() * 3.4);
+       hang(t, [c[0] + Math.cos(a) * R, y0, c[2] + Math.sin(a) * R], a, y0 - y1, (level === 2 ? 2.4 : 1.35) * (0.85 + 0.3 * r()), LAYER.willow, LEAF.willow, 0.25);
+     }
++    roots(t, line, 0.52);
+     return t;
+   },
+   // The palm: a long bowed trunk and a fountain of fronds.
+@@ -629,9 +632,12 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+     ringed(r, 7, off + 0.5, (a) => t.mass([Math.cos(a) * W * (0.85 + 0.2 * r()), H * 0.57 + (r() - 0.4) * 3.4, Math.sin(a) * W * (0.85 + 0.2 * r())], [3.3 + r() * 1.1, 2.2 + r() * 0.5, 3.3 + r() * 1.1]));
+     ringed(r, 5, off + 1.4, (a) => t.mass([Math.cos(a) * W * 1.05, H * 0.4 + r() * 1.6, Math.sin(a) * W * 1.05], [2.1 + r() * 0.8, 1.4 + r() * 0.4, 2.1 + r() * 0.8]));
+     const line = t.trunk({ height: H * 0.7, r0: 1.75, r1: 0.6, lean, wander: 1.1, roots: 6, flare: 0.75, flareH: 0.075, sides: 18, rings: 14 });
++    // A root comes out of the trunk high up as a low ridge, leaves it at a flat angle, and only then turns out over the ground.
++    const skin = (y: number) => lerp(1.75, 0.6, Math.pow(clamp01(y / (H * 0.7)), 0.8)), thick = (u: number) => (u < 0.35 ? lerp(0.22, 0.66, smooth(0, 1, u / 0.35)) : lerp(0.66, 0.2, (u - 0.35) / 0.65));
+     ringed(r, 7, r() * TAU, (a, i) => {
+       const R = 4.2 + r() * 2.6, h = 1.8 + r() * 1.6, s = (i % 2 ? 1 : -1) * 0.25;
+-      t.tube([[Math.cos(a) * 1.0, h, Math.sin(a) * 1.0], [Math.cos(a) * 2.3, h * 0.42, Math.sin(a) * 2.3], [Math.cos(a + s) * R * 0.75, 0.3, Math.sin(a + s) * R * 0.75], [Math.cos(a + s * 1.7) * R, -0.7, Math.sin(a + s * 1.7) * R]], (u: number) => lerp(0.62, 0.2, u), { sides: 8, rings: 8 });
++      const on = (y: number, out: number, u: number, turn = 0): V3 => { const c = along(line, y / (H * 0.7)), d = skin(y) - thick(u) + out; return [c[0] + Math.cos(a + turn) * d, y, c[2] + Math.sin(a + turn) * d]; };
++      t.tube([on(h + 2.6, -0.12, 0, -s * 0.5), on(h + 1, 0.16, 0.2, -s * 0.2), on(h * 0.62, 0.62, 0.4), [Math.cos(a) * 2.9, h * 0.24, Math.sin(a) * 2.9], [Math.cos(a + s) * R * 0.82, 0.16, Math.sin(a + s) * R * 0.82], [Math.cos(a + s * 1.7) * R * 1.05, -0.7, Math.sin(a + s * 1.7) * R * 1.05]], thick, { sides: 8, rings: 11 });
+     });
+     carry(t, line, { r: 0.42, from: [0.36, 0.97], sides: 9, rise: 0.4 });
+     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 3 ? LEAF.mapleGold : LEAF.great), per: 1.05, size: 1.7, inner: 0.5, wood: 0.035 });
+@@ -640,6 +646,16 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+   },
+ };
+ 
++/** The roots at the foot of a middling tree, seen only from close by: each comes out of the trunk as a low ridge and runs into the ground. `thick` is the trunk's radius down there. */
++function roots(t: Tree, line: readonly V3[], thick: number, n = 5) {
++  const { r } = t;
++  if (t.level === 0) ringed(r, n, r() * TAU, (a, i) => {
++    const R = thick * (2.2 + r() * 1.1), h = thick * (1.7 + r() * 1.3), s = (i % 2 ? 1 : -1) * 0.3, w = thick * (0.4 + r() * 0.16), on = (d: number, y: number, turn = 0): V3 => { // the trunk may lean
++      const k = Math.max(1, line.findIndex((p) => p[1]! > y)), c = mix3(line[k - 1]!, line[k]!, (y - line[k - 1]![1]!) / (line[k]![1]! - line[k - 1]![1]!)); return [c[0]! + Math.cos(a + turn) * d, y, c[2]! + Math.sin(a + turn) * d]; };
++    t.tube([on(thick * 0.42, h * 1.6), on(thick * 0.76, h * 0.9), on(thick * 1.28, h * 0.32), on(R * 0.74, 0, s * 0.5), on(R, -0.26, s), on(R * 1.3, -0.95, s * 1.3)], (u) => w * (u < 0.3 ? lerp(0.35, 1, u / 0.3) : lerp(1, 0.3, (u - 0.3) / 0.7)), { sides: 6, rings: 8 });
++  });
++}
++
+ /** A curtain of leaves hanging `drop` metres from `at`, facing out along `a`. */
+ export function hang(t: Tree, at: V3, a: number, drop: number, width: number, layer: number, leaf: Leaf, inward = 0.1) {
+   const { r } = t, o = [Math.cos(a), 0, Math.sin(a)], w = [-o[2] + (r() - 0.5) * 0.7, 0, o[0] + (r() - 0.5) * 0.7];
+@@ -738,6 +754,7 @@ function conifer(level: number, v: number, snow: boolean) {
+       }
+     }
+   }
++  if (!snow) roots(t, line, 0.36); // under the snow its boughs hide them
+   return t;
+ }
+ 
+@@ -753,6 +770,7 @@ function scots(level: number, v: number) {
+   const line = t.trunk({ height: H * 0.93, r0: 0.34, r1: 0.09, lean, wander: 0.4, roots: 5, flare: 0.9, flareH: 0.045, sides: 11, rings: 11, colour: (p) => mix3(BARK.pine.colour, hex('#C07A48'), smooth(H * 0.3, H * 0.7, p[1])) });
+   carry(t, line, { r: 0.09, from: [0.5, 0.98], rise: 0.15 });
+   t.crown({ layers: [LAYER.clump], deep: hex('#123B2C'), body: hex('#34694A'), tip: hex('#83A857'), per: 2.3, size: 0.84, lift: 0.75, hang: 0, flat: 0.1, inner: 0.2, through: 0.35, swing: 0.7, wood: 0.018 });
++  roots(t, line, 0.4);
+   return t;
+ }
+ 
+diff --git a/frontend/src/world/cliffSide.ts b/frontend/src/world/cliffSide.ts
+index 22a2e112b6..fc432d6aa2 100644
+--- a/frontend/src/world/cliffSide.ts
++++ b/frontend/src/world/cliffSide.ts
+@@ -37,7 +37,7 @@ export function cliffSide({ wx, wz, nx, ny, nz, noise2D, shares, from, fall, put
+   const hangs = smoothstep(0.02, 0.4, noise2D(wx / 17 + 31.7, wz / 17 - 12.3));
+   if (roll(930) < 0.15 * steep * hangs * green) put(K.ivy, { ...spot(931), scale: mix(0.75, 1.35, roll(933)), yaw: down + (roll(934) - 0.5) * 0.3, lean: 1, sink: 0, tint: GREENS[Math.floor(roll(935) * 3)]! });
+   // The cress of one stretch of rock is of one colour, with some of its neighbour's.
+-  const spills = smoothstep(0.05, 0.42, noise2D(wx / 13 - 7.9, wz / 13 + 23.1)) * (green + white * 0.25);
++  const spills = smoothstep(0.05, 0.42, noise2D(wx / 13 - 7.9, wz / 13 + 23.1)) * green; // nothing flowers in the snow
+   if (roll(940) < 0.17 * steep * spills) {
+     const hue = (noise2D(wx / 41 + 3.3, wz / 41 + 8.8) * 0.5 + 0.5) * 5 + (roll(945) - 0.5) * 1.3;
+     put(K.cushion, { ...spot(941), scale: mix(0.7, 1.5, roll(943)), yaw: down + (roll(944) - 0.5) * 0.5, lean: 1, sink: 0.02, tint: CRESS[Math.min(4, Math.max(0, Math.floor(hue)))]! });
