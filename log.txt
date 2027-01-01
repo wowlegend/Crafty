@@ -1,0 +1,2 @@
+ok   saves-tower-deck (8 s in 23) a page closed on the watchtower's deck opens with the hero up there, not on the ground under it
+ok   saves-bell-hall (17 s in 47) a page closed in the Sunken Bell's hall, twelve metres on from the last thing that was saved, opens right there, with the water where it was
