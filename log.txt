@@ -1,0 +1,12 @@
+ok   title (7 s played in 25 s) {} {"steps":215,"films":1}
+  ... first fight, 45 s: 1165 steps, {"at":[2.2,53,-0.3],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (37 s played in 51 s) {"weapon":"Galewing Knives","dug":0} {"steps":1123,"swings":22,"casts":11,"dodges":3,"roars":1,"metres":160}
+  ... anything goes, 45 s: 3075 steps, {"at":[266.9,85.9,-88.1],"health":"226/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[22.9,0,1.1],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["emberhusk 4.6 m","zombie 6.3 m"],"panel":[]}
+  ... anything goes, 90 s: 4551 steps, {"at":[252.5,65.1,-47.6],"health":"244/260","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[63.4,-20.8,15.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 5958 steps, {"at":[199.4,45.2,-13],"health":"260/260","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 180 s: 8704 steps, {"at":[-37.3,46.1,-38.9],"health":"260/260","alive":true,"level":4,"coins":74,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 2.2 m","zombie 5.2 m"],"panel":[]}
+ok   anything goes (255 s played in 189 s) {"where":"mirror","acts":384,"buttons":94,"panels":"Settings Inventory LandMap FieldGuide Controls Achievements QuestLog Powers WorldManager Crates Credits BuildingTools","falls":0} {"steps":7720,"swings":4,"casts":2,"dodges":1,"metres":1586}
+       93s presses anything at mirror
+ok   save and reload (20 s played in 18 s) {"moved":0} {}
+
+robot (touch, dice 2454, land 31957534471): 4 of 4 legs, 5 min of play in 4.7 min
