@@ -96,8 +96,14 @@ export class AirLightNode extends Node {
     // A point of this small picture is some points of the finished one wide, and over the open sky it has a fifth of the air (SKY). Where the two meet the finished picture's own depth says
     // which of them a point is: a dark spire before the night sky ended in a staircase.
     const fitted = (own: N, four: readonly N[], at: N): N => {
-      const least: N = four.reduce((a, b) => min(a, b)), most: N = four.reduce((a, b) => max(a, b)), edge: N = least.g.lessThan(most.g.mul(0.45));
-      return select(edge, select(this._bare(at), least, most), own);
+      const gs = four.map((v) => v.g), least: N = gs.reduce((a, b) => min(a, b)).toConst(), most: N = gs.reduce((a, b) => max(a, b)).toConst(), edge: N = least.lessThan(most.mul(0.45));
+      // How much air, and no more: the light in it and the beams stay as smooth as they were. And only where one of the four is open sky, or the leaves of a wood are strewn with bright tiles.
+      const much: N = float(1).toVar();
+      If(edge, () => {
+        const here: N = this._bare(at).toConst(), sky: N = [one, one.negate(), dual, dual.negate()].map((d) => this._bare(at.add(d))).reduce((a, b) => a.or(b));
+        much.assign(select(here, least, select(sky, most, own.g)).div(max(own.g, 0.0001)));
+      });
+      return vec4(own.rg.mul(much), own.ba);
     };
     const four = (at: N): N[] => [one, one.negate(), dual, dual.negate()].map((d) => from(at.add(d)).toConst());
     if (!this._still) return Fn(() => {
@@ -118,7 +124,7 @@ export class AirLightNode extends Node {
 
   /** Whether nothing stands at a place of the picture but the sky. */
   private _bare = (at: N): N => Fn(([p]: N[], builder: NodeBuilder) => {
-    const d: N = this._depth.sample(p).r;
+    const d: N = this._depth.sample(p).level(0).r;
     return (builder.renderer as N).reversedDepthBuffer === true ? d.lessThanEqual(1e-7) : d.greaterThanEqual(0.9999999);
   })(at);
 
