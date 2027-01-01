@@ -57,6 +57,21 @@ const noise21 = Fn(([p]: [Node<'vec2'>]) => {
 /** Value noise, two octaves, for this material and the puffs' (render/hazardPuffMaterial.ts). */
 export const rough = Fn(([p]: [Node<'vec2'>]) => noise21(p).mul(0.65).add(noise21(p.mul(2.3).add(7.1)).mul(0.35)));
 
+/**
+ * The ground where a blow will land: cracks with fire under them as far as it has filled, a first glow in them ahead of that, scorched earth between, and the outline of the whole.
+ * `off`: metres inside that outline; `behind`: metres since the fill went by; `run`: 0 to 1, the heat that runs along the cracks; `step`: metres a dot covers; `n`: noise.
+ */
+export function brokenGround({ at, off, behind, run, step, n }: { at: Node<'vec2'>; off: Node<'float'>; behind: Node<'float'>; run: Node<'float'>; step: Node<'float'>; n: Node<'float'> }) {
+  const torn = behind.add(n.sub(0.5).mul(0.9).mul(smoothstep(0, 0.6, off))).toVar();
+  const inside = smoothstep(step.negate().sub(0.06), step.add(0.06), torn).toVar(), edge = inside.mul(exp(max(torn, 0).mul(-2.2))).toVar();
+  const w = max(0.085, step.mul(1.5)).toVar(), rim = float(1).sub(smoothstep(w.mul(0.6), w.mul(n.mul(1.3).add(1)), off)).toVar(), near = exp(max(off, 0).mul(-2.8)).toVar();
+  const broad = cracks(fbm(at.mul(0.85)), 15), fine = cracks(fbm(at.mul(2.3).add(5)), 9);
+  const open = broad.add(fine.mul(0.45)).min(1.2).mul(inside.mul(0.85).add(run.mul(0.35)).add(near.mul(0.3)).add(0.14)).toVar();
+  const light = mix(vec3(0.95, 0.045, 0.01), vec3(1.25, 0.42, 0.08), clamp(open.add(edge.mul(0.5)), 0, 1)).mul(open.mul(1.35).add(edge.mul(0.34)).add(near.mul(n.mul(0.3).add(0.12))).add(inside.mul(0.05)))
+    .add(vec3(1.15, 0.13, 0.025).mul(rim));
+  return { light, cover: clamp(rim.mul(0.85).add(inside.mul(n.mul(0.3).add(0.34))).add(open.mul(0.5)).add(0.05), 0, 0.9) };
+}
+
 /** The marks' material. Its uniforms are written each frame by the system. */
 export function makeHazardMarkMaterial(): HazardMaterial<MarkUniforms> {
   const marks = markSlots(), mores = markSlots();
@@ -119,17 +134,10 @@ export function makeHazardMarkMaterial(): HazardMaterial<MarkUniforms> {
         behind.assign(reach.mul(fill).sub(out1));
         run.assign(pow(fract(uTime.mul(0.8).sub(out1.div(3.4))), 3));
       });
-      // The ground breaks where the blow will land: cracks with fire under them as far as it has filled, a first glow in them ahead of that, scorched earth between.
-      behind.addAssign(n.sub(0.5).mul(0.9).mul(smoothstep(0, 0.6, off)));
-      const inside = smoothstep(step.negate().sub(0.06), step.add(0.06), behind).toVar(), edge = inside.mul(exp(max(behind, 0).mul(-2.2))).toVar();
-      const w = max(0.085, step.mul(1.5)).toVar(), rim = float(1).sub(smoothstep(w.mul(0.6), w.mul(n.mul(1.3).add(1)), off)).toVar(), near = exp(max(off, 0).mul(-2.8)).toVar();
-      const at = vCell.xy.add(vMore.z.mul(23)).toVar(), broad = cracks(fbm(at.mul(0.85)), 15).toVar(), fine = cracks(fbm(at.mul(2.3).add(5)), 9);
-      const open = broad.add(fine.mul(0.45)).min(1.2).mul(inside.mul(0.85).add(run.mul(0.35)).add(near.mul(0.3)).add(0.14)).toVar();
-      const light = mix(vec3(0.95, 0.045, 0.01), vec3(1.25, 0.42, 0.08), clamp(open.add(edge.mul(0.5)), 0, 1)).mul(open.mul(1.35).add(edge.mul(0.34)).add(near.mul(n.mul(0.3).add(0.12))).add(inside.mul(0.05)))
-        .add(vec3(1.15, 0.13, 0.025).mul(rim));
-      color.assign(light);
+      const broken = brokenGround({ at: vCell.xy.add(vMore.z.mul(23)), off, behind, run, step, n });
+      color.assign(broken.light);
       a.assign(1);
-      cover.assign(clamp(rim.mul(0.85).add(inside.mul(n.mul(0.3).add(0.34))).add(open.mul(0.5)).add(0.05), 0, 0.9));
+      cover.assign(broken.cover);
       If(flash.greaterThan(0), () => {
         a.assign(smoothstep(0, 0.35, n.mul(0.8).add(flash.mul(1.1)).sub(0.72)).mul(flash.mul(0.65).add(0.35)));
         color.assign(mix(vec3(1, 0.1, 0.02), vec3(1.2, 0.42, 0.08), flash).mul(flash.mul(1.4).add(0.95)));
