@@ -212,6 +212,7 @@ const byBrook = async ({ use }) => { const { surfaceBlockAt } = await use('/src/
 /** On a horn of the island with the falls (world/fallsIsle.ts), in the first world's southern sea; and a place of the world's own, seen from there. */
 const onIsle = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-48, 855]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
 const onTrail = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [12, -130]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: 0 }; };
+const onFields = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [520, 6]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: 0 }; };
 const inWorld = (p, [x, y, z]) => inPlace(p, [x - p.x, y - p.y, z - p.z]);
 /** Before the warm springs of the first world (world/hotspring.ts), where one walks up to them. */
 const bySpring = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [1099.8, 474.7]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -2.4 }; };
@@ -323,6 +324,11 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inWorld(p, along([[-26, 31.4, 756], [-14, 30.6, 856], [-18, 60, 874]], t)), look: inWorld(p, along([[-14, 50, 920], [-12, 46, 955], [-9, 78, 962]], t)), fov: 66 }) },
   'isle-top': { size: [1280, 720], at: 0.478, weather: 'fair', seconds: 18, where: onIsle, each: calm, wait: 16000,
     camera: (t, p) => ({ eye: inWorld(p, along([[10, 96.6, 975], [0, 97.2, 966], [-12, 101, 951]], t)), look: inWorld(p, along([[-14, 60, 920], [-14, 50, 860], [-14, 96, 700]], t)), fov: 66 }) },
+  // Low along a bank of the terraced fields (world/terraces.ts) in the morning, and from the top of them as the day ends.
+  terraces: { size: [1280, 720], at: 0.05, weather: 'fair', seconds: 20, where: onFields, each: calm, wait: 14000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[556, 62.6, 34], [543, 61.4, 16], [528, 66, -8]], t)), look: inWorld(p, along([[520, 64, -40], [500, 66, -60], [470, 66, -80]], t)), fov: 66 }) },
+  'terraces-dusk': { size: [1280, 720], at: 0.482, weather: 'fair', seconds: 20, where: onFields, each: calm, wait: 14000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[612, 76, 22], [600, 77, 10], [566, 69, 2]], t)), look: inWorld(p, along([[520, 60, 4], [490, 58, 0], [440, 66, -6]], t)), fov: 66 }) },
   // Up the trail from the village into the bamboo wood (world/bambooWoods.ts), past the owl of stone, in the morning and at evening.
   bamboo: { size: [1280, 720], at: 0.375, weather: 'fair', seconds: 20, where: onTrail, each: calm, wait: 9000,
     camera: (t, p) => ({ eye: inWorld(p, along([[3, 47.4, -112], [5, 46.6, -142], [11, 47.6, -172]], t)), look: inWorld(p, along([[6, 50, -150], [8, 49.4, -170], [-2, 53, -200]], t)), fov: 66 }) },

@@ -1,0 +1,1010 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-terraced-fields.md b/docs/superpowers/decisions.d/2027-01-01-terraced-fields.md
+new file mode 100644
+index 0000000000..8aef4fca6d
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-terraced-fields.md
+@@ -0,0 +1,13 @@
++# Terraced fields
++
++The land near home had wild places and ruins, and nothing that people had made of the land itself. In each new world, a few minutes from the Hearth, a hollow hillside is now cut into ten steps, each a string of
++shallow fields that hold the sky like a glass: young rice stands in some, a red fern swims in others, water runs over from each to the one below, and walls of dry stone hold them. There is one in each
++great square of the green lands that has the room.
++
++- **It is ground** (`world/terraces.ts`, asked by `heightAt.ts`), so the page, the workers and the server agree on it, and one digs and builds in it as anywhere. The hill's own shape is laid over the
++  land first, and cut second: cut from the land as it was, no slope near home was smooth or long enough to read as one.
++- **Its water and walls** are drawn whole by `render/FieldsView.tsx`, two draws and some 30,000 triangles for a hillside, made off the page (`fields.job.ts`, `fieldWalls.ts`). A wall stands in front of the earth
++  of its step, which hides that the land is drawn in metres; the far land lies a little lower there, or it would stand out of them (`farLevels.ts`).
++- The water is the lakes' own mirror (`waterMaterial.ts` `mirrored`), and a phone's the same glimpse (`glimpsed`). Rice is the meadow's grass, sown and taller (`coverTile.ts`).
++- Only in worlds whose seed says HOLLOWED, as the island and the bamboo. A saved world gets the word when it is loaded, unless somebody built or dug there, or has lit a shrine that stands there (`worldMint.ts`).
++  No landmark, cave or mission stands in them, and no trail from the village reaches so far.
+diff --git a/frontend/src/render/FieldsView.tsx b/frontend/src/render/FieldsView.tsx
+new file mode 100644
+index 0000000000..3038660a0a
+--- /dev/null
++++ b/frontend/src/render/FieldsView.tsx
+@@ -0,0 +1,49 @@
++// The water and the walls of the terraced fields near the eye (world/terraces.ts): two draws for each hillside of them, and nothing where there is none.
++import { useEffect, useMemo, useRef } from 'react';
++import { useFrame } from '@react-three/fiber';
++import * as THREE from 'three';
++import { getClimateSeed } from '../world/climate.ts';
++import type { AskedFields, FieldsThere } from '../world/fields.job.ts';
++import { helper, type Helper } from '../utils/helpers.ts';
++import { fieldWall, fieldWater } from './fieldLook.ts';
++import type { Tier } from './tierGovernor.ts';
++
++/** How far off they are drawn, metres, and how far one goes before they are asked for again. */
++const FAR = 760, STEP = 160;
++
++const shape = (data: Record<string, readonly [Float32Array, number]>, index: Uint32Array) => {
++  const g = new THREE.BufferGeometry();
++  for (const [name, [numbers, size]] of Object.entries(data)) g.setAttribute(name, new THREE.BufferAttribute(numbers, size));
++  g.setIndex(new THREE.BufferAttribute(index, 1)); g.computeBoundingSphere();
++  return g;
++};
++
++export function FieldsView({ tier }: { tier: Tier }) {
++  const group = useRef<THREE.Group>(null), look = useMemo(() => fieldWater(tier), [tier]), stone = useMemo(() => fieldWall(tier), [tier]);
++  const kit = useMemo(() => ({ seed: NaN, x: NaN, z: NaN, worker: null as Helper | null, here: new Map<string, { group: THREE.Group; water: THREE.Mesh; walls: THREE.Mesh }>() }), []);
++  const drop = (key: string) => { const f = kit.here.get(key)!; f.group.removeFromParent(); f.water.geometry.dispose(); f.walls.geometry.dispose(); kit.here.delete(key); };
++  useEffect(() => { for (const f of kit.here.values()) { f.water.material = look; f.walls.material = stone; } return () => { look.dispose(); stone.dispose(); }; }, [kit, look, stone]);
++  useEffect(() => () => { kit.worker?.terminate(); kit.worker = null; kit.x = NaN; for (const key of [...kit.here.keys()]) drop(key); }, [kit]);
++
++  useFrame(({ camera }) => {
++    const seed = getClimateSeed(), { x, z } = camera.position;
++    if (seed == null || !group.current || typeof Worker === 'undefined') return;
++    if (kit.seed === +seed && Math.hypot(x - kit.x, z - kit.z) < STEP) return;
++    if (kit.seed !== +seed) for (const key of [...kit.here.keys()]) drop(key);
++    Object.assign(kit, { seed: +seed, x, z });
++    const worker = kit.worker ??= helper('fields');
++    worker.onmessage = ({ data: { seed: of, fields } }: MessageEvent<FieldsThere>) => {
++      if (of !== kit.seed) return;
++      for (const key of [...kit.here.keys()]) if (!fields.some((f) => f.key === key)) drop(key);
++      for (const f of fields) if (!kit.here.has(f.key)) {
++        const water = new THREE.Mesh(shape({ position: [f.position, 3], own: [f.own, 4] }, f.index), look), walls = new THREE.Mesh(shape({ position: [f.walls.position, 3], normal: [f.walls.normal, 3], own: [f.walls.own, 4] }, f.walls.index), stone);
++        water.name = 'field water'; water.renderOrder = 1; walls.name = 'field walls'; walls.receiveShadow = true;
++        const both = new THREE.Group().add(water, walls);
++        both.position.set(f.x, f.y, f.z);
++        kit.here.set(f.key, { group: both, water, walls }); group.current?.add(both);
++      }
++    };
++    worker.postMessage({ seed: +seed, x: Math.round(x / STEP) * STEP, z: Math.round(z / STEP) * STEP, m: FAR } satisfies AskedFields);
++  });
++  return <group ref={group} name="fields" />;
++}
+diff --git a/frontend/src/render/fieldLook.ts b/frontend/src/render/fieldLook.ts
+new file mode 100644
+index 0000000000..1f65f50be6
+--- /dev/null
++++ b/frontend/src/render/fieldLook.ts
+@@ -0,0 +1,118 @@
++// fieldLook.ts: the water of the terraced fields (world/terraces.ts): a hand deep over dark mud, so still that hill, cloud and star stand in it; ruffled where a
++// breath of wind crosses it. In some a red fern swims, and rings run out from whoever wades.
++import * as THREE from 'three';
++import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
++import {
++  Fn, If, attribute, cameraFar, cameraNear, cameraPosition, cameraViewMatrix, clamp, dot, exp, float, length, max, min, mix, normalize, perspectiveDepthToViewZ, positionView, positionWorld, pow, reflect, screenUV, sin,
++  fract, normalLocal, smoothstep, step, texture, transformNormalToView, varying, vec2, vec3, vec4,
++} from 'three/tsl';
++import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
++import { cloths } from '../world/farLandMaps.ts';
++import { FERN, RICE, SPILL } from '../world/terraces.ts';
++import { aurora } from './aurora.ts';
++import { colourBehind, depthBehind } from './behindNodes.ts';
++import { wader } from './coverNodes.ts';
++import { rangeInWater } from './rangeInWater.ts';
++import { seams } from './seams.ts';
++import { starfall } from './starfall.ts';
++import { photograph } from './surface.ts';
++import type { Tier } from './tierGovernor.ts';
++import { glimpsed, mirrored, sheetTargets } from './waterMaterial.ts';
++import { gradable, onScreen, rainRings, skyAlong, water } from './waterNodes.ts';
++import { windAt, windTime } from './windNode.ts';
++
++const lin = (hex: string) => vec3(...(new THREE.Color(hex).toArray() as [number, number, number]));
++const away = (uv: Vec2) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
++
++export function fieldWater(tier: Tier) {
++  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true }), plain = tier === 'low', own = varying(attribute<'vec4'>('own', 'vec4')) as unknown as Vec4;
++  m.name = `field water (${tier})`;
++  m.colorNode = Fn(() => {
++    const p = positionWorld.xz.toVar(), toEye = cameraPosition.sub(positionWorld).toVar(), dist = length(toEye).toVar(), V = toEye.div(dist).toVar(), t = windTime;
++    const light = water.sunLight.mul(0.8).add(water.skyLight).toVar();
++    // Still, but where a breath of wind crosses it; and a ring or two goes out from whoever stands in it.
++    const breath = texture(water.ripples, p.div(vec2(61, 43)).sub(vec2(t.mul(0.013), t.mul(0.006)))).a.add(windAt(p).z.mul(0.1)).toVar(), stirred = smoothstep(0.5, 0.68, breath).mul(0.16).add(0.012).add(water.storm.mul(0.14)).toVar();
++    const slope = texture(water.ripples, p.div(4.7).sub(vec2(t.mul(0.05), t.mul(0.021)))).rg.sub(0.5).add(texture(water.ripples, p.div(1.9).add(vec2(t.mul(0.03), t.mul(-0.06)))).rg.sub(0.5).mul(0.6)).mul(stirred).toVar();
++    const off = p.sub(wader.xz).toVar(), far = length(off).toVar(), by = exp(far.mul(-0.75)).mul(smoothstep(2.2, 1.2, wader.y.sub(positionWorld.y).abs()));
++    slope.addAssign(off.div(max(far, 0.2)).mul(sin(far.mul(9).sub(t.mul(7)))).mul(by).mul(0.16));
++    if (!plain) slope.addAssign(rainRings(p).mul(water.rain).mul(smoothstep(34, 10, dist)).mul(0.5));
++
++    // THE MUD under it, bent by what stirs it.
++    const surf = positionView.z.negate().toVar(), nv = cameraViewMatrix.mul(vec4(slope.x.negate(), 0, slope.y.negate(), 0)).xy, deep = max(away(screenUV).sub(surf), 0).mul(V.y).toVar();
++    const at = onScreen(screenUV.add(nv.mul(vec2(1, -1)).mul(min(deep, 0.5)).div(max(surf, 1)))).toVar();
++    If(away(at).lessThan(surf), () => { at.assign(screenUV); });
++    const silt = mix(lin('#8A7A58'), lin('#6E7A5E'), own.y).mul(light).mul(0.6), body = mix(silt, colourBehind(at).rgb.mul(vec3(0.5, 0.5, 0.44)), exp(deep.mul(-3.2))).toVar();
++
++    // THE SKY in it, and what stands before the sky.
++    const N = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toVar(), R = reflect(V.negate(), N).toVar();
++    R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
++    const along = cameraViewMatrix.mul(vec4(R, 0)).xyz, sky = skyAlong(R).add(aurora.inWater(R)).add(starfall(R, float(0), 2.6)).toVar() as Vec3;
++    const got = (plain ? glimpsed(positionView, along) : mirrored(tier === 'high' ? 16 : 8)(positionView, along, clamp(dist.mul(3), 24, 500))).toVar();
++    sky.assign(mix(sky, got.rgb, got.a.abs()));
++    const peaks = rangeInWater(R).toVar();
++    sky.assign(mix(sky, peaks.rgb, peaks.a.mul(max(got.a, 0).oneMinus())));
++    const shows = pow(max(dot(N, V), 0).oneMinus(), 2.6).mul(0.84).add(0.15) as unknown as Float;
++    const lit = mix(body, sky, shows).toVar();
++    const glint = dot(normalize(vec3(slope.x.mul(-1.6), 1, slope.y.mul(-1.6))), normalize(V.add(water.keyDir)));
++    lit.addAssign(water.keyColor.mul(smoothstep(0.9988, 0.9999, glint)).mul(1.4));
++
++    // THE FERN: a crowd of small leaves, red in the sun and green where they are young, in rafts that the wind has pushed together.
++    If(own.x.greaterThan(FERN - 0.5).and(own.x.lessThan(FERN + 0.5)), () => {
++      const wide = texture(cloths.cloth, p.div(19).add(own.y.mul(3))).toVar(), hand = texture(cloths.cloth, p.div(3.1).add(own.y.mul(5))).toVar(), grain = texture(cloths.cloth, p.div(0.43)).toVar(), leaf = seams(p.mul(9)).toVar(), close = smoothstep(16, 5, dist).toVar();
++      const lies = smoothstep(0.47, 0.53, wide.r.mul(0.5).add(hand.b.mul(0.34)).add(grain.r.mul(0.2)).sub(by.mul(0.35))).mul(mix(float(1), smoothstep(0.02, 0.09, leaf.x), close.mul(0.7))).toVar();
++      const red = mix(lin('#7A2231'), lin('#C4583F'), grain.b.mul(0.7).add(hand.r.mul(0.5)).sub(0.1)), tone = mix(red, lin('#8FA43C'), smoothstep(0.5, 0.68, hand.a.mul(0.6).add(grain.g.mul(0.35)).add(leaf.y.sub(0.5).mul(0.3).mul(close))));
++      lit.assign(mix(lit, tone.mul(light).mul(grain.r.mul(0.7).add(leaf.y.mul(0.35).mul(close)).add(0.5)).mul(0.8), lies.mul(0.95)));
++    });
++    // YOUNG RICE, from so far off that no blade of it is drawn.
++    If(own.x.greaterThan(RICE - 0.5).and(own.x.lessThan(RICE + 0.5)), () => {
++      const row = texture(cloths.cloth, p.div(7.3)).r.mul(0.6).add(texture(cloths.cloth, p.div(1.7)).b.mul(0.4));
++      lit.assign(mix(lit, mix(lin('#6F9A2C'), lin('#A9C84A'), row).mul(light).mul(0.72), smoothstep(34, 80, dist).mul(smoothstep(0.3, 0.6, row)).mul(0.62)));
++    });
++    // Nothing at the very edge, so that it never ends in a line.
++    lit.assign(mix(colourBehind(screenUV).rgb, lit, smoothstep(0, 0.03, deep)));
++    const much = float(1).toVar();
++    // WHERE A FIELD RUNS OVER: threads of water down the bank, and the white that spreads from its foot.
++    If(own.x.greaterThan(SPILL - 0.5), () => {
++      const foot = own.x.sub(SPILL).div(0.9).toVar(), run = own.w.sub(t.mul(2.1)), side = own.z.abs();
++      const broad = texture(cloths.cloth, vec2(own.z.mul(0.31).add(own.y.mul(7)), run.div(3.1))).toVar(), fine = texture(cloths.cloth, vec2(own.z.mul(0.83).add(own.y.mul(3)), run.div(1.3).add(0.4))).toVar();
++      const thread = smoothstep(0.42, 0.66, broad.r.mul(0.55).add(fine.b.mul(0.45))), falls = smoothstep(2.2, 3.4, own.w).toVar(), edge = smoothstep(1, 0.45, side.add(broad.a.sub(0.5).mul(0.7)));
++      const white = light.mul(vec3(0.86, 0.93, 0.95)), there = edge.mul(mix(thread.mul(0.72).add(0.2), smoothstep(0.3, 0.9, fine.r.add(broad.r).sub(foot.mul(0.9))), foot)).mul(falls).toVar();
++      lit.assign(mix(mix(body, sky, 0.45), white, thread.mul(0.55).add(0.35)));
++      much.assign(clamp(there, 0, 1)); // over the field's own water, which is drawn before it
++    });
++    return vec4(gradable(mix(lit, water.skyHorizon, smoothstep(900, 2700, dist))), much);
++  })() as unknown as Vec3;
++  m.mrtNode = sheetTargets(1);
++  return m;
++}
++
++/** The walls that hold the fields (world/fieldWalls.ts): stones of every size and shape laid dry, moss in between, green hanging down over whole stretches of them, and dark where
++ *  water runs over them. */
++export function fieldWall(tier: Tier) {
++  const plain = tier === 'low', m = new MeshStandardNodeMaterial({ metalness: 0 }), own = varying(attribute<'vec4'>('own', 'vec4')) as unknown as Vec4, faces = normalize(varying(normalLocal)) as unknown as Vec3;
++  m.name = `field wall (${tier})`;
++  // From farther off than a stone or a leaf can be told from its neighbour, it has the colour of all of them.
++  const dist = length(positionView), close = smoothstep(46, 14, dist).toVar(), stones = smoothstep(120, 38, dist).toVar();
++  const u = own.x, v = own.y, cap = smoothstep(0.03, -0.03, v).toVar(), broad = texture(cloths.cloth, vec2(u.div(9.1).add(own.w.mul(9)), v.div(6.1).add(own.w))).toVar(), fine = texture(cloths.cloth, vec2(u.div(1.9).add(own.w.mul(5)), v.div(1.7))).toVar();
++  // Each stone is a cell of its own, longer than it is high, and the courses waver.
++  const at = vec2(u, max(v, -0.5)).add(fine.rb.sub(0.5).mul(0.22)).add(vec2(0, broad.a.sub(0.5).mul(0.8))).div(vec2(0.6, 0.36)).add(own.w.mul(40)).toVar(), it = seams(at).toVar(), dice = mix(float(0.45), it.y, stones);
++  const photo = vec2(u, v).div(1.7).add(it.y.mul(7)), grain = texture(photograph('rock.color', true), photo).rgb.toVar(), relief = texture(photograph('rock.normal', false), photo).xyz.toVar();
++  const solid = mix(float(0.8), smoothstep(0.01, 0.09, it.x.add(relief.x.sub(0.5).mul(0.05))), stones).toVar(), bulge = it.zw.mul(smoothstep(0.3, 0.02, it.x)).mul(-1.3).add(relief.xy.sub(0.5).mul(1.2)).mul(stones);
++  const side = normalize(vec3(faces.z, 0, faces.x.negate().add(1e-4))), out = normalize(vec3(faces.x, 0, faces.z).add(1e-4));
++  const tone = mix(mix(lin('#8B877C'), lin('#B5AA94'), dice), lin('#6C6E70'), smoothstep(0.72, 0.86, fract(dice.mul(7.3)))), stone = tone.mul(grain).mul(2.1);
++  const leaf = texture(cloths.cloth, vec2(u.div(0.83), v.div(0.97))).toVar();
++  // Moss in the joints and on the top; turf and creepers that come down over it, as far as they please.
++  const hangs = smoothstep(0.1, -0.12, v.sub(smoothstep(0.48, 0.66, broad.r).mul(2.9)).sub(fine.g.sub(0.5).mul(1.1)).sub(leaf.r.sub(0.5).mul(0.35))).toVar(), mossy = max(smoothstep(0.5, 0.68, broad.b.mul(0.5).add(fine.a.mul(0.25)).add(smoothstep(0.8, 0, v).mul(0.26)).add(solid.oneMinus().mul(0.2)).add(own.z.mul(0.12))).mul(0.85), hangs).toVar();
++  // Its top is a walk of flat stones with turf between and over some of them, and turf alone farther in.
++  mossy.assign(mix(mossy, max(max(smoothstep(0.5, 0.6, broad.g.mul(0.4).add(fine.a.mul(0.6))), solid.oneMinus()), smoothstep(-0.62, -0.78, v)), cap));
++  // Leaf lies on leaf, each with a dark line under it; and here and there it is in flower.
++  const shade = leaf.b.mul(0.75).add(0.12), blooms = smoothstep(0.5, 0.6, broad.g).mul(cap.oneMinus()), tuft = plain ? null : seams(vec2(u, v.mul(0.8)).mul(7).add(leaf.rb.mul(0.8))).toVar();
++  const lit = tuft ? mix(shade, clamp(tuft.w.mul(-0.7).add(tuft.y.mul(0.5)).add(leaf.b.mul(0.5)).add(0.05), 0, 1), close) : shade, flower = blooms.mul(tuft ? mix(float(0.07), step(0.91, tuft.y).mul(smoothstep(0.31, 0.23, length(tuft.zw))), close) : float(0.07));
++  const leans = tuft ? side.mul(tuft.z).sub(vec3(0, 1, 0).mul(tuft.w)).mul(close.mul(1.1).mul(cap.oneMinus())) : side.mul(leaf.r.sub(0.5));
++  const moss = mix(mix(lin('#263D12'), lin('#98B746'), lit), mix(lin('#EBD9E4'), lin('#C07FCB'), step(0.5, fract(own.w.mul(9.7)))).mul(leaf.g.mul(0.5).add(0.7)), flower), wet = max(own.z, smoothstep(1.9, 2.5, v).mul(0.8)).toVar();
++  m.normalNode = transformNormalToView(normalize(faces.add(mix(side.mul(bulge.x).add(mix(vec3(0, -1, 0), out, cap).mul(bulge.y)), leans, mossy))));
++  m.colorNode = mix(mix(lin('#2B281F'), stone, solid), mix(moss, mix(lin('#4F7422'), lin('#9CBA4A'), leaf.b.mul(0.6).add(fine.r.mul(0.5)).sub(0.05)), cap), mossy).mul(mix(float(1), float(0.5), wet.mul(mossy.mul(-0.5).add(1))));
++  m.aoNode = mix(float(1), float(0.5), smoothstep(0.1, 2.6, v)).mul(solid.max(mossy).mul(0.5).add(0.5));
++  m.roughnessNode = mix(float(0.93), float(0.34), wet.mul(0.85).mul(mossy.oneMinus()));
++  return m;
++}
+diff --git a/frontend/src/sea/seaClear.ts b/frontend/src/sea/seaClear.ts
+index 7929b22af6..3550fb79fd 100644
+--- a/frontend/src/sea/seaClear.ts
++++ b/frontend/src/sea/seaClear.ts
+@@ -1,12 +1,12 @@
+-// seaClear.ts — what the pirate sea keeps off itself, asked by the main thread on the world the player is in.
++// seaClear.ts: what the pirate sea, and a hillside of fields, keep off themselves, asked by the main thread on the world the player is in.
+ import { climateNoise } from '../world/climate.ts';
+-import { landBeforeMissions } from '../world/heightAt.ts';
++import { fieldsAbout, landBeforeMissions } from '../world/heightAt.ts';
+ import { seaKeepsClear, seaKeepsWhole } from './seaColumn.ts';
+ 
+-/** Whether the sea keeps a place clear of what the world sets down by itself (a shrine). */
++/** Whether a place is kept clear of what the world sets down by itself (a shrine): the sea's, and the terraced fields (world/terraces.ts). */
+ export function seaClearHere(x: number, z: number) {
+   const noise = climateNoise();
+-  return seaKeepsClear(noise, Math.floor(x), Math.floor(z), landBeforeMissions(noise));
++  return seaKeepsClear(noise, Math.floor(x), Math.floor(z), landBeforeMissions(noise)) || fieldsAbout(noise, x, z) !== null;
+ }
+ 
+ /** Whether no room is buried under a place, because the ground is the sea's. */
+diff --git a/frontend/src/utils/helper.worker.ts b/frontend/src/utils/helper.worker.ts
+index 4dc596561a..6010c68125 100644
+--- a/frontend/src/utils/helper.worker.ts
++++ b/frontend/src/utils/helper.worker.ts
+@@ -11,6 +11,7 @@ const JOBS = {
+   caves: () => import('../render/caves/caves.job.ts'),
+   clay: () => import('../missions/tower/clay.job.ts'),
+   cracks: () => import('../render/cracks.job.ts'),
++  fields: () => import('../world/fields.job.ts'),
+   halls: () => import('../missions/halls/halls.job.ts'),
+   herds: () => import('../render/herds.job.ts'),
+   hotspring: () => import('../render/hotspring.job.ts'),
+@@ -33,7 +34,7 @@ export type JobName = keyof typeof JOBS;
+ 
+ /** Those whose answer hangs on nothing but the ask, and takes longer to work out than to read: what a visit asks for as it begins is kept for the next one
+  *  (utils/kept.ts), which asks the same. */
+-const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap']);
++const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'fields', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap']);
+ const BEGINS_MS = 120000;
+ const works = shelf('works', madeBy(self.location.href), 'all', 300);
+ async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {
+diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
+index 14e5c7ed95..565b09852e 100644
+--- a/frontend/src/world/FarLand.tsx
++++ b/frontend/src/world/FarLand.tsx
+@@ -30,6 +30,7 @@ import { createFarRange } from './farRange.ts';
+ import { wayToCrown } from './crown.ts';
+ import { thunderOf } from './crownFall.ts';
+ import { IslebackView } from './IslebackView.tsx';
++import { FieldsView } from '../render/FieldsView.tsx';
+ import { TorrentsView } from '../render/TorrentsView.tsx';
+ import { IcefallsView } from '../render/IcefallsView.tsx';
+ import { BirdsView } from './BirdsView.tsx';
+@@ -256,6 +257,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+       <primitive object={range.mesh} />
+       <IslebackView />
+       <TorrentsView />
++      <FieldsView tier={tierOf(renderDistance)} />
+       <IcefallsView />
+       <BirdsView />
+       <HerdsView />
+diff --git a/frontend/src/world/caves/where.ts b/frontend/src/world/caves/where.ts
+index 2edab766bc..04bd2ba511 100644
+--- a/frontend/src/world/caves/where.ts
++++ b/frontend/src/world/caves/where.ts
+@@ -7,7 +7,7 @@
+ import { isLandmarkChunk } from '../landmarks.ts';
+ import { CHUNK_SIZE, chunkOf } from '../chunkLayout.ts';
+ import { DUNGEON_CENTRE_OFFSET, isDungeonChunk } from '../dungeonStamp.ts';
+-import { computeHeight, LAIR_SITE, landBeforeMissions } from '../heightAt.ts';
++import { computeHeight, fieldsAbout, LAIR_SITE, landBeforeMissions } from '../heightAt.ts';
+ import { hearthDistance } from '../homeAnchor.ts';
+ import { missionGround, trailWithin } from '../../missions/ground.ts';
+ import { OCEAN_CONTINENT_THRESHOLD } from '../oceanProfile.ts';
+@@ -83,7 +83,7 @@ function landOf(noise2D: Noise): Land {
+     },
+     forget: () => heights.clear(),
+     taken,
+-    wet: (x, z) => seaAt(noise2D, Math.round(x), Math.round(z), landAt) !== null,
++    wet: (x, z) => seaAt(noise2D, Math.round(x), Math.round(z), landAt) !== null || fieldsAbout(noise2D, x, z) !== null,
+     trail: (x, z) => trailWithin(noise2D, x, z, 12),
+   };
+ }
+diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
+index 543848d6b1..3ec1d0710f 100644
+--- a/frontend/src/world/coverTile.ts
++++ b/frontend/src/world/coverTile.ts
+@@ -9,7 +9,7 @@ import { isGround, type Columns } from './smoothChunk.ts';
+ import type { LandAt, Noise } from './worldNoise.ts';
+ import type { Hollowed } from './caves/carve.ts';
+ import { BIOME_ID, BIOME_NAMES } from './biomeTable.ts';
+-import { climateAt, landBeforeMissions } from './heightAt.ts';
++import { climateAt, fieldsAbout, landBeforeMissions } from './heightAt.ts';
+ import { coveStoneDistance, seaKeepsWhole } from '../sea/seaColumn.ts';
+ import { SEAL_M, sealDistance } from '../missions/sites.ts';
+ import { pupSealDistance } from '../missions/pup/where.ts';
+@@ -17,6 +17,7 @@ import { outpostDistance } from './homeAnchor.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+ import { builtClear } from './coverClear.ts';
+ import { underIce } from './icefalls.ts';
++import { fieldAt, RICE } from './terraces.ts';
+ import { takenAt } from './treeless.ts';
+ import { trodden as troddenLane } from './villageWays.ts';
+ import { trodden as troddenTrail } from './trails.ts';
+@@ -38,6 +39,9 @@ function woodHeart(noise2D: Noise, shares: Float32Array, x: number, z: number) {
+   return Math.min(1, canes + wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
+ }
+ 
++/** Young rice, sRGB: a blade's tip, and the water's edge it grows from. */
++const RICE_TIP = [0.66, 0.84, 0.3], RICE_ROOT = [0.3, 0.44, 0.16], RICE_M = 0.92;
++
+ /** The tallest grass a tile's byte can hold, metres. */
+ export const GRASS_MAX = 1.6;
+ 
+@@ -118,6 +122,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+   const site = {
+     shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), deep: new Float32Array(n), whole: new Uint8Array(n),
+   };
++  const fields = fieldsAbout(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE);
+   for (let z = 0; z < CHUNK_SIZE; z++) {
+     for (let x = 0; x < CHUNK_SIZE; x++) {
+       const i = z * CHUNK_SIZE + x, o = i * 4;
+@@ -140,7 +145,9 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
+       tip[o + 3] = byte(g.dry);
+       root[o + 3] = byte(g.clump);
+-      const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5));
++      // A terraced field has what was sown in it and nothing else; its banks are kept short, nothing hangs out of their walls, and the ways up through it are trodden.
++      const field = fields && fieldAt(noise2D, fields, wx, wz, h), wet = !!field && field.water > 0, rice = wet && field.kind === RICE, walled = !!field && field.wall > 0.02, kept = field ? smoothstep(0.5, 0.9, field.much) : 0;
++      const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5), field ? field.way : 0);
+       const clear0 = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * sealClear(noise2D, wx, wz) * (shares[BIOME_ID.snow] > 0.5 && underIce(noise2D, wx, wz, takenAt, -1.5) ? 0 : 1), clear = clear0 * (1 - trail);
+       // Blades stand in over a path's edge, thinning as the ground wears bare (world/groundLook.ts lays its earth from about here).
+       const stand = clear0 * (1 - smoothstep(0.4, 0.85, trail));
+@@ -170,7 +177,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5))), 0.85 * turf * (1 - smoothstep(LIP.middle, LIP.middle + 1.4, lip))));
+       site.shares.set(shares, i * biomes);
+       site.ny[i] = ny;
+-      site.clear[i] = clear;
++      site.clear[i] = wet || walled ? 0 : clear;
+       site.dry[i] = g.dry;
+       // Under the sea what grows there gives the bed its colour, and mats the sand.
+       if (SEA_LEVEL - h > 1.2 && columns.top[c] === SAND) {
+@@ -178,7 +185,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+         const much = bedColour(growthOf(noise2D, shares, wx, wz, SEA_LEVEL - h, growth), bedRgb);
+         if (much > 0) { for (let k = 0; k < 3; k++) root[o + k] = byte(Math.pow(bedRgb[k], 1 / 2.2)); mat[o + 1] = byte(mat[o + 1] / 255 * (1 - 0.8 * much)); }
+       }
+-      const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers), blooms = share * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
++      const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers), blooms = (wet ? 0 : share) * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
+       for (let k = 0; k < 3; k++) {
+         const c = Math.pow(rgb[k], 1 / 2.2);
+         bloom[o + k] = byte(c);
+@@ -195,8 +202,10 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
+       const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * stand) * (1 - 0.6 * steep) * (1 - 0.42 * deep);
+       const density = g.density * (1 - 0.7 * frost) * stone * Math.max(0, 1 - 1.1 * steep) * Math.min(1, stand * 1.6) * (1 - 0.6 * deep); // none on a wall of rock
+-      shape[o + 2] = byte(tall / GRASS_MAX);
+-      shape[o + 3] = byte(density);
++      if (rice) for (let k = 0; k < 3; k++) { tip[o + k] = byte(RICE_TIP[k]!); root[o + k] = byte(RICE_ROOT[k]!); }
++      const bank = kept * (1 - smoothstep(0.1, 0.5, trail)) * clear0;
++      shape[o + 2] = byte((rice ? RICE_M : tall + (Math.max(0.5, tall * 0.7) - tall) * bank) / GRASS_MAX);
++      shape[o + 3] = byte(rice ? 0.9 : wet || walled ? 0 : density + (1 - density) * bank);
+       bloom[o + 3] = byte(blooms * Math.min(1, stand * 1.6));
+       if (density > 0) any = true;
+     }
+diff --git a/frontend/src/world/farLevels.ts b/frontend/src/world/farLevels.ts
+index 5e1ec24f12..2645259116 100644
+--- a/frontend/src/world/farLevels.ts
++++ b/frontend/src/world/farLevels.ts
+@@ -4,7 +4,8 @@
+ // in eight directions, which is what lets a mountain shade the valley behind it at any hour. The far-land worker
+ // (world/farLand.worker.js) fills and moves the maps; render/FarLand.jsx draws them. Pure.
+ import * as THREE from 'three';
+-import { computeHeight, landBeforeMissions } from './heightAt.ts';
++import { computeHeight, fieldsAbout, landBeforeMissions } from './heightAt.ts';
++import { fieldAt, fieldHere } from './terraces.ts';
+ import { BLOCK_ID } from './blockIds.ts';
+ import { seaTreeless } from '../sea/seaColumn.ts';
+ import { lawAt, sunkBy, WADES_M } from './law.ts';
+@@ -86,6 +87,7 @@ const growth = newGrowth(), bed = [0, 0, 0];
+ const FLOWERY = 1;
+ const climate = new Float32Array(CLIMATE_CHANNELS);
+ 
++const ABOUT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]] as const;
+ /** A column as the far land keeps it: its height, linear ground colour, and what grows and lies there, 0 to 1. */
+ export interface FarPoint { h: number; r: number; g: number; b: number; snow: number; arid: number; bare: number; conifer: number; wood: number; trees: number }
+ const point: FarPoint = { h: 0, r: 0, g: 0, b: 0, snow: 0, arid: 0, bare: 0, conifer: 0, wood: 0, trees: 0 };
+@@ -99,6 +101,9 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
+   const { continent, moisture, temperature, n, baseHeight, river, block } = computeHeight(noise2D, x, z);
+   let h = (continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight) + 0.5;
+   if (river.strength >= RIVER_WATER_STRENGTH && river.dist <= Math.max(river.halfWidth, cell * 0.55)) h = Math.min(h, RIVER_BED_Y + 1);
++  // Terraced fields are drawn whole, water and walls (render/FieldsView.tsx): between two texels no slope may stand out of a wall, so it stays as low as the lowest field about.
++  const fields = fieldsAbout(noise2D, x, z);
++  if (fields && fieldAt(noise2D, fields, x, z, baseHeight).much > 0.97 && fieldHere.way < 0.3) for (const [a, b] of ABOUT) h = Math.min(h, fieldAt(noise2D, fields, x + a * cell, z + b * cell, baseHeight).y + 0.4);
+   table.sample(temperature, moisture, continent, climate);
+   out.h = h;
+   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
+diff --git a/frontend/src/world/fieldWalls.ts b/frontend/src/world/fieldWalls.ts
+new file mode 100644
+index 0000000000..0578d877d1
+--- /dev/null
++++ b/frontend/src/world/fieldWalls.ts
+@@ -0,0 +1,77 @@
++// fieldWalls.ts: the walls of dry stone that hold the terraced fields (terraces.ts), as strips to be drawn: along each step's outer edge a row of flat stones to
++// walk on, and under it the wall, leaning back a little, down into the field below. The earth behind it is the land's own. Pure.
++import { banksOf, hill, LAP, notch, OVER, REACH, STEP, STEPS, type Terrace } from './terraces.ts';
++import type { Noise } from './worldNoise.ts';
++
++/** `own`: metres along the wall, and down it or, under nought, in from its edge; how wet; its dice. */
++export interface Walls { position: Float32Array; normal: Float32Array; own: Float32Array; index: Uint32Array }
++/** From a crest: how far out, metres, and how far under the bank's top, with the way that row looks (out, up). The first lies under the bank's own turf, and is the bank where
++ *  the land is drawn too coarse to have one (farLevels.ts). */
++const ROWS = [[-1.5, 0.2, 0, 1], [-0.45, -0.01, 0.05, 1], [0.38, -0.06, 0.5, 0.86], [0.42, 0.06, 0.98, 0.18], [0.84, STEP + OVER + 0.45, 0.98, 0.18]] as const;
++/** Between two posts along it, metres. */
++const POSTS = 1.05;
++interface Spot { x: number; z: number }
++
++/** The lines where the hill of `t` is `high` metres, a point where they cross a side of the land's own grid, in the order one walks them with the hill on the left. */
++function linesAt(heights: Float32Array, n: number, x0: number, z0: number, high: number): Spot[][] {
++  const next = new Map<number, number>(), spots = new Map<number, Spot>(), at = (i: number, j: number) => heights[j * n + i]! - high;
++  // A side is named by its first corner and the way it runs.
++  const cut = (i: number, j: number, down: 0 | 1) => {
++    const key = (j * n + i) * 2 + down;
++    if (!spots.has(key)) { const a = at(i, j), b = at(i + 1 - down, j + down), k = a / (a - b); spots.set(key, { x: x0 + i + (1 - down) * k, z: z0 + j + down * k }); }
++    return key;
++  };
++  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
++    const a = at(i, j) >= 0, b = at(i + 1, j) >= 0, c = at(i + 1, j + 1) >= 0, d = at(i, j + 1) >= 0;
++    if (a === b && b === c && c === d) continue;
++    const top = a !== b ? cut(i, j, 0) : -1, right = b !== c ? cut(i + 1, j, 1) : -1, foot = c !== d ? cut(i, j + 1, 0) : -1, left = a !== d ? cut(i, j, 1) : -1;
++    // Going round the cell a, b, c, d: a line comes in where the hill ends and goes out where it begins.
++    const sides = [[top, a, b], [right, b, c], [foot, c, d], [left, d, a]] as const, ins = sides.filter(([k, p]) => k >= 0 && p).map(([k]) => k), outs = sides.filter(([k, p]) => k >= 0 && !p).map(([k]) => k);
++    ins.forEach((k, q) => { next.set(k, outs[q]!); });
++  }
++  const starts = new Set(next.keys());
++  for (const to of next.values()) starts.delete(to);
++  const lines: Spot[][] = [], walk = (from: number) => {
++    const line: Spot[] = [];
++    for (let k: number | undefined = from; k !== undefined; ) { line.push(spots.get(k)!); const to: number | undefined = next.get(k); next.delete(k); k = to; }
++    lines.push(line);
++  };
++  for (const from of starts) walk(from);
++  while (next.size) walk(next.keys().next().value!);
++  return lines;
++}
++
++export function wallsOf(noise2D: Noise, t: Terrace): Walls {
++  const n = REACH * 2 - 50, x0 = t.x - n / 2, z0 = t.z - n / 2, heights = new Float32Array(n * n), position: number[] = [], normal: number[] = [], own: number[] = [], index: number[] = [];
++  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) heights[j * n + i] = hill(noise2D, t, x0 + i, z0 + j).y;
++  for (let step = 1; step <= STEPS; step++) for (const line of linesAt(heights, n, x0, z0, step * STEP - 0.004)) {
++    // Posts at even distances, and a wall between two that stand where one is wanted.
++    let run = 0, due = 0, before = -1;
++    for (let q = 1; q < line.length; q++) {
++      const a = line[q - 1]!, b = line[q]!, long = Math.hypot(b.x - a.x, b.z - a.z);
++      for (; due <= run + long; due += POSTS) {
++        const k = long ? (due - run) / long : 0, x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, { y, r, a: turn, rim, way } = hill(noise2D, t, x, z), gx = hill(noise2D, t, x + 1, z).y - y, gz = hill(noise2D, t, x, z + 1).y - y, l = Math.hypot(gx, gz);
++        if (r > rim - 1.5 || way > 0.35 || l < 1e-4) { before = -1; continue; }
++        const ox = -gx / l, oz = -gz / l, low = notch(step, r, turn), top = step * STEP + OVER * (1 - LAP * low), v = position.length / 3, rough = noise2D(x / 2.1, z / 2.1), dice = (step * 0.6180339) % 1;
++        ROWS.forEach(([out, down, face, up], row) => {
++          const aside = out + (row > 1 && row < 4 ? 0.07 * rough : 0), y0 = top - down + (row > 0 && row < 4 ? 0.05 * noise2D(x / 1.3 + 9, z / 1.3) : 0);
++          position.push(x + 0.5 + ox * aside - t.x, y0 + 0.5, z + 0.5 + oz * aside - t.z); // where the land is drawn (smoothChunk.ts)
++          normal.push(ox * face, up, oz * face); own.push(due, row < 3 ? out - 0.39 : down - 0.05, low, dice);
++        });
++        if (before >= 0) for (let row = 0; row < ROWS.length - 1; row++) { const p = before + row, s = v + row; index.push(p, s, p + 1, s, s + 1, p + 1); }
++        before = v;
++      }
++      run += long;
++    }
++  }
++  // The low banks that no wall holds lie a hand's breadth under the land's own, and are seen where it is drawn too coarse to have them.
++  for (const { wide, high, line } of banksOf(noise2D, t)) line.forEach(({ x, z }, q) => {
++    const a = line[Math.max(0, q - 1)]!, b = line[Math.min(line.length - 1, q + 1)]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, sx = -(b.z - a.z) / l, sz = (b.x - a.x) / l, v = position.length / 3;
++    for (const [aside, down] of [[-wide - 0.6, OVER + 0.14], [-wide, 0.1], [wide, 0.1], [wide + 0.6, OVER + 0.14]] as const) {
++      position.push(x + 0.5 + sx * aside - t.x, high + OVER - down + 0.5, z + 0.5 + sz * aside - t.z);
++      normal.push(0, 1, 0); own.push(q * 1.5, -1, 0, (high * 0.3) % 1);
++    }
++    if (q) for (let row = 0; row < 3; row++) { const p = v - 4 + row, s = v + row; index.push(p, p + 1, s, s, p + 1, s + 1); }
++  });
++  return { position: new Float32Array(position), normal: new Float32Array(normal), own: new Float32Array(own), index: new Uint32Array(index) };
++}
+diff --git a/frontend/src/world/fields.job.ts b/frontend/src/world/fields.job.ts
+new file mode 100644
+index 0000000000..c98f98d25b
+--- /dev/null
++++ b/frontend/src/world/fields.job.ts
+@@ -0,0 +1,66 @@
++// fields.job.ts: the water of the terraced fields near a place (terraces.ts), as the strips it is drawn in: a tenth of a second of work, off the page.
++import { climateNoise, seedClimate } from './climate.ts';
++import { fieldsWithin } from './heightAt.ts';
++import { wallsOf, type Walls } from './fieldWalls.ts';
++import { fieldAt, REACH, SPILL, spillsOf, type Terrace } from './terraces.ts';
++import type { Tell } from '../utils/helper.worker.ts';
++
++export interface AskedFields { seed: number; x: number; z: number; m: number }
++/** `own`: what stands in a strip's field, and its dice; of water that runs over a bank, `SPILL`, its dice, how far across it and how far along, metres. */
++export interface FieldWater { key: string; x: number; y: number; z: number; position: Float32Array; own: Float32Array; index: Uint32Array; walls: Walls }
++export type FieldsThere = AskedFields & { fields: FieldWater[] };
++
++/** The longest strip, metres: its corners are all that carries the dice of its field. */
++const LONGEST = 24;
++/** Where the water is drawn over the number that the ground beneath it has (smoothChunk.ts draws that half a metre up). */
++const LIFT = 0.53;
++export function waterOf(t: Terrace): FieldWater {
++  const noise = climateNoise(), N = REACH * 2, x0 = t.x - REACH, z0 = t.z - REACH, level = new Float32Array(N * N), field = new Uint16Array(N * N), kind = new Uint8Array(N * N);
++  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
++    const at = fieldAt(noise, t, x0 + i, z0 + j, 0), k = j * N + i;
++    if (at.water) { level[k] = at.water; field[k] = at.field; kind[k] = at.kind; }
++  }
++  // It runs a metre into its banks all round, so that it is they that end it.
++  const wide = new Int32Array(N * N).fill(-1);
++  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
++    const k = j * N + i;
++    if (level[k]) { wide[k] = k; continue; }
++    for (const n of [k - 1, k + 1, k - N, k + N, k - N - 1, k - N + 1, k + N - 1, k + N + 1]) if (level[n]! && (wide[k]! < 0 || level[n]! > level[wide[k]!]!)) wide[k] = n;
++  }
++  const position: number[] = [], own: number[] = [], index: number[] = [];
++  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
++    const from = wide[j * N + i]!;
++    if (from < 0) continue;
++    let to = i + 1;
++    while (to < N - 1 && to - i < LONGEST) { const n = wide[j * N + to]!; if (n < 0 || field[n] !== field[from] || level[n] !== level[from]) break; to++; }
++    const v = position.length / 3, y = level[from]! + LIFT - t.y, a = i - REACH, b = to - REACH, c = j - REACH, dice = (field[from]! * 0.6180339) % 1;
++    position.push(a, y, c, b, y, c, b, y, c + 1, a, y, c + 1);
++    for (let q = 0; q < 4; q++) own.push(kind[from]!, dice, 0, 0);
++    index.push(v, v + 2, v + 1, v, v + 3, v + 2);
++    i = to - 1;
++  }
++  // Where a field runs over, its water goes down the bank in a thread as wide as an arm is long, and some way out over the next.
++  const stands = (x: number, z: number) => fieldAt(noise, t, Math.floor(x), Math.floor(z), 0).water;
++  for (const s of spillsOf(noise, t)) {
++    if (stands(s.x + s.ux * 2.9, s.z + s.uz * 2.9) !== s.top) continue;
++    const low = stands(s.x - s.ux * 2.4, s.z - s.uz * 2.4);
++    if (!low || low >= s.top) continue;
++    // Level with the field over the bank, down the face of its wall, and some way out over the water below.
++    const top = s.top + LIFT + 0.03, down = low + LIFT + 0.03;
++    const line: [far: number, y: number][] = [[2.5, top], [1.2, top], [0.1, top], [-0.42, top - 0.02], [-0.56, top - 0.16], [-0.66, top - 0.5], [-0.78, (top + down) / 2], [-0.98, down + 0.1], [-1.15, down], [-1.9, down], [-2.9, down]];
++    let run = 0;
++    line.forEach(([far, y], k) => {
++      const v = position.length / 3, wide = 0.5 + 0.13 * Math.max(0, k - 6), x = s.x + 0.5 + s.ux * far - t.x, z = s.z + 0.5 + s.uz * far - t.z;
++      if (k) run += Math.hypot(far - line[k - 1]![0], y - line[k - 1]![1]);
++      for (const side of [-1, 1]) { position.push(x - s.uz * side * wide, y - t.y, z + s.ux * side * wide); own.push(SPILL + 0.9 * Math.min(1, Math.max(0, (k - 6) / 4)), (s.id * 0.6180339) % 1, side, run); }
++      if (k) index.push(v - 2, v, v - 1, v - 1, v, v + 1);
++    });
++  }
++  return { key: `${t.x}_${t.z}`, x: t.x, y: t.y, z: t.z, position: new Float32Array(position), own: new Float32Array(own), index: new Uint32Array(index), walls: wallsOf(noise, t) };
++}
++
++export const job = (data: AskedFields, tell: Tell) => {
++  seedClimate(data.seed);
++  const fields = fieldsWithin(climateNoise(), data.x, data.z, data.m).map(waterOf);
++  tell({ ...data, fields } satisfies FieldsThere, fields.flatMap(({ walls: w, ...f }) => [f.position, f.own, f.index, w.position, w.normal, w.own, w.index].map((a) => a.buffer)) as ArrayBuffer[]);
++};
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index fc3dc14c8d..b67b580dc7 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -199,7 +199,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+ 
+   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
+   const holds: N = mix(float(0.31), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
+-  const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06)));
++  // And where somebody has turfed it: grass stands as thick there as it can, and holds the bank of a terraced field (world/coverTile.ts).
++  const sod = smoothstep(0.94, 0.995, turf.w).oneMinus().toVar();
++  const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06))).mul(sod);
+   // On a cliff's ledges turf holds in clumps, thick where the ledge is broad, with the stone between them: whole, each ledge was a strip of green carpet with a cut edge. Sand lies whole on them: in clumps it was lichen as wide as a cart.
+   const clumps: N = float(0).toVar();
+   If(ledge.greaterThan(0.01), () => {
+@@ -209,7 +211,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   const bare = max(max(steep, clumps), stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
+ 
+   const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
+-  const thin = smoothstep(0.1, 0.24, slope.add(wander.mul(0.07))).mul(mix(float(0.75), float(0.45), smoothstep(20, 55, far)));
++  const thin = smoothstep(0.1, 0.24, slope.add(wander.mul(0.07))).mul(mix(float(0.75), float(0.45), smoothstep(20, 55, far))).mul(sod);
+   // What is over three quarters is the heart of a wood (world/coverTile.ts): moss lies on the level ground there, and old leaves over more of it.
+   const wooded = min(wild.x.div(0.75), 1).toVar(), heart = smoothstep(0.76, 0.96, wild.x).mul(smoothstep(70, 30, far)).toVar();
+   const leaves = wooded.mul(mix(float(1), float(0.4), smoothstep(20, 55, far))).mul(smoothstep(float(0.5).sub(heart.mul(0.1)), float(0.68).sub(heart.mul(0.1)), broad.r.mul(0.45).add(small.a.mul(0.55)))).mul(0.8);
+diff --git a/frontend/src/world/heightAt.ts b/frontend/src/world/heightAt.ts
+index bcc33d4c12..65987d9ac3 100644
+--- a/frontend/src/world/heightAt.ts
++++ b/frontend/src/world/heightAt.ts
+@@ -9,11 +9,12 @@ import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
+ import { climateFields, REGION_FREQ, wildness, LAIR_SITE, type Way } from './wilds.ts';
+ import { smoothstep } from '../utils/maths.ts';
+ import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
+-import type { BlockId } from './blockIds.ts';
++import { BLOCK_ID, type BlockId } from './blockIds.ts';
+ import { bend, lawAt, sunkBy, wornTo } from './law.ts';
+ import { bedded, carvedRelief, riverWall } from './carve.ts';
+ import { stackAt, stackHere } from './seaStacks.ts';
+ import { isleOf, type Asked } from './fallsIsle.ts';
++import { fieldAt, RICE, terraceNear, terracesWithin, type Asked as FieldsAsk } from './terraces.ts';
+ import { pickBiome } from './biomeTable.ts';
+ import { isCarved, isHollowed, isStacked, type LandAt, type Noise } from './worldNoise.ts';
+ 
+@@ -90,7 +91,7 @@ function naturalsOf(noise2D: Noise): Asker {
+     const landAt = landBeforeMissions(noise2D);
+     a = {
+       raw: (x, z) => naturalHeight(noise2D, x, z, landAt, seaAt(noise2D, x, z, landAt)),
+-      sea: (x, z) => seaKeepsClear(noise2D, Math.floor(x), Math.floor(z), landAt),
++      sea: (x, z) => seaKeepsClear(noise2D, Math.floor(x), Math.floor(z), landAt) || fieldsAbout(noise2D, x, z) !== null,
+       held: (x, z) => missionHold(noise2D, x, z, landAt),
+     };
+     askers.set(noise2D, a);
+@@ -109,6 +110,26 @@ function seasOf(noise2D: Noise): Asked {
+ /** The island with the falls whose great square (x, z) lies in, or null. */
+ export const isleAbout = (noise2D: Noise, x: number, z: number) => (isHollowed(noise2D) ? isleOf(noise2D, x, z, seasOf(noise2D)) : null);
+ 
++// And what a hillside of fields asks of the land (terraces.ts).
++const slopes = new WeakMap<Noise, FieldsAsk>(), GREEN: ReadonlySet<string> = new Set(['forest', 'plains', 'meadow', 'jungle']);
++function slopesOf(noise2D: Noise): FieldsAsk {
++  let a = slopes.get(noise2D);
++  if (!a) {
++    const land = landBeforeMissions(noise2D);
++    slopes.set(noise2D, a = {
++      land,
++      keeps: (x, z) => seaKeepsClear(noise2D, Math.floor(x), Math.floor(z), land) || missionHold(noise2D, x, z, land) > 0 || Math.hypot(x - LAIR_SITE.x, z - LAIR_SITE.z) < 400 || riverAt(noise2D, x, z, noise2D(x * 0.0011, z * 0.0011)).strength > 0,
++      mild: (x, z) => { const { moisture, temperature } = climateAt(noise2D, x, z); return GREEN.has(pickBiome(temperature, moisture, 0.2).name); },
++    });
++  }
++  return a;
++}
++/** The fields whose slope (x, z) lies on, or null. */
++export const fieldsAbout = (noise2D: Noise, x: number, z: number) => (isHollowed(noise2D) ? terraceNear(noise2D, x, z, slopesOf(noise2D)) : null);
++
++/** All of them within `m` metres. */
++export const fieldsWithin = (noise2D: Noise, x: number, z: number, m: number) => (isHollowed(noise2D) ? terracesWithin(noise2D, x, z, m, slopesOf(noise2D)) : []);
++
+ /** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
+ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: LandAt, sea: SeaColumn | null): LandColumn {
+   // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
+@@ -137,7 +158,15 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
+     if (stackHere.rock) baseHeight = stackHere.ground;
+   }
+ 
+-  const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
++  let block: BlockId = 0;
++  const fields = sea === null ? fieldsAbout(noise2D, worldX, worldZ) : null;
++  if (fields) {
++    const { y, water, way, kind } = fieldAt(noise2D, fields, worldX, worldZ, baseHeight);
++    baseHeight = y;
++    if (way > 0.5 || (water && kind !== RICE)) block = BLOCK_ID.dirt;
++  }
++
++  const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block };
+   return sea !== null ? bend(lawAt(noise2D), coastColumn(sea, noise2D, worldX, worldZ, own)) : own;
+ }
+ 
+diff --git a/frontend/src/world/terraces.test.ts b/frontend/src/world/terraces.test.ts
+new file mode 100644
+index 0000000000..d024f189bf
+--- /dev/null
++++ b/frontend/src/world/terraces.test.ts
+@@ -0,0 +1,89 @@
++import { describe, expect, it } from 'vitest';
++import { BLOCK_ID } from './blockIds.ts';
++import { columnSurface } from './columnSurface.ts';
++import { waterOf } from './fields.job.ts';
++import { seedClimate } from './climate.ts';
++import { computeHeight, fieldsAbout, fieldsWithin } from './heightAt.ts';
++import { fieldAt, fieldHere, spillsOf, type Terrace } from './terraces.ts';
++import { treelessAt } from './treeless.ts';
++import { makeWorldNoise } from './worldNoise.ts';
++import { CARVED, FIRST_WORLD_SEED, HOLLOWED, SPRINGS, STACKED } from './worldSeed.ts';
++import { savedSeed } from './worldMint.ts';
++import { CHUNK_SIZE } from './chunkLayout.ts';
++import { seaClearHere } from '../sea/seaClear.ts';
++
++const first = makeWorldNoise(FIRST_WORLD_SEED).noise2D;
++const home = (noise: typeof first) => fieldsWithin(noise, 0, 0, 560)[0];
++const here = home(first)!;
++/** Every column of a hillside of fields. */
++function* columns(t: Terrace, m = 130) { for (let x = t.x - m; x <= t.x + m; x++) for (let z = t.z - m; z <= t.z + m; z++) yield [x, z] as const; }
++
++describe('terraced fields', () => {
++  it('lie a few minutes from the Hearth in nearly every new world, and in none from before', () => {
++    const seeds = Array.from({ length: 40 }, (_, i) => CARVED + SPRINGS + STACKED + HOLLOWED + (Math.imul(i + 31, 2654435761) >>> 0)), found = seeds.map((seed) => home(makeWorldNoise(seed).noise2D));
++    expect(found.filter(Boolean).length).toBeGreaterThan(36);
++    for (const t of [here, ...found]) if (t) expect(Math.hypot(t.x, t.z)).toBeGreaterThan(260);
++    const old = makeWorldNoise(FIRST_WORLD_SEED - HOLLOWED).noise2D;
++    expect(fieldsWithin(old, 0, 0, 2000)).toEqual([]);
++    expect(computeHeight(old, here.x, here.z + 60).baseHeight).not.toBe(computeHeight(first, here.x, here.z + 60).baseHeight);
++  });
++
++  it('hold their water: round each field there is a bank, but where it runs over into the next', () => {
++    const spills = spillsOf(first, here), water = new Map<string, number>(), ground = new Map<string, number>();
++    for (const [x, z] of columns(here)) { const { y, water: w } = fieldAt(first, here, x, z, computeHeight(first, x, z).baseHeight); ground.set(`${x} ${z}`, y); if (w) water.set(`${x} ${z}`, w); }
++    expect(water.size).toBeGreaterThan(7000);
++    expect(new Set(water.values()).size).toBeGreaterThan(8);
++    expect(spills.length).toBeGreaterThan(20);
++    let leaks = 0;
++    for (const [at, high] of water) {
++      const [x, z] = at.split(' ').map(Number) as [number, number];
++      if (spills.some((s) => Math.hypot(s.x - x, s.z - z) < 5)) continue;
++      // Three metres on in any direction there is more of the same water, or something has stood higher on the way.
++      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
++        const way = [1, 2, 3].map((k) => `${x + a * k} ${z + b * k}`);
++        if (!way.some((k) => water.get(k) === high || (ground.get(k) ?? 99) > high)) { leaks++; if (leaks % 6 === 0) console.log('R', x - here.x, z - here.z, a, b, high, way.map((k) => [ground.get(k)?.toFixed(2), water.get(k)])); }
++      }
++    }
++    expect(leaks).toBe(0);
++  });
++
++  it('are one thing to whoever asks for a column: its ground, its block, its water; and no tree and no shrine stands in them', () => {
++    let wet = 0, sown = 0, trees = 0;
++    seedClimate(FIRST_WORLD_SEED);
++    for (const [x, z] of columns(here, 100)) {
++      if ((x + z) % 7) continue;
++      const s = columnSurface(first, x, z), { y, water, kind, much } = fieldAt(first, here, x, z, 50);
++      if (!water || much < 1) continue;
++      wet++;
++      expect(Math.abs(s.groundY - y)).toBeLessThan(0.01);
++      if (kind === 1) { sown++; expect(s.surfaceBlock).toBe(s.biome.surfaceBlock); } else expect(s.surfaceBlock).toBe(BLOCK_ID.dirt);
++      if (treelessAt(first, x, z)) trees++;
++    }
++    expect(sown).toBeGreaterThan(50);
++    expect(trees).toBe(wet);
++    expect(seaClearHere(here.x + 40, here.z)).toBe(true);
++    expect(fieldsAbout(first, 0, 0)).toBeNull();
++    expect(fieldHere).toBeDefined();
++  });
++
++  it('draw their water and their walls in two small shapes', () => {
++    seedClimate(FIRST_WORLD_SEED);
++    const { index, own, position, walls } = waterOf(here);
++    expect(index.length / 3).toBeLessThan(9000);
++    expect(walls.index.length / 3).toBeLessThan(30000);
++    for (const a of [own, position, walls.position, walls.normal, walls.own]) expect(a.every(Number.isFinite)).toBe(true);
++    // The first strip of water looks up, and so does the first stone one walks on.
++    const up = (p: Float32Array, i: Uint32Array, tri: number) => { const [a, b, c] = [0, 1, 2].map((k) => i[tri * 3 + k]! * 3) as [number, number, number]; return (p[b + 2]! - p[a + 2]!) * (p[c]! - p[a]!) - (p[b]! - p[a]!) * (p[c + 2]! - p[a + 2]!); };
++    for (let tri = 0; tri < 400; tri++) expect(up(position, index, tri)).toBeGreaterThan(0);
++    for (let tri = 2; tri < 400; tri += 8) expect(up(walls.position, walls.index, tri)).toBeGreaterThan(0);
++  });
++
++  it('come to a saved world only where nobody has built and no shrine is lit', () => {
++    const was = FIRST_WORLD_SEED - HOLLOWED, saved = { worldSeed: was };
++    expect(savedSeed(saved, []).worldSeed).toBe(FIRST_WORLD_SEED);
++    expect(savedSeed(saved, [[`${here.x + 70}_70_${here.z}`, BLOCK_ID.stone]]).worldSeed).toBe(was);
++    const chunk = `${Math.floor((here.x + 30) / CHUNK_SIZE)}_${Math.floor(here.z / CHUNK_SIZE)}`;
++    expect(savedSeed({ ...saved, shrines: { lit: [chunk] } }, []).worldSeed).toBe(was);
++    expect(savedSeed({ ...saved, shrines: { lit: ['0_0', 'x'] } }, []).worldSeed).toBe(FIRST_WORLD_SEED);
++  });
++});
+diff --git a/frontend/src/world/terraces.ts b/frontend/src/world/terraces.ts
+new file mode 100644
+index 0000000000..d2780ef30f
+--- /dev/null
++++ b/frontend/src/world/terraces.ts
+@@ -0,0 +1,201 @@
++// terraces.ts: a hillside that somebody cut into fields long ago: a hollow slope as wide as a village, a dozen steps of it one over the other, each a
++// string of shallow fields that hold the sky like a glass; and a round one at its foot. The nearest lies a few minutes' walk from the Hearth, its open side
++// toward it, and there is one in each great square of the land that has the room.
++//
++// It is ground (heightAt.ts asks for it): so one walks its banks, wades its fields, digs them. Its water is drawn by render/TerraceWater.tsx. In worlds whose
++// seed has the word (worldSeed.ts HOLLOWED): in an older one it would bury a house. Pure: the page, the workers and the server each work out the same one.
++import { oceanBlend } from './oceanProfile.ts';
++import { isLandmarkChunk } from './landmarks.ts';
++import { CHUNK_SIZE } from './chunkLayout.ts';
++import type { Noise } from './worldNoise.ts';
++import { smoothstep } from '../utils/maths.ts';
++
++/** One may lie in every square this wide, metres; how far apart the places tried for it are; and how far from its middle it changes the land. */
++const SQUARE = 1300, GRID = 24;
++export const REACH = 204;
++/** The nearest: this far from the Hearth, at least and at most. */
++const HOME = [262, 520] as const;
++/** From its middle to the lowest bank, and to the top one. How high that is over the lowest field, and how high each step. */
++const LOW = 21, TOP = 117, RISE = 20;
++export const STEP = 2;
++/** How far the hill goes down behind, metres. */
++const BACK = 46;
++/** A bank: how wide its top is, and how high over its field's water. A wall of stone (fieldWalls.ts) stands before the earth of it, which comes down in a metre. */
++const BANK = 1.5, WALL = 1;
++export const OVER = 0.34;
++/** How much lower than its bank the bed lies where water runs over it, as a share of the bank. */
++export const LAP = 1.35;
++/** How deep the fields are, metres, and how long, about. */
++const DEEP = 0.3, LONG = 31;
++/** The ways up through it: how wide. */
++const WAY = 1.7;
++
++export interface Terrace { x: number; z: number; /** Where its open side looks. */ mx: number; mz: number; /** How high its lowest field lies. */ y: number; own: number }
++
++const dice = (i: number, j: number, salt: number) => {
++  let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(salt + 9200, 0x9e3779b9);
++  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
++  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
++  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
++};
++
++/** What the land answers: how high it is without any of this; whether something else has a place, or it is wet; whether fields would be green there. */
++export interface Asked { land(x: number, z: number): number; keeps(x: number, z: number): boolean; mild(x: number, z: number): boolean }
++
++function terraceIn(noise2D: Noise, i: number, j: number, { land, keeps, mild }: Asked): Terrace | null {
++  const home = i === 0 && j === 0, far = home ? HOME[1] : SQUARE * 0.34, n = Math.floor(far / GRID), known = new Map<number, number>();
++  const at = (a: number, b: number) => { const key = a * 4096 + b; let y = known.get(key); if (y === undefined) known.set(key, y = land(i * SQUARE + a * GRID, j * SQUARE + b * GRID)); return y; };
++  let best: Terrace | null = null, most = home ? -Infinity : 0.25;
++  for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) {
++    const x = i * SQUARE + a * GRID, z = j * SQUARE + b * GRID, d = Math.hypot(x, z);
++    if (home ? d < HOME[0] || d > HOME[1] : d < HOME[1] + 2 * REACH) continue;
++    const y = at(a, b);
++    if (y < 36 || y > 78 || oceanBlend(noise2D(x * 0.0011, z * 0.0011)) > 0 || !mild(x, z)) continue;
++    // How the land lies about it, in eight directions: it looks down it, or toward the Hearth.
++    let sx = 0, sz = 0, rough = 0;
++    const ring = [[4, 0], [3, 3], [0, 4], [-3, 3], [-4, 0], [-3, -3], [0, -4], [3, -3]] as const;
++    for (const [p, q] of ring) { const up = at(a + p, b + q) - y; sx -= (up * p) / 4; sz -= (up * q) / 4; rough = Math.max(rough, Math.abs(up)); }
++    const l = Math.hypot(sx, sz) || 1, mx = home ? -x / d : sx / l, mz = home ? -z / d : sz / l, falls = (sx * mx + sz * mz) / 4;
++    let free = rough < 26, stones = 0, other = 0;
++    for (let q = 0; q < 12 && free; q++) {
++      const s = Math.sin(q * 0.5236), c = Math.cos(q * 0.5236);
++      free = !keeps(x + s * 130, z + c * 130) && oceanBlend(noise2D((x + s * 130) * 0.0011, (z + c * 130) * 0.0011)) === 0;
++      if (!mild(x + s * 105, z + c * 105)) other++;
++    }
++    if (!free || other > 4 || keeps(x, z)) continue;
++    const cx = Math.floor(x / CHUNK_SIZE), cz = Math.floor(z / CHUNK_SIZE);
++    for (let p = -7; p <= 7; p++) for (let q = -7; q <= 7; q++) if (isLandmarkChunk(cx + p, cz + q)) stones++;
++    const good = falls / 8 - rough / 30 - stones * 0.1 - other * 0.35 - (home ? d / 500 : 0) + 1 + dice(a + i * 97, b + j * 89, 1) * 0.1;
++    if (good > most) { most = good; best = { x, z, mx, mz, y: Math.round(y + Math.max(-4, Math.min(4, falls * 0.2))), own: dice(i, j, 2) * 60 }; }
++  }
++  return best;
++}
++
++const known = new WeakMap<Noise, Map<number, Terrace | null>>();
++/** The fields of the great square that (x, z) lies in, or null. Without `asked` it is null too where nobody has asked for that square yet. */
++function terraceOf(noise2D: Noise, x: number, z: number, asked?: Asked): Terrace | null {
++  let mine = known.get(noise2D);
++  if (!mine) known.set(noise2D, mine = new Map());
++  const i = Math.round(x / SQUARE), j = Math.round(z / SQUARE), key = i * 65536 + j;
++  let t = mine.get(key);
++  if (t === undefined) { if (!asked) return null; mine.set(key, t = terraceIn(noise2D, i, j, asked)); }
++  return t;
++}
++/** The ones that may reach (x, z), or null. */
++export function terraceNear(noise2D: Noise, x: number, z: number, asked?: Asked): Terrace | null {
++  const t = terraceOf(noise2D, x, z, asked);
++  return t && (x - t.x) ** 2 + (z - t.z) ** 2 < REACH * REACH ? t : null;
++}
++
++/** All within `m` metres of (x, z). */
++export function terracesWithin(noise2D: Noise, x: number, z: number, m: number, asked: Asked): Terrace[] {
++  const out = new Set<Terrace>();
++  for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const t = terraceOf(noise2D, x + a * SQUARE * 0.5, z + b * SQUARE * 0.5, asked); if (t && Math.hypot(t.x - x, t.z - z) < m) out.add(t); }
++  return [...out];
++}
++
++/** What stands in a field: nothing, and the sky lies in it; young rice; or a red fern that swims. */
++export const MIRROR = 0, RICE = 1, FERN = 2;
++/** And what the page draws where one runs over into the next (fields.job.ts). */
++export const SPILL = 3;
++/** What a column is in them: how high its ground; `much` 0 to 1, how much of it is theirs; how high the water stands, or 0; which field, and what is in it; how far it is a way up, and the earth behind a wall. */
++export const fieldHere = { y: 0, much: 0, water: 0, field: 0, kind: MIRROR, way: 0, wall: 0 };
++const slope = { y: 0, r: 0, a: 0, rim: 0, way: 0 };
++/** The hill before it is cut: how high over the lowest field. */
++export function hill(noise2D: Noise, t: Terrace, x: number, z: number) {
++  const dx = x - t.x, dz = z - t.z, far = Math.hypot(dx, dz), a = Math.atan2(dz * t.mx - dx * t.mz, -(dx * t.mx + dz * t.mz)), part = Math.abs(a) / Math.PI, out = smoothstep(14, 60, far);
++  // Spurs stand out of it and hollows lie between them, so that no bank runs as with a compass.
++  const r = far + out * (7.5 * Math.sin(a * 5 + t.own) + 5 * Math.sin(a * 9 - t.own * 2) + 9 * noise2D(x / 70 + t.own, z / 70) + 2.5 * noise2D(x / 24, z / 24 - t.own)), k = Math.min(1, Math.max(0, (r - LOW) / (TOP - LOW)));
++  slope.r = r; slope.a = a; slope.y = RISE * (1 - smoothstep(0.4, 0.84, part)) * (0.72 * k + 0.28 * k * k);
++  slope.rim = TOP + 10 + (LOW + 16 - TOP - 10) * smoothstep(0.5, 0.88, part);
++  // Two ways go up through it: there the hill is as it was.
++  const swing = 0.05 * Math.sin(r / 13 + t.own), aside = Math.min(Math.abs(a - 0.62 - swing), Math.abs(a + 0.78 + swing)) * r;
++  slope.way = r > LOW - 1 ? 1 - smoothstep(WAY / 2, WAY / 2 + 0.9, aside) : 0;
++  return slope;
++}
++
++const TAU = Math.PI * 2;
++export const STEPS = RISE / STEP;
++/** How many fields lie side by side on a step, and how far along that row a place is. */
++const inRow = (step: number) => Math.max(3, Math.round(((LOW + (step / STEPS) * (TOP - LOW)) * 5) / LONG));
++const along = (step: number, n: number, r: number, a: number) => (a / TAU + dice(step, 7, 5)) * n + 0.1 * Math.sin(r / 9 + step);
++const idOf = (step: number, n: number, cell: number) => 2 + step * 64 + ((cell % n) + n) % n;
++/** Where in its row the water of a field runs over its bank to the one below, 0 to 1, or a number no place is near: not upon a bank that parts two fields down there. */
++function runsOver(step: number, n: number, cell: number) {
++  const id = idOf(step, n, cell), at = 0.28 + 0.44 * dice(id, 6, 23);
++  if (dice(id, 8, 29) > 0.9) return 9;
++  const below = inRow(step - 1), turn = along(step - 1, below, LOW + (step / STEPS) * (TOP - LOW), ((cell + at) / n - dice(step, 7, 5)) * TAU);
++  return Math.abs(turn - Math.floor(turn) - 0.5) < 0.36 ? at : 9;
++}
++/** How low the bank of `step` lies there for the water that runs over it, 0 to 1. */
++export function notch(step: number, r: number, a: number) {
++  if (step < 1 || step >= STEPS) return 0;
++  const n = inRow(step), turn = along(step, n, r, a), cell = Math.floor(turn);
++  return 1 - smoothstep(0.55, 1.7, (Math.abs(turn - cell - runsOver(step, n, cell)) * TAU * r) / n);
++}
++/** A place on the hill by the way one faces from its middle, 0 uphill, and how far off it is. */
++const spot = (t: Terrace, a: number, far: number) => { const c = Math.cos(a), s = Math.sin(a); return { x: t.x - (t.mx * c + t.mz * s) * far, z: t.z - (t.mz * c - t.mx * s) * far }; };
++/** The way one faces to a place `turn` along the row of `step`, `r` up the hill. */
++const faces = (step: number, n: number, turn: number, r: number) => ((turn - 0.1 * Math.sin(r / 9 + step)) / n - dice(step, 7, 5)) * TAU;
++
++/** Where water runs over a bank: the middle of the bank's outer edge there, the way uphill, and how high the upper field's water stands. */
++export interface Spill { x: number; z: number; ux: number; uz: number; top: number; id: number }
++export function spillsOf(noise2D: Noise, t: Terrace): Spill[] {
++  const out: Spill[] = [];
++  for (let step = 1; step < STEPS; step++) for (let n = inRow(step), cell = 0; cell < n; cell++) {
++    const id = idOf(step, n, cell), at = runsOver(step, n, cell);
++    if (at > 1) continue;
++    let a = faces(step, n, cell + at, LOW), far = 0;
++    for (const by of [1, 1, 0.1]) {
++      const way = a;
++      for (far = LOW - 8; far < REACH - 30; far += by) { const { x, z } = spot(t, way, far); if (hill(noise2D, t, x, z).y >= step * STEP) break; }
++      if (by > 0.5) a = faces(step, n, cell + at, slope.r);
++    }
++    if (far >= REACH - 30) continue;
++    const { x, z } = spot(t, a, far), { y } = hill(noise2D, t, x, z), gx = hill(noise2D, t, x + 1, z).y - y, gz = hill(noise2D, t, x, z + 1).y - y, l = Math.hypot(gx, gz) || 1;
++    out.push({ x, z, ux: gx / l, uz: gz / l, top: t.y + step * STEP, id });
++  }
++  return out;
++}
++/** The lines along which the low banks run that no wall holds: about the round field, and between two that lie side by side. A place every metre and a half. */
++export function banksOf(noise2D: Noise, t: Terrace): { wide: number; high: number; line: { x: number; z: number }[] }[] {
++  const round: { x: number; z: number }[] = [], out = [{ wide: BANK - 0.2, high: 0, line: round }], n = 88;
++  for (let q = 0; q <= n; q++) { const a = (q / n) * TAU; let far = LOW - 9; for (; far < LOW + 12; far += 0.1) { const { x, z } = spot(t, a, far); if (hill(noise2D, t, x, z).r >= LOW) break; } round.push(spot(t, a, far)); }
++  for (let step = 0; step < STEPS; step++) for (let m = inRow(step), cell = 0; cell < m; cell++) {
++    let line: { x: number; z: number }[] = [], a = faces(step, m, cell, LOW);
++    for (let far = LOW - 6; far < REACH - 30; far += 1.5) {
++      const { x, z } = spot(t, a, far), { y, r, rim, way } = hill(noise2D, t, x, z), on = y > step * STEP + 0.02 && y < (step + 1) * STEP && r < rim - 1.5 && way < 0.3;
++      a = faces(step, m, cell, r);
++      if (on) line.push({ x, z }); else if (line.length) { if (line.length > 1) out.push({ wide: 0.35, high: step * STEP, line }); line = []; }
++    }
++  }
++  return out;
++}
++
++/** How a column lies in the fields `t`, where the land without them is `land` high. */
++export function fieldAt(noise2D: Noise, t: Terrace, x: number, z: number, land: number) {
++  const { y, r, a, rim, way } = hill(noise2D, t, x, z), out = fieldHere, much = 1 - smoothstep(0, BACK, r - rim);
++  out.much = much; out.water = 0; out.field = 0; out.way = 0; out.wall = 0;
++  if (much === 0) { out.y = land; return out; }
++  const steep = Math.hypot(hill(noise2D, t, x + 1, z).y - y, hill(noise2D, t, x, z + 1).y - y), step = Math.floor(y / STEP), wide = STEP / Math.max(steep, 0.012), into = (y / STEP - step) * wide;
++  // Along a step a low bank parts one field from the next; and where one runs over into the field below its bank is low.
++  const n = inRow(step), turn = along(step, n, r, a), cell = Math.floor(turn), across = (0.5 - Math.abs(turn - cell - 0.5)) * ((TAU * r) / n);
++  const round = y < 0.02 && r < LOW, lip = round ? 1 - smoothstep(-BANK - 0.5, -BANK, r - LOW) : 0, top = step * STEP;
++  const front = 1 - smoothstep(BANK, BANK + 0.7, into), flat = y < 0.02 ? 0 : Math.max(front * (1 - LAP * (front > 0 ? notch(step, r, a) : 0)), 1 - smoothstep(0.55, 1.1, across));
++  const up = Math.min(1, Math.max(0, (into - wide) / WALL + 1)), run = up > 0 ? notch(step + 1, r, a) : 0;
++  const open = round ? lip : y < 0.02 ? 0 : (1 - Math.max(front, flat)) * (into < wide - WALL ? 1 : 0), held = smoothstep(0, -2.5, r - rim) * (1 - way);
++  const cut = y < 0.02 ? OVER - open * (OVER + DEEP) : top + flat * OVER - open * DEEP + (STEP + OVER * (1 - LAP * run)) * up;
++  out.field = round ? 1 : idOf(step, n, cell);
++  out.way = way * much; out.wall = up * held;
++  const lot = dice(out.field, 5, 17);
++  out.kind = round || lot < 0.5 ? MIRROR : lot < 0.88 ? RICE : FERN;
++  out.y = land + (t.y + y + (cut - y) * held - land) * much;
++  if (much === 1 && out.y < t.y + top - 0.02) out.water = t.y + top;
++  return out;
++}
++
++/** Whether nothing with a trunk grows there: on the fields, their banks, and before them, where one sees them from. */
++export function bareAt(noise2D: Noise, t: Terrace, x: number, z: number) {
++  const { r, a, rim } = hill(noise2D, t, x, z), front = smoothstep(0.55, 0.8, Math.abs(a) / Math.PI);
++  return r - rim < -6 + 40 * front;
++}
+diff --git a/frontend/src/world/treeless.ts b/frontend/src/world/treeless.ts
+index 1ff69ffb96..aca9559ffa 100644
+--- a/frontend/src/world/treeless.ts
++++ b/frontend/src/world/treeless.ts
+@@ -9,6 +9,7 @@ import { caveTreeless } from './caves/where.ts';
+ import { seaTreeless } from '../sea/seaColumn.ts';
+ import { underIce } from './icefalls.ts';
+ import { bareAt, isleNear } from './fallsIsle.ts';
++import { bareAt as fieldsAt, terraceNear } from './terraces.ts';
+ import type { Noise } from './worldNoise.ts';
+ 
+ /** What something stands on, or is to. */
+@@ -18,6 +19,6 @@ export function takenAt(noise2D: Noise, x: number, z: number) {
+ }
+ /** And before a frozen waterfall, which would stand in a wood unseen, and where an island's water runs. */
+ export function treelessAt(noise2D: Noise, x: number, z: number) {
+-  const isle = isleNear(noise2D, x, z);
+-  return (isle !== null && bareAt(noise2D, isle, x, z)) || takenAt(noise2D, x, z) || underIce(noise2D, x, z, takenAt);
++  const isle = isleNear(noise2D, x, z), fields = terraceNear(noise2D, x, z);
++  return (isle !== null && bareAt(noise2D, isle, x, z)) || (fields !== null && fieldsAt(noise2D, fields, x, z)) || takenAt(noise2D, x, z) || underIce(noise2D, x, z, takenAt);
+ }
+diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
+index 78e27304dc..f755baa112 100644
+--- a/frontend/src/world/worldMint.ts
++++ b/frontend/src/world/worldMint.ts
+@@ -10,7 +10,8 @@ import { makeWorldNoise, type LandAt, type Noise } from './worldNoise.ts';
+ import { canesAt } from './bambooWoods.ts';
+ import { blightHeartSite } from './blightHeart.js';
+ import { WATCHTOWER } from './hubLayout.ts';
+-import { landBeforeMissions } from './heightAt.js';
++import { fieldsAbout, landBeforeMissions } from './heightAt.js';
++import { CHUNK_SIZE } from './chunkLayout.ts';
+ import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
+ import { CARVED, FIRST_WORLD_SEED, HOLLOWED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
+ import { columnSurface } from './columnSurface.ts';
+@@ -105,7 +106,7 @@ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed:
+ /** From here on every new world was a carved one: the first game that carved had been live for some hours. */
+ const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
+ type Cells = Iterable<readonly [cell: string, block: number]>;
+-type Saved = { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; springsAsked?: unknown; ship?: unknown } | null | undefined;
++type Saved = { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; springsAsked?: unknown; ship?: unknown; shrines?: unknown } | null | undefined;
+ 
+ /** Whether what was built and dug in a world was done on its old ground rather than on the new. Of a column where the two differ, a floor lies on the
+  *  ground or in its top cell, a pit begins at that cell, and a felled tree stood on it; anything else speaks against that ground. */
+@@ -140,7 +141,7 @@ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null
+   for (const word of words) if (had.includes(word) || (!land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
+   return { ...land, worldSeed };
+ }
+-/** Whether what `word` raises out of a world's seas, and the bamboo woods it plants (bambooWoods.ts), would stand where nobody's boat, house or feet are. */
++/** Whether what `word` raises out of a world's seas, the fields it cuts into a hillside (terraces.ts) and the bamboo woods it plants (bambooWoods.ts) would stand where nobody's boat, house or feet are. */
+ function free(from: number, word: number, saved: Saved, blocks: Cells, stood: Spot | null): boolean {
+   const was = makeWorldNoise(from).noise2D, now = makeWorldNoise(from + word).noise2D, seen = new Set<string>();
+   const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
+@@ -148,6 +149,9 @@ function free(from: number, word: number, saved: Saved, blocks: Cells, stood: Sp
+   // A body and a boat want room about them.
+   for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return false;
+   if (stood && grows(stood.x, stood.z)) return false;
++  // No hillside of fields (terraces.ts) takes the place of a shrine that somebody has lit.
++  const lit = (saved?.shrines as { lit?: unknown } | null | undefined)?.lit;
++  for (const key of Array.isArray(lit) ? lit : []) { const [cx, cz] = String(key).split('_').map(Number); if (Number.isFinite(cx! + cz!) && fieldsAbout(now, (cx! + 0.5) * CHUNK_SIZE, (cz! + 0.5) * CHUNK_SIZE)) return false; }
+   for (const [cell, block] of blocks) {
+     const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}${block ? ' built' : ''}`;
+     if (seen.has(column)) continue;

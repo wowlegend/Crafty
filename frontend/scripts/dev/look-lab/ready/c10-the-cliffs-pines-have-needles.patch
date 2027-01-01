@@ -42,7 +42,7 @@ index 9d8d8285a6..a573e2ee27 100644
        const broad = mx_noise_float(world.mul(2.1));
        const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 33dfa9b810..70f7e0b99d 100644
+index c1168c2409..fc3dc14c8d 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -200,11 +200,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open

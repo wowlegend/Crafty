@@ -12,7 +12,7 @@ index 0000000000..e73e95762c
 +On such a slope the grass also stood in the naked stone, tuft by tuft, like hair out of a wall: blades are set until a slope is about 57 degrees (`world/coverTile.ts`), and the rock came through at 40. It comes
 +through at 46 now, and up to where the blades end moss and earth lie in the stone's hollows (`crept`). A few sums a point of steep ground, no read of a picture.
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 8613754da8..33dfa9b810 100644
+index 54dddd84a9..c1168c2409 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -130,7 +130,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {

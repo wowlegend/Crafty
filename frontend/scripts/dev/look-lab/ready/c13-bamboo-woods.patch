@@ -71,33 +71,69 @@ index 4b1f6b6457..f2a9a1e6e6 100644
    // Three bells up a major chord.
    dawnChime: (ctx: BaseAudioContext) => synth(ctx, 1, (time) => [C5, E5, G5].reduce((sum, f, n) => {
      const t = time - n * 0.16;
+diff --git a/frontend/src/missions/secrets/bow.ts b/frontend/src/missions/secrets/bow.ts
+index 6c2be86f50..3727d4ad47 100644
+--- a/frontend/src/missions/secrets/bow.ts
++++ b/frontend/src/missions/secrets/bow.ts
+@@ -4,6 +4,7 @@ import { me } from '../../net/players.ts';
+ import { useGameStore } from '../../store/useGameStore.tsx';
+ import { worldNow } from '../../game/worldClock.ts';
+ import { climateNoise, getClimateSeed, surfaceBlockAt } from '../../world/climate.ts';
++import { bambooAt } from '../../world/bambooWoods.ts';
+ import { woodland } from '../../world/treePlanting.ts';
+ import { HEARTH_BRAZIER } from '../../world/homeAnchor.ts';
+ import { owe } from '../../powers/book.ts';
+@@ -26,7 +27,7 @@ const DOWN_S = 24, SOFT = 6, HOLDS_S = 2.5, LOST_M = 25;
+ const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 21, 19, 16, 14, 12, 9, 7, 4, 2, 0, 12].map((n) => 2 ** (n / 12));
+ 
+ /** In a clearing, where its light is seen on the ground. */
+-const foot: Footing = (x, z, open) => (open && woodland(climateNoise(), x, z) > -0.1 ? null : lies(x, z));
++const foot: Footing = (x, z, open) => (open && (woodland(climateNoise(), x, z) > -0.1 || bambooAt(climateNoise(), x, z) > 0) ? null : lies(x, z));
+ const clock = () => worldNow() / 1000;
+ 
+ export function makeBow({ say, sound, once, away, boards }: Shared) {
+diff --git a/frontend/src/net/sameGame.ts b/frontend/src/net/sameGame.ts
+index 2a96cf763b..bda1f3f10f 100644
+--- a/frontend/src/net/sameGame.ts
++++ b/frontend/src/net/sameGame.ts
+@@ -68,11 +68,11 @@ function markOf(seed: number, lists: string): string {
+     cells(blocks);
+   }
+ 
+-  // What grows on it, in some chunks a good way apart and as great trees, the island in the air, and what is hollow in Skull Rock. What is kept bare is left out: old places
+-  // and caves are those of the world this page stands in.
++  // What grows on it, in some chunks a good way apart and as great trees, the island in the air, and what is hollow in Skull Rock. What is kept bare is left out: old places,
++  // trails and caves are those of the world this page stands in.
+   const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), surfaceAt = (x: number, z: number) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; };
+   for (let i = 0; i < 90; i++) {
+-    const here = { noise2D, hash, cx: Math.round(Math.cos(i * 2.4) * (5 + i * 3)), cz: Math.round(Math.sin(i * 2.4) * (5 + i * 3)), surfaceAt, clear: () => false };
++    const here = { noise2D, hash, cx: Math.round(Math.cos(i * 2.4) * (5 + i * 3)), cz: Math.round(Math.sin(i * 2.4) * (5 + i * 3)), surfaceAt, clear: () => false, trail: () => 0 };
+     for (const t of plantChunk(here)) { add(t.x); add(t.z); add(TREE_KIND[t.kind]); for (const [dx, dy, dz] of treeCells(t.kind, hash(t.x, t.z, 2), t.seed).trunk) { add(dx); add(dy); add(dz); } }
+     for (const c of plantCacti(here)) { add(c.x); add(c.z); add(c.cells); }
+   }
 diff --git a/frontend/src/render/SkyLife.tsx b/frontend/src/render/SkyLife.tsx
-index f3e5472934..6d066d32f1 100644
+index f3e5472934..9aab6c610e 100644
 --- a/frontend/src/render/SkyLife.tsx
 +++ b/frontend/src/render/SkyLife.tsx
-@@ -20,9 +20,10 @@ import { cloudMap } from './cloudMapNode.ts';
+@@ -20,6 +20,7 @@ import { cloudMap } from './cloudMapNode.ts';
  import { rangeOver } from './rangeLook.ts';
  import type { Vec3 } from '../types/nodes.ts';
  import { AirLife } from './airNode.ts';
-+import { bambooAt, canesMayStand } from '../world/bambooWoods.ts';
++import { canesAt } from '../world/bambooWoods.ts';
  import { climateNoise, lawHere, surfaceBlockAt } from '../world/climate.ts';
  import { bloomOver, newBloom } from '../world/blooms.ts';
--import type { BiomeName } from '../world/biomeTable.ts';
-+import { BIOMES, type BiomeName } from '../world/biomeTable.ts';
- import { LAIR_SITE } from '../world/heightAt.ts';
- import { ruinsHere } from './trees/ruinsHere.ts';
- 
+ import type { BiomeName } from '../world/biomeTable.ts';
 @@ -70,6 +71,8 @@ export function SkyLife() {
          const much = kind === 'eldertree' || kind === 'temple' ? 1 - THREE.MathUtils.smoothstep(Math.hypot(x - camera.position.x, z - camera.position.z), 45, 110) : 0;
          if (much > place.shed.much) place.shed = { much, colour: leaf };
        }
-+      const canes = canesMayStand(BIOMES[here.biome].flora) ? bambooAt(climateNoise(), camera.position.x, camera.position.z) : 0;
++      const canes = canesAt(climateNoise(), camera.position.x, camera.position.z);
 +      if (canes > 0) { place.leafy = 1; place.shed = { much: 0.45 * canes, colour: '#C6CE6A' }; }
        if (lawLook.bloom.value) place.shed = { much: 1, colour: '#FFC2DA' };
        if (lawHere() === 'caps') place.shed = { much: 0.6, colour: '#F0E2FF' }; // their spores
        if (lawHere() === 'deep') place.shed = { much: 0.35, colour: '#DDFBF4' }; // what sinks through a sea
 diff --git a/frontend/src/render/SpatialAudioController.ts b/frontend/src/render/SpatialAudioController.ts
-index dca934c3f9..5e3e92435a 100644
+index dca934c3f9..432a4f9a22 100644
 --- a/frontend/src/render/SpatialAudioController.ts
 +++ b/frontend/src/render/SpatialAudioController.ts
 @@ -11,13 +11,15 @@ import { makeEar } from '../audio/ear.ts';
@@ -112,28 +148,48 @@ index dca934c3f9..5e3e92435a 100644
  import { movesAbout } from '../game/movingGround.ts';
  import { realDelta, worldDelta } from '../game/worldClock.ts';
 -import { surfaceBlockUnderfoot } from '../world/climate.ts';
-+import { bambooAt } from '../world/bambooWoods.ts';
++import { canesAt } from '../world/bambooWoods.ts';
 +import { climateNoise, surfaceBlockUnderfoot } from '../world/climate.ts';
 +import { WIND_CALM, wind } from './wind.ts';
  import { grownColliders } from '../world/chop.ts';
  import type { PlaySpatial } from '../audio/voiceNames.ts';
  import type { Point } from '../types/place.ts';
-@@ -53,7 +55,7 @@ const SpatialAudioController = () => {
+@@ -32,6 +34,8 @@ const OCCLUSION_EVERY_SEC = 0.1;
+ const _dir = new THREE.Vector3();
+ /** And between two looks at the roof. */
+ const SHELTER_EVERY_SEC = 0.25;
++/** Over this, metres from the ground, one is above a bamboo wood and not in it. */
++const CANES_TOP_M = 16;
+ /** What the SoundProvider gives (SoundManager.jsx): the context is null until the page may sound. */
+ interface Sounds { audioContext: AudioContext | null; sounds: Bank | null; soundEnabled: boolean; volume: number; getMasterBus?(): AudioNode | null }
+ /** A sound in the air: where it hangs, and the filter the walls dull it by. */
+@@ -53,8 +57,8 @@ const SpatialAudioController = () => {
    const wetGainRef = useRef<GainNode | null>(null);
    const activeSpatialSoundsRef = useRef<Playing[]>([]);
    const playerRigidBodyRef = useGameStore(state => state.playerRigidBodyRef);
 -  const [dripsIn] = useState(makeDrips);
+-  const sheltered = useRef({ due: 0, to: { roof: 0, deep: 0, rings: 0 } as Shelter });
 +  const [dripsIn] = useState(() => makeDrips()), [knocksIn] = useState(() => makeDrips(Math.random, KNOCKS));
-   const sheltered = useRef({ due: 0, to: { roof: 0, deep: 0, rings: 0 } as Shelter });
++  const sheltered = useRef({ due: 0, to: { roof: 0, deep: 0, rings: 0 } as Shelter, canes: 0 });
    /** What is over the player's head. A tree is no roof, nor is a hull or a giant going by. */
    const shelterAt = (ear: Readonly<Point>) => {
-@@ -211,6 +213,10 @@ const SpatialAudioController = () => {
+     const isRoof = (c: Rapier.Collider) => !c.isSensor() && !grownColliders.has(c.handle) && !movesAbout(c);
+@@ -198,7 +202,9 @@ const SpatialAudioController = () => {
+       const s = sheltered.current, dt = realDelta(frameDelta);
+       if ((s.due -= dt) <= 0 && world && rapier) {
+         s.due = SHELTER_EVERY_SEC;
++        const { x, y, z } = camera.position;
+         s.to = shelterAt(playerPoint(camera.position));
++        s.canes = y < surfaceBlockUnderfoot(x, z).groundY + CANES_TOP_M ? canesAt(climateNoise(), x, z) : 0;
+       }
+       easeShelter(shelter, s.to, dt);
+       // The deeper in the dark, the longer a sound hangs in the rock, and the duller what comes from outside. A mission's hall lights itself
+@@ -211,6 +217,9 @@ const SpatialAudioController = () => {
        const { missionHere, submerged, playSpatialSound } = useGameStore.getState();
        const drop = inCave(shelter) && !submerged && !missionHere ? dripsIn(worldDelta(frameDelta), playerPoint(camera.position)) : null;
        if (drop) playSpatialSound?.('nibble', drop.at, drop.rate, DROP_WHOLE_M);
 +      // In a bamboo wood the canes knock together, oftener the harder it blows.
-+      const noise = climateNoise(), canes = !submerged && !missionHere && !inCave(shelter) ? bambooAt(noise, camera.position.x, camera.position.z) : 0;
-+      const knock = canes > 0 ? knocksIn(worldDelta(frameDelta) * canes * (wind.strength / WIND_CALM), playerPoint(camera.position)) : null;
++      const knock = s.canes > 0 && !submerged && !missionHere && !inCave(shelter) ? knocksIn(worldDelta(frameDelta) * s.canes * (wind.strength / WIND_CALM), playerPoint(camera.position)) : null;
 +      if (knock) playSpatialSound?.('cane', knock.at, knock.rate, 3 * DROP_WHOLE_M);
  
        // Dynamic recursive raycasting audio occlusion calculations
@@ -467,12 +523,12 @@ index 1e7f5012be..de02809d7c 100644
  
 diff --git a/frontend/src/world/bambooWoods.test.ts b/frontend/src/world/bambooWoods.test.ts
 new file mode 100644
-index 0000000000..3da3bd0d55
+index 0000000000..fb23bba320
 --- /dev/null
 +++ b/frontend/src/world/bambooWoods.test.ts
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,45 @@
 +import { describe, expect, it } from 'vitest';
-+import { bambooAt, onWay } from './bambooWoods.ts';
++import { bambooAt, canesAt, onWay } from './bambooWoods.ts';
 +import { chunkOf } from './chunkLayout.ts';
 +import { climateNoise, seedClimate } from './climate.ts';
 +import { columnSurface } from './columnSurface.ts';
@@ -504,6 +560,13 @@ index 0000000000..3da3bd0d55
 +    const saved = { worldSeed: FIRST_WORLD_SEED - HOLLOWED }, cane = heart[40]!;
 +    expect(savedSeed(saved, [['3_52_4', 7]], { x: 0, z: 9 }).worldSeed).toBe(FIRST_WORLD_SEED);
 +    expect(savedSeed(saved, [[`${cane.x}_50_${cane.z}`, 7]]).worldSeed).toBe(FIRST_WORLD_SEED - HOLLOWED);
++    expect(savedSeed(saved, [[`${cane.x}_45_${cane.z}`, 0]]).worldSeed, 'where somebody only dug').toBe(FIRST_WORLD_SEED);
++  });
++  it('is not heard, and sheds no leaf, where no cane could root', () => {
++    let wet = 0;
++    for (let x = -600; x <= 600; x += 20) for (let z = -600; z <= 600; z += 20) if (bambooAt(noise2D, x, z) > 0 && columnSurface(noise2D, x, z).surfaceBlock !== 1) { wet++; expect(canesAt(noise2D, x, z)).toBe(0); }
++    expect(wet).toBeGreaterThan(10);
++    expect(canesAt(noise2D, heart[0]!.x, heart[0]!.z)).toBeGreaterThan(0.9);
 +  });
 +  it('stands in no world whose seed does not say so', () => {
 +    expect(trees(FIRST_WORLD_SEED - HOLLOWED, ...here).filter((t) => t.kind === 'bamboo')).toEqual([]);
@@ -511,26 +574,35 @@ index 0000000000..3da3bd0d55
 +});
 diff --git a/frontend/src/world/bambooWoods.ts b/frontend/src/world/bambooWoods.ts
 new file mode 100644
-index 0000000000..9982f66869
+index 0000000000..f09180b9aa
 --- /dev/null
 +++ b/frontend/src/world/bambooWoods.ts
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,25 @@
 +// THE BAMBOO WOODS: here and there in the green lands a wood of nothing but tall canes (render/trees/bamboo.ts), with ways winding through it where
 +// one walks under a roof of leaves. In worlds whose seed has the newest word (worldSeed.ts HOLLOWED): in an older one it could rise in somebody's
 +// house. treePlanting.ts plants it, coverTile.ts lays old leaves under it. Pure.
++import { BLOCK_ID } from './blockIds.ts';
++import { columnSurface } from './columnSurface.ts';
++import { lawAt } from './law.ts';
 +import { trodden } from './trails.ts';
 +import { isHollowed, type Noise } from './worldNoise.ts';
 +import { smoothstep } from '../utils/maths.ts';
 +import type { Flora } from './biomeTable.ts';
 +
 +const SUITS: ReadonlySet<Flora> = new Set<Flora>(['forest', 'plains_tree', 'flowers', 'jungle']);
-+export const canesMayStand = (flora: Flora) => SUITS.has(flora);
-+/** How much of a bamboo wood a place is, 0 to 1, where the land suits one. */
++/** Whether a cane can root in ground of that block, in a land of that flora. */
++export const canesMayStand = (block: number, flora: Flora) => block === BLOCK_ID.grass && SUITS.has(flora);
++/** How much of a bamboo wood a place is, 0 to 1, if the land suits one there. None stands under the great caps (law.ts). */
 +export const bambooAt = (noise2D: Noise, x: number, z: number) =>
-+  isHollowed(noise2D) ? smoothstep(0.52, 0.62, noise2D(x * 0.0046 + 866.2, z * 0.0046 + 439.5) * 0.84 + noise2D(x * 0.021 - 3.3, z * 0.021 + 8.8) * 0.16) : 0;
++  isHollowed(noise2D) && lawAt(noise2D) !== 'caps' ? smoothstep(0.52, 0.62, noise2D(x * 0.0046 + 866.2, z * 0.0046 + 439.5) * 0.84 + noise2D(x * 0.021 - 3.3, z * 0.021 + 8.8) * 0.16) : 0;
++/** The same, and nought where the land doesn't: over the sea, on a beach, on bare rock. */
++export function canesAt(noise2D: Noise, x: number, z: number) {
++  const much = bambooAt(noise2D, x, z), s = much > 0 ? columnSurface(noise2D, x, z) : null;
++  return s && canesMayStand(s.surfaceBlock, s.biome.flora) ? much : 0;
++}
 +/** Whether a way through it runs there, some five metres wide: one of its own, or a trail from the village (trails.ts). */
-+export const onWay = (noise2D: Noise, x: number, z: number) => Math.abs(noise2D(x * 0.017 + 91.4, z * 0.017 - 27.6) + 0.1 * noise2D(x * 0.06, z * 0.06 + 5.1)) < 0.085
-+  || [-1, 0, 1].some((k) => trodden(x + k * 1.1, z + k * 0.5) > 0);
++export const onWay = (noise2D: Noise, x: number, z: number, trail = trodden) => Math.abs(noise2D(x * 0.017 + 91.4, z * 0.017 - 27.6) + 0.1 * noise2D(x * 0.06, z * 0.06 + 5.1)) < 0.085
++  || [-1, 0, 1].some((k) => trail(x + k * 1.1, z + k * 0.5) > 0);
 diff --git a/frontend/src/world/chop.ts b/frontend/src/world/chop.ts
 index 0f743eb9f5..d6e83db986 100644
 --- a/frontend/src/world/chop.ts
@@ -570,7 +642,7 @@ index a28a0e0b30..543848d6b1 100644
  
  /** The tallest grass a tile's byte can hold, metres. */
 diff --git a/frontend/src/world/treeCut.ts b/frontend/src/world/treeCut.ts
-index b8093f3a9e..19f5b9c432 100644
+index b8093f3a9e..98b44c2935 100644
 --- a/frontend/src/world/treeCut.ts
 +++ b/frontend/src/world/treeCut.ts
 @@ -29,17 +29,17 @@ export const STUMP = 100;
@@ -590,7 +662,7 @@ index b8093f3a9e..19f5b9c432 100644
  export const BLOWS: Readonly<Record<TreeKind, readonly [fell: number, clear: number]>> = {
    oak: [4, 2], birch: [3, 1], maple: [3, 2], pine: [4, 2], snowpine: [4, 2], jungle: [5, 3], acacia: [3, 2], willow: [4, 2], palm: [3, 1], snag: [2, 2],
 -  sapling: [1, 1], bigcap: [3, 1], stool: [1, 1], great: [12, 6], coral: [3, 2], coralbare: [3, 2],
-+  sapling: [1, 1], bigcap: [3, 1], stool: [1, 1], bamboo: [2, 1], great: [12, 6], coral: [3, 2], coralbare: [3, 2],
++  sapling: [1, 1], bigcap: [3, 1], stool: [1, 1], bamboo: [3, 1], great: [12, 6], coral: [3, 2], coralbare: [3, 2],
  };
  
  const frac = (v: number) => v - Math.floor(v);
@@ -608,7 +680,7 @@ index dabacb0dae..160793075b 100644
  export type PlantedKind = Exclude<TreeKind, `coral${string}`>;
  
 diff --git a/frontend/src/world/treePlanting.ts b/frontend/src/world/treePlanting.ts
-index a6529fb42f..7368128ec3 100644
+index a6529fb42f..781321af23 100644
 --- a/frontend/src/world/treePlanting.ts
 +++ b/frontend/src/world/treePlanting.ts
 @@ -5,6 +5,7 @@
@@ -645,16 +717,27 @@ index a6529fb42f..7368128ec3 100644
  export function woodDensity(noise2D: Noise, block: number, flora: Flora, surfaceY: number, x: number, z: number, continent = 0) {
    const wood = woodOf(block, flora, surfaceY);
 -  return !wood ? 0 : onStack(continent) ? DENSEST : wood.density(woodland(noise2D, x, z));
-+  return !wood ? 0 : onStack(continent) ? DENSEST : Math.max(wood.density(woodland(noise2D, x, z)), block === GRASS && canesMayStand(flora) ? THICKET * bambooAt(noise2D, x, z) : 0);
++  return !wood ? 0 : onStack(continent) ? DENSEST : Math.max(wood.density(woodland(noise2D, x, z)), canesMayStand(block, flora) ? THICKET * bambooAt(noise2D, x, z) : 0);
  }
  
  /** How far the ground climbs over the four metres round (x, z). */
+@@ -194,8 +199,8 @@ export const titanSeed = (hash: ColumnHash, x: number, z: number) => Math.fround
+ /** A tree at a world column. */
+ export interface PlantedTree extends Flat { kind: TreeKind; seed: number }
+ /** The trees of one chunk. `surfaceAt(x, z)` answers a column's top as the worker has it built, y below the sea for water; `clear` what is kept bare. */
+-export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessAt }: {
+-  noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number }; clear?: typeof treelessAt;
++export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessAt, trail }: {
++  noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number }; clear?: typeof treelessAt; /** How trodden a place is (trails.ts). */ trail?: (x: number, z: number) => number;
+ }) {
+   const out: PlantedTree[] = [];
+   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
 @@ -204,7 +209,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
    for (const t of titans) if (chunkOf(t.x) === cx && chunkOf(t.z) === cz && titanStands(noise2D, t, surfaceAt(t.x, t.z).block) && !clear(noise2D, t.x, t.z)) out.push({ kind: 'bigcap', x: t.x, z: t.z, seed: titanSeed(hash, t.x, t.z) });
    for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
      const h = hash(x, z, 1);
 -    if (h >= DENSEST) continue;
-+    if (h >= DENSEST && (h >= THICKET || giant || bambooAt(noise2D, x, z) <= 0.5)) continue;
++    if (h >= DENSEST && (h >= THICKET || bambooAt(noise2D, x, z) <= 0.5)) continue;
      const { y, block } = surfaceAt(x, z);
      // A swamp's trees stand in the shallows too.
      const drowned = block === SAND && y > SEA_LEVEL - WADES_M && y <= SEA_LEVEL && sunkBy(noise2D, x, z) > 0;
@@ -663,8 +746,8 @@ index a6529fb42f..7368128ec3 100644
      const s = columnSurface(noise2D, x, z);
      if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
 -    const wood = woodOf(drowned ? s.biome.surfaceBlock as number : block, s.biome.flora, y);
-+    const own = woodOf(drowned ? s.biome.surfaceBlock as number : block, s.biome.flora, y), canes = own && block === GRASS && canesMayStand(s.biome.flora) && !giant ? bambooAt(noise2D, x, z) : 0;
-+    if (canes > 0.5 && onWay(noise2D, x, z)) continue;
++    const own = woodOf(drowned ? s.biome.surfaceBlock as number : block, s.biome.flora, y), canes = own && canesMayStand(block, s.biome.flora) ? bambooAt(noise2D, x, z) : 0;
++    if (canes > 0.5 && onWay(noise2D, x, z, trail)) continue;
 +    const wood = canes > 0.5 ? BAMBOO : own;
      if (!wood) continue;
      const lofty = onStack(s.continent), w = lofty ? HEART : woodland(noise2D, x, z);
@@ -682,18 +765,18 @@ index a6529fb42f..7368128ec3 100644
  type Offset = [dx: number, dy: number, dz: number];
  /** The cells of a tree of `kind`, offsets from the cell its trunk stands on. A titan's stem is as thick as a great tree's, up to under its cap. */
 diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
-index 236d9dd531..0593660ac4 100644
+index 236d9dd531..78e27304dc 100644
 --- a/frontend/src/world/worldMint.ts
 +++ b/frontend/src/world/worldMint.ts
 @@ -7,6 +7,7 @@
  // board, and whoever leaps off it with their first kite stands on a hillside. Those worlds are drawn again. The tests of the sea read the
  // continent alone, one noise call a sample, and rivers are left out on purpose: at most 28 m of water, a swim.
  import { makeWorldNoise, type LandAt, type Noise } from './worldNoise.ts';
-+import { bambooAt } from './bambooWoods.ts';
++import { canesAt } from './bambooWoods.ts';
  import { blightHeartSite } from './blightHeart.js';
  import { WATCHTOWER } from './hubLayout.ts';
  import { landBeforeMissions } from './heightAt.js';
-@@ -139,10 +140,10 @@ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null
+@@ -139,17 +140,19 @@ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null
    for (const word of words) if (had.includes(word) || (!land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
    return { ...land, worldSeed };
  }
@@ -701,8 +784,19 @@ index 236d9dd531..0593660ac4 100644
 +/** Whether what `word` raises out of a world's seas, and the bamboo woods it plants (bambooWoods.ts), would stand where nobody's boat, house or feet are. */
  function free(from: number, word: number, saved: Saved, blocks: Cells, stood: Spot | null): boolean {
    const was = makeWorldNoise(from).noise2D, now = makeWorldNoise(from + word).noise2D, seen = new Set<string>();
--  const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
-+  const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY && bambooAt(was, x, z) === bambooAt(now, x, z);
+   const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
++  const grows = (x: number, z: number) => canesAt(was, x, z) < canesAt(now, x, z);
    // A body and a boat want room about them.
    for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return false;
-   for (const [cell] of blocks) {
+-  for (const [cell] of blocks) {
+-    const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}`;
++  if (stood && grows(stood.x, stood.z)) return false;
++  for (const [cell, block] of blocks) {
++    const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}${block ? ' built' : ''}`;
+     if (seen.has(column)) continue;
+     seen.add(column);
+-    if (!same(x, z)) return false;
++    if (!same(x, z) || (block && grows(x, z))) return false; // where somebody only dug or felled, a cane hurts nobody
+   }
+   return true;
+ }
