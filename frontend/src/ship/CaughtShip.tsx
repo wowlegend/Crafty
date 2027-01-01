@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { farWaits } from '../render/farWaits.ts';
 import { PooledLight } from '../render/lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { onWaveAt, STRUCK } from '../world/standingWave.ts';
@@ -87,7 +88,7 @@ export function CaughtShip() {
     if (falls) { falls.visible = near; if (near && broke >= 0 && broke < GONE_S) breaks(falls, berthIn(w), broke, f !== null); else if (falls.count !== 1) { falls.setMatrixAt(0, _m.makeScale(0.0001, 0.0001, 0.0001)); falls.count = 1; falls.instanceMatrix.needsUpdate = true; } }
     if (!w || !(near || f)) return;
     g.position.set(w.x, SEA_LEVEL, w.z); g.rotation.y = Math.atan2(w.fx, w.fz);
-    if (!asked && !(caught.gone && !f)) setAsked(true);
+    if (!asked && !(caught.gone && !f) && !farWaits()) setAsked(true);
     if (caught.gone && !f) { for (const l of [deck.current, keel.current]) if (l) l.intensity = 0; return; }
     const now = worldNow() / 1000, dt = worldDelta(delta) as number, warm = Math.min(1, caught.melt / FIRES);
     if (!f) {
