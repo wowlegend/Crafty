@@ -1,0 +1,20 @@
+ok   title (5 s played in 12 s) {} {"steps":164,"films":1}
+ok   first fight (57 s played in 33 s) {"weapon":"Gravecleaver","dug":0} {"steps":1714,"swings":22,"casts":16,"dodges":7,"roars":1,"jumps":5,"metres":304}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 14 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":589,"metres":55}
+       150s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":318,"metres":32}
+  ... powers, 45 s: 6760 steps, {"at":[3.8,53,0.8],"health":"265/265","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1378 s played in 87 s) {"casts":8,"lit":8,"blows":1,"grown":3,"greats":1,"burst":1,"felled":4} {"steps":5408,"swings":1,"casts":10,"roars":1,"jumps":4,"falls":1,"metres":118}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+       1534s fell: {"at":[-4.2,52.9,1.4],"health":"0/265","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.1 m","zombie 1.5 m","zombie 3.1 m","zombie 3.8 m"],"panel":[]}
+  the line cut 499 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2617, land 204518522784): 5 of 5 legs, 26 min of play in 2.5 min

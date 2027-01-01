@@ -1,0 +1,169 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 2617,
+ "land": 204518522784,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.412,
+   "real": 11.797900000000023,
+   "did": {
+    "steps": 164,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 56.562,
+   "real": 32.94130000000005,
+   "did": {
+    "steps": 1714,
+    "swings": 22,
+    "casts": 16,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 5,
+    "metres": 304
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 68,
+    "at": "12",
+    "left": 16
+   },
+   "game": 79.437,
+   "real": 13.588599999999976,
+   "did": {
+    "steps": 589,
+    "metres": 55
+   },
+   "said": [
+    "150s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Gravecleaver"
+   },
+   "game": 10.494,
+   "real": 6.76729999999993,
+   "did": {
+    "steps": 318,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 8,
+    "lit": 8,
+    "blows": 1,
+    "grown": 3,
+    "greats": 1,
+    "burst": 1,
+    "felled": 4
+   },
+   "game": 1378.464,
+   "real": 87.44780000000004,
+   "did": {
+    "steps": 5408,
+    "swings": 1,
+    "casts": 10,
+    "roars": 1,
+    "jumps": 4,
+    "falls": 1,
+    "metres": 118
+   },
+   "said": [
+    "1522s put away for 20 minutes in a fight, and all stood as it was left",
+    "1534s fell: {\"at\":[-4.2,52.9,1.4],\"health\":\"0/265\",\"alive\":false,\"level\":4,\"coins\":71,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 1.1 m\",\"zombie 1.5 m\",\"zombie 3.1 m\",\"zombie 3.8 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [
+    "crossed: \"You lit it! I kept this fire for forty years\" (spine-card) and the button \"Dance\" (dance-open)"
+   ],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
