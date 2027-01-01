@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2650,
+ "land": 204170776219,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.501,
+   "real": 17.3535,
+   "did": {
+    "steps": 197,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 2
+   },
+   "game": 27.984,
+   "real": 23.461200000000012,
+   "did": {
+    "steps": 848,
+    "swings": 23,
+    "casts": 7,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 179
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 397,
+    "buttons": 99,
+    "panels": "Inventory Powers Settings Picture QuestLog BuildingTools Achievements LandMap FieldGuide PupName Controls Credits WorldManager Crates",
+    "falls": 0
+   },
+   "game": 247.896,
+   "real": 122.35909999999998,
+   "did": {
+    "steps": 7512,
+    "films": 1,
+    "metres": 1373
+   },
+   "said": [
+    "53s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 13.307,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
