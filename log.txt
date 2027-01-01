@@ -1,0 +1,23 @@
+ok   title (6 s played in 14 s) {} {"steps":196,"films":1}
+ok   first fight (26 s played in 20 s) {"weapon":"Gravecleaver","dug":0} {"steps":796,"swings":22,"casts":6,"dodges":4,"roars":1,"jumps":1,"metres":146}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 14 s) {"level":3,"coins":63,"at":"12","left":17} {"steps":650,"metres":80}
+       116s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":308,"metres":32}
+ok   works (21 s played in 9 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":3,"broken":3} {"steps":641,"metres":31}
+ok   watchtower (12 s played in 6 s) {"metres":119,"seconds":4.8,"health":245} {"steps":376,"jumps":1,"metres":165}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 7667 steps, {"at":[1,53,6.1],"health":"121/245","alive":true,"level":3,"coins":66,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.9 m","zombie 2.1 m","zombie 3.1 m","zombie 11.8 m"],"panel":[]}
+  ... powers, 90 s: 10531 steps, {"at":[-100.7,37.2,100.4],"health":"305/305","alive":true,"level":6,"coins":251,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 135 s: 13632 steps, {"at":[3.2,52.9,4.2],"health":"305/305","alive":true,"level":6,"coins":282,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1592 s played in 174 s) {"casts":21,"lit":11,"blows":1,"grown":3,"greats":1,"burst":0,"felled":5} {"steps":11889,"swings":13,"casts":24,"dodges":2,"roars":1,"jumps":1,"falls":1,"films":1,"metres":806}
+       1518s put away for 20 minutes in a fight, and all stood as it was left
+       1579s fell: {"at":[3.5,53,-11.6],"health":"0/285","alive":false,"level":5,"coins":193,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["pyrehorn 2.7 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 29 min of play in 4.1 min
