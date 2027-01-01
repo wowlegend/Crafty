@@ -8,14 +8,17 @@ import * as THREE from 'three';
 import { PREMULTIPLIED, rough } from './hazardMarkMaterial.ts';
 import type { HazardMaterial } from './hazardMarkMaterial.ts';
 import { grain, SPAN } from './grain.ts';
+import { skyFrameRef } from './mood.js';
 import { sight } from './seeThroughNode.ts';
+import { eyeLight } from '../world/caves/eyeLight.ts';
 
-// Fire, smoke and dust of the monsters' hazards (systems/MobHazardSystem.tsx): one instanced quad a puff, in one draw. A
+// Fire, smoke and dust of the monsters' hazards (systems/MobHazardSystem.tsx) and of the Shadow Dragon (dragon/Fire.tsx): one instanced quad a puff, in one draw. A
 // puff is written once, when it is born, and flies by itself after that: its place, its size and its fading are all read
 // off the hazards' clock, which is the world's, so a hitstop holds the flames with everything else.
 
-/** What a puff is, the whole part of aLook.x; the part behind the point is how thick a puff of dust or smoke is, 0..0.9. */
-export const PUFF = Object.freeze({ matter: 0, tongue: 1, ball: 2, burst: 3, ember: 4 });
+/** What a puff is, the whole part of aLook.x; the part behind the point is how thick a puff of dust or smoke is, 0..0.9. A jet is a lick of flame drawn
+ *  out along its own way, as out of a mouth; with more blue than red in its tone it burns violet. */
+export const PUFF = Object.freeze({ matter: 0, tongue: 1, ball: 2, burst: 3, ember: 4, jet: 5 });
 
 /** What the system writes each frame: the hazards' clock, and what falls on dust and smoke. */
 interface PuffUniforms {
@@ -38,6 +41,36 @@ const blaze = Fn(([heat]: [Node<'float'>]) => {
   return mix(c, vec3(1, 0.6, 0.16), smoothstep(0.5, 0.95, heat)).mul(heat.mul(1.2).add(0.9));
 });
 
+/** What a puff is drawn from, `n` of them. */
+export function puffSheet(n: number) {
+  const numbers = () => new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4) as THREE.InstancedBufferAttribute & { array: Float32Array };
+  const sheet = new THREE.PlaneGeometry(1, 1), attr = { aFrom: numbers(), aMove: numbers(), aLook: numbers(), aTone: numbers() };
+  for (const [name, a] of Object.entries(attr)) sheet.setAttribute(name, a);
+  return { sheet, attr };
+}
+/** Puff `i`: what it is, where it starts, its speed and what pulls it, its size at both ends, its colour, its life in seconds and when it was born. */
+export function writePuffAt(
+  { aFrom, aMove, aLook, aTone }: ReturnType<typeof puffSheet>['attr'], i: number, what: number, roll: number, x: number, y: number, z: number, vx: number, vy: number, vz: number,
+  pull: number, from: number, to: number, r: number, g: number, b: number, life: number, born: number,
+) {
+  const o = i * 4;
+  aFrom.array[o] = x; aFrom.array[o + 1] = y; aFrom.array[o + 2] = z; aFrom.array[o + 3] = born;
+  aMove.array[o] = vx; aMove.array[o + 1] = vy; aMove.array[o + 2] = vz; aMove.array[o + 3] = pull;
+  aLook.array[o] = what; aLook.array[o + 1] = roll * 0.999; aLook.array[o + 2] = from; aLook.array[o + 3] = to;
+  aTone.array[o] = r; aTone.array[o + 1] = g; aTone.array[o + 2] = b; aTone.array[o + 3] = life;
+}
+/** Dust or smoke of thickness `k`, 0..1. */
+export const thick = (k: number) => PUFF.matter + k * 0.9;
+/** What falls on a puff of dust: the sky's light and the key's, as a matte thing turned every way takes them. */
+export function lightOnPuffs(out: THREE.Vector3) {
+  const f = skyFrameRef.current, key = f.keyIntensity * 0.55;
+  out.set(
+    f.ambient.r * f.ambientIntensity + f.hemiSky.r * f.hemiIntensity * 0.7 + f.keyColor.r * key,
+    f.ambient.g * f.ambientIntensity + f.hemiSky.g * f.hemiIntensity * 0.7 + f.keyColor.g * key,
+    f.ambient.b * f.ambientIntensity + f.hemiSky.b * f.hemiIntensity * 0.7 + f.keyColor.b * key,
+  ).multiplyScalar(eyeLight.open / Math.PI);
+}
+
 /** The puffs' material. */
 export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
   const uTime = uniform(0);
@@ -56,7 +89,7 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
   const vLook = varying(vec4(what, fract(aLook.x).div(0.9), seed, k), 'vLook');
   const vTone = varying(vec4(aTone.xyz, t), 'vTone');
 
-  const drag = select(what.lessThan(0.5), float(2.6), select(what.greaterThan(3.5), float(0.7), select(what.greaterThan(2.5), float(2.2), float(0))));
+  const drag = select(what.lessThan(0.5), float(2.6), select(what.greaterThan(4.5), float(1.4), select(what.greaterThan(3.5), float(0.7), select(what.greaterThan(2.5), float(2.2), float(0)))));
   const way = select(drag.greaterThan(0), float(1).sub(exp(drag.negate().mul(t))).div(max(drag, 0.001)), t);
   const at = aFrom.xyz.add(aMove.xyz.mul(way)).add(vec3(0, aMove.w.mul(t).mul(t).mul(0.5), 0));
   const middle = modelViewMatrix.mul(vec4(at, 1)).xyz;
@@ -73,6 +106,10 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
       const alive = smoothstep(0, 0.3, t).mul(float(1).sub(smoothstep(life.sub(0.7), life, t)));
       const leap = sin(t.mul(11).add(seed.mul(40))).mul(0.16).add(sin(t.mul(17).add(seed.mul(90))).mul(0.1)).add(1);
       mv.addAssign(vec3(p.x.mul(aLook.z), 0, 0).add(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.mul(p.y.add(0.5).mul(aLook.z).mul(alive).mul(leap))));
+    }).ElseIf(what.greaterThan(4.5), () => {
+      const on = cameraViewMatrix.mul(vec4(aMove.xyz.mul(exp(t.mul(-1.4))).add(vec3(0, aMove.w.mul(t), 0)), 0)).xy.toVar(), fast = length(on).toVar();
+      const dir = select(fast.greaterThan(0.4), on.div(max(fast, 0.001)), vec2(sin(turn), cos(turn))).toVar();
+      mv.addAssign(vec3(vec2(dir.y, dir.x.negate()).mul(p.x).add(dir.mul(p.y).mul(min(fast.mul(0.055), 1.5).add(1))), 0).mul(size));
     }).Else(() => {
       mv.addAssign(vec3(p.x.mul(cos(turn)).sub(p.y.mul(sin(turn))), p.x.mul(sin(turn)).add(p.y.mul(cos(turn))), 0).mul(size));
     });
@@ -118,6 +155,18 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
       a.assign(smoothstep(0.02, 0.3, body).mul(float(1).sub(kk.mul(kk))));
       color.assign(mix(vec3(0.05, 0.04, 0.038).mul(uLight.add(0.12)), blaze(heat), smoothstep(0.06, 0.24, heat)));
       cover.assign(kk.mul(0.5).add(0.4));
+    }).ElseIf(kind.greaterThan(4.5), () => {
+      // Round and whole at its head, torn into strings behind it, and at the last a rag of smoke.
+      const s = vLook.z.mul(37), back = vAt.y.mul(-0.5).add(0.5).toVar();
+      const slow = fbm(vec2(vAt.x.mul(1.25).add(s), vAt.y.mul(0.85).add(age.mul(2.1)).sub(s))), fine = fbm(vec2(vAt.x.mul(3.3).sub(s), vAt.y.mul(1.7).add(age.mul(3.4)).add(s.mul(2))));
+      const wide = vAt.x.add(slow.sub(0.5).mul(back.mul(1.5).add(0.35)));
+      const body = float(1).sub(smoothstep(0.05, 0.98, length(vec2(wide.mul(back.mul(0.35).add(1.05)), vAt.y)).add(fine.sub(0.5).mul(back.mul(1.5).add(0.75))))).toVar();
+      const heat = clamp(body.mul(1.15).mul(float(1).sub(kk.mul(0.75))).mul(fine.mul(0.9).add(0.5)), 0, 1).toVar();
+      const out = float(1).sub(smoothstep(0.55, 1, kk));
+      a.assign(smoothstep(0.02, 0.3, body).mul(out).mul(smoothstep(0, 0.06, kk).mul(0.5).add(0.5)).mul(smoothstep(0, 0.22, min(float(1).sub(abs(vAt.x)), float(1).sub(abs(vAt.y))))));
+      const fire = blaze(heat).mul(0.8).add(vec3(0.5, 0.36, 0.16).mul(smoothstep(0.85, 1, heat)).mul(float(1).sub(kk))).toVar();
+      color.assign(mix(vec3(0.045, 0.036, 0.034).mul(uLight.add(0.12)), select(vTone.z.greaterThan(vTone.x), fire.bgr.mul(vec3(2.6, 0.55, 1.35)).add(fire.r.mul(vec3(0.3, 0.02, 0.1))), fire), smoothstep(0.05, 0.22, heat.add(clamp(float(0.62).sub(kk), 0, 0.3)))));
+      cover.assign(0.86);
     }).Else(() => {
       const spot = max(0, float(1).sub(d));
       a.assign(spot.mul(spot).mul(float(1).sub(kk)));

@@ -42,8 +42,8 @@ export function makeSelf(at: RefObject<Triple | null>) {
 
     /** The rain of fire still to be let go. */
     rain: [] as { at: Point; due: number }[],
-    balls: drawn<Fireball, Mesh>(),
-    pools: drawn<Pool, Glow>(),
+    balls: drawn<Fireball, Group>(),
+    pools: drawn<Pool, Mesh>(),
     /** What the next of them is called: random names met in React's keys. */
     next: 0,
     /** The last bursts, for a spec to read. */

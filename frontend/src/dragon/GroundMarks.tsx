@@ -1,13 +1,16 @@
 // GroundMarks.tsx: the ground a windup will land on, marked (marks.ts): one mesh a shape, always mounted and shown one at a time, as the dragon
 // does one thing at a time. In world space, so a mark lies where the move lands and not where the dragon turns.
-import type { BufferGeometry } from 'three';
-import { DoubleSide } from 'three';
+import type { BufferGeometry, Group, Mesh } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { bossCombat } from '../game/bossCombat.ts';
 import { dashUnderWay } from '../game/dragonMoves.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { UI } from '../theme/tokens.ts';
 import { LANDED_Y } from './flight.ts';
-import { DECAL_GEOMETRY, DECAL_LIFT, decalOpacity, placeDecal, type Decal } from './marks.ts';
+import { lavaLook, markLook, rockLook, rockShape, trailLook, trailShape } from './burning.ts';
+import { makeWarmUp } from '../render/warmUp.ts';
+import { DECAL_GEOMETRY, DECAL_LIFT, LANE, decalOpacity, placeDecal, type Decal } from './marks.ts';
 import { finite, type Frame, type Glow, type Self } from './self.ts';
 
 /** The tells' red: the HUD's danger token, so a mark on the ground and the boss bar speak one colour. */
@@ -42,9 +45,23 @@ function fromItsEnd(g: BufferGeometry) {
   g.translate(0.5, 0, 0);
 }
 
-export const GroundMarks = ({ d }: { d: Self }) => (Object.keys(DECAL_GEOMETRY) as Decal['shape'][]).map((shape) => (
-  <mesh key={shape} ref={(el: Glow | null) => { d.marks[shape] = el; }} visible={false} renderOrder={2}>
-    {shape === 'lane' ? <planeGeometry args={DECAL_GEOMETRY.lane} onUpdate={fromItsEnd} /> : <ringGeometry args={DECAL_GEOMETRY[shape]} />}
-    <meshBasicMaterial color={MARK_COLOR} transparent opacity={0} depthWrite={false} toneMapped={false} side={DoubleSide} />
-  </mesh>
-));
+const SHAPES = Object.keys(DECAL_GEOMETRY) as Decal['shape'][];
+const lookOf = (shape: Decal['shape']) => shape === 'ring' || shape === 'disc' ? markLook(shape) : shape === 'lane' ? markLook('lane', LANE / 2) : markLook('sector', DECAL_GEOMETRY[shape][5] / 2);
+
+export function GroundMarks({ d }: { d: Self }) {
+  const looks = useMemo(() => SHAPES.map((shape) => { const m = lookOf(shape); m.color.set(MARK_COLOR); m.opacity = 0; return m; }), []);
+  useEffect(() => () => { for (const m of looks) m.dispose(); }, [looks]);
+  const first = useRef<Group>(null), warm = useMemo(() => makeWarmUp(), []);
+  useFrame(() => { if (first.current) first.current.visible = warm(); });
+  return <>
+    {/* Too small to see, until their programs are built: a first mark, and a first rock, that is not drawn is a blow out of nowhere. */}
+    <group ref={first} position={d.at.current ?? undefined} scale={1e-4}>
+      {[...looks, lavaLook(), rockLook(), trailLook()].map((m) => <mesh key={m.name} args={[m === rockLook() ? rockShape() : m === trailLook() ? trailShape() : undefined, m]} frustumCulled={false}>{m !== rockLook() && m !== trailLook() && <ringGeometry args={DECAL_GEOMETRY.disc} />}</mesh>)}
+    </group>
+    {SHAPES.map((shape, i) => (
+      <mesh key={shape} ref={(el: Mesh | null) => { d.marks[shape] = el as Glow | null; }} material={looks[i]} visible={false} renderOrder={2}>
+        {shape === 'lane' ? <planeGeometry args={DECAL_GEOMETRY.lane} onUpdate={fromItsEnd} /> : <ringGeometry args={DECAL_GEOMETRY[shape]} />}
+      </mesh>
+    ))}
+  </>;
+}
