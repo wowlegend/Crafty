@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 791 steps, {"at":[271.3,84.3,-141.7],"health":"244/325","alive":true,"level":7,"coins":1471,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-30.7,-2.6,-3.3],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["duskhound 8.3 m"],"panel":["showInventory"]}
+  ... anything goes, 90 s: 4192 steps, {"at":[277.9,86.6,-132.6],"health":"325/325","alive":true,"level":7,"coins":1475,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-21.6,-0.3,-9.9],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":["showControls"]}
+ok   anything goes (194 s played in 108 s) {"where":"home","acts":351,"buttons":128,"panels":"QuestLog Settings LandMap Powers Achievements FieldGuide Picture BuildingTools Inventory Controls Credits","falls":0} {"steps":5881,"metres":586}
+       5s presses anything at home
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+ok   new world (20 s played in 37 s) {"land":66253293424} {}
+
+robot (keys, dice 2589): 4 of 4 legs, 4 min of play in 2.7 min
