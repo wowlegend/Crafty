@@ -10,7 +10,7 @@ let t = 0, id = 1;
 const foe = (x: number, more: Partial<Mob> = {}) => ({ id: id++, type: 'zombie', position: new Vector3(x, 1, 0), health: 100, maxHealth: 100, ...more }) as unknown as Mob;
 let up: Mob[] = [], store: { maxHealth: number; lastHurtAt: number | null; healPlayer: ReturnType<typeof vi.fn> };
 const rises = vi.fn(() => { const e = foe(0); up.push(e); return e.id; });
-const make = () => makeLawsHere({ now: () => t, getState: () => store as never, foes: () => up, feet: () => [{ x: 0, y: 0, z: 0 }], ground: (p) => Math.abs(p.x) < 15, rises, sound() {} });
+const make = () => makeLawsHere({ now: () => t, getState: () => store as never, foes: () => up, feet: () => [{ x: 0, y: 0, z: 0 }], health: () => 200, ground: (p) => Math.abs(p.x) < 15, rises, sound() {} });
 beforeEach(() => { t = 1000; up = []; store = { maxHealth: 200, lastHurtAt: 5, healPlayer: vi.fn() }; rises.mockClear(); clearHazards(); GameMethods.damageMob = vi.fn() as never; });
 
 describe('the laws on an island', () => {
