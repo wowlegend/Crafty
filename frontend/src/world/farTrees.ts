@@ -19,7 +19,7 @@ const THIN_KEEP = 0.22;
 /** How many of a kind's grown shapes are seen from afar (render/trees/growTree.ts VARIANTS). */
 export const FAR_SHAPES = 2;
 /** A tree's foot stands this far under the smooth surface (terrain.worker.ts treeFootY). */
-const FOOT = 0.15;
+export const FOOT = 0.15;
 
 /** Every tree of chunk (cx, cz): `emit(x, y, z, kind number, seed)`, x and z the trunk's middle. The great trees are the
  *  near forest's to draw at every distance (render/TreeField.tsx), and those `edits` says were felled are left out. Returns how
@@ -66,4 +66,12 @@ export function tileTrees(noise2D: Noise, seed: number, tx: number, tz: number, 
     }
   }
   return { data: Float32Array.from([...kept, ...rest]), count: (kept.length + rest.length) / FAR_TREE_STRIDE, kept: kept.length / FAR_TREE_STRIDE };
+}
+
+/** A tile without the trees whose foot is where `shut` says. */
+export function without(tile: TreeTile, shut: (x: number, y: number, z: number) => boolean): TreeTile {
+  const { data } = tile, left: number[] = [];
+  let kept = 0;
+  for (let o = 0; o < data.length; o += FAR_TREE_STRIDE) if (!shut(data[o], data[o + 1] + FOOT, data[o + 2])) { left.push(...data.subarray(o, o + FAR_TREE_STRIDE)); if (o < tile.kept * FAR_TREE_STRIDE) kept += 1; }
+  return left.length === data.length ? tile : { data: Float32Array.from(left), count: left.length / FAR_TREE_STRIDE, kept };
 }

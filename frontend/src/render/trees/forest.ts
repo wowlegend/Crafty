@@ -37,6 +37,8 @@ export interface Tree extends Point {
   beyond?: boolean;
   /** It stands on something that moves (carriedTrees.ts), and there. */
   on?: CarriedTree;
+  /** Whether it is not drawn, and the count of `hide` that said so. */
+  hidden?: boolean; asked?: number;
 }
 /** A great tree, or a mushroom as tall as one (world/treeCut.ts TITAN): drawn as itself however far off. */
 const isGreat = (t: Tree) => t.kind === 'great' || t.scale > 2;
@@ -106,7 +108,7 @@ export function createForest() {
   let all: Tree[] = [], seen = -1, version = 0;
   const draws = new Map<string, Draw>(); // by `${shape}-${level}` or `shadow-...`
   const frustum = new THREE.Frustum(), m = new THREE.Matrix4(), share = [0, 1, -1, 0];
-  let casters = 0, out = 0;
+  let casters = 0, out = 0, hides: ((t: Tree) => boolean) | null = null, asks = 0;
 
   function drawOf(tree: Tree, level: number, shadow: boolean): Draw {
     const at = shadow ? 3 + level : level;
@@ -185,6 +187,9 @@ export function createForest() {
       version += 1;
     },
 
+    /** Those that `which` says stand on and are not drawn. */
+    hide(which: ((t: Tree) => boolean) | null) { hides = which; asks += 1; version += 1; },
+
     /** What grows on the landmarks in sight, which nobody fells. */
     setRuins(list: readonly RuinHere[]) {
       chunks.set(RUINS, { from: null, trees: list.map(({ x, y, z, kind, shape, yaw, size }) => ({
@@ -235,6 +240,7 @@ export function createForest() {
       let sig = version, growing = false;
       for (let i = 0; i < all.length; i++) {
         const t = all[i];
+        if (hides) { if (t.asked !== asks) { t.asked = asks; t.hidden = hides(t); } if (t.hidden) continue; }
         const dx = t.x - ex, dz = t.z - ez;
         if (t.beyond) { if (dx * dx + dz * dz < out && meets(planes, t.x, t.y + t.tall * 0.5, t.z, Math.max(t.tall * 0.5, t.wide) * 1.12)) put(t, 2, 1, false); continue; }
         const dy = Math.max(0, Math.abs(t.y + t.tall * 0.5 - ey) - t.tall * 0.5);

@@ -49,8 +49,9 @@ export const DENIED = {
   'tower-sheds': 'deny.towerSheds',
   'rift-sheds': 'deny.riftSheds',
   'road-sheds': 'deny.roadSheds',
-  // On the wave that never fell (world/standingWaveHere.ts).
+  // On the wave that never fell, and under it (world/standingWaveHere.ts).
   'ice-sheds': 'deny.iceSheds',
+  'ice-holds': 'deny.iceHolds',
   // In another's world: the village of one open to strangers, and what its leader put back (net/worldSync.ts).
   village: 'deny.village',
   'village-way': 'deny.village.way',

@@ -128,30 +128,51 @@ const folds = (x: number, y: number, salt: number) => 1 - Math.abs(2 * lumps(x, 
 
 export interface WaveShape { position: Float32Array; normal: Float32Array; /** Along the crest and along the line of `plain`, metres; how thin it is there, 0 to 1; how much of it is foam. */ ice: Float32Array; index: Uint32Array; far: Uint32Array; solid: Uint32Array; /** The drops that hang before it, from this corner of `index` on. */ drops: number }
 
-/** How many rows between one point of the line and the next. */
-const ROWS = [2, 3, 4, 4, 5, 5, 6, 6, 5, 3, 5, 6, 6, 6, 6, 6, 6, 4, 2, 2] as const;
+/** How many rows between one point of the line and the next, and where on it each lies. */
+const ROWS = [2, 3, 4, 4, 5, 5, 6, 6, 5, 3, 5, 6, 6, 6, 6, 6, 6, 4, 2, 2] as const, VS = [0, ...ROWS.flatMap((n, i) => Array.from({ length: n }, (_, k) => i + (k + 1) / n))];
 const ACROSS = 114;
+/** The `c`th of the lines that it is cut in, from one end of its crest to the other: its points from heel to edge, and how far along it each is. */
+function cut(c: number): { points: P3[]; runs: number[] } {
+  const a = (c / ACROSS * 2 - 1) * HALF, points: P3[] = [], runs: number[] = [], rows = VS.length;
+  let run = 0, last: P3 | null = null;
+  const line = VS.map((v) => plain(a, v)), h = highAt(a) / HIGH, tip = line[VS.findIndex((v) => v >= TIP)]!, before = line[VS.findIndex((v) => v >= TIP) - 3]!, dl = Math.hypot(tip[1] - before[1], tip[2] - before[2]) || 1, dy = (tip[1] - before[1]) / dl, db = (tip[2] - before[2]) / dl;
+  const torn = (2.6 * folds(a / 3.7, 0, 1) ** 2 + 2.2 * lumps(a / 9, 0, 2) - 1.4) * smoothstep(0.12, 0.5, h) * (1 - smoothstep(0.8, 0.98, curlAt(a)));
+  line.forEach((p, r) => {
+    const v = VS[r]!, q = line[Math.min(rows - 1, r + 1)]!, o = line[Math.max(0, r - 1)]!, tl = Math.hypot(q[1] - o[1], q[2] - o[2]) || 1, ny = (q[2] - o[2]) / tl, nb = -(q[1] - o[1]) / tl;
+    if (last) run += Math.hypot(p[1] - last[1], p[2] - last[2]);
+    last = p;
+    // Up its face the water ran in long flutes; its back is rounder, lump on lump.
+    const face = smoothstep(TIP, TIP + 2, v) * smoothstep(FOOT, FOOT - 2, v), back = smoothstep(0.5, 2, v) * smoothstep(CREST + 2, CREST - 1, v), slant = a + run * 0.06;
+    const out = (face * ((folds(slant / 6.3, v * 0.22, 3) - 0.5) * 1.5 + (folds(slant / 2.9, v * 0.3, 4) - 0.5) * 0.6) + back * ((lumps(a / 8, v * 0.9, 5) - 0.5) * 2.2 + (folds(a / 3.6, v * 0.5, 6) - 0.5) * 0.7)) * smoothstep(0.02, 0.4, h);
+    const edge = torn * smoothstep(TIP - 2.2, TIP, v) * smoothstep(TIP + 3, TIP + 0.4, v);
+    points.push([a + (lumps(a / 5, v, 7) - 0.5) * 0.7, p[1] + ny * out + dy * edge, p[2] + nb * out + db * edge]); runs.push(run);
+  });
+  return { points, runs };
+}
+
+/** Those of its lines that were asked about, their points in metres. They are the first of all that `waveShape` has: whoever has that hands it in, and none is cut a second time. */
+let lines: Float32Array[] = [];
+export const knowShape = ({ position }: Pick<WaveShape, 'position'>) => { lines = Array.from({ length: ACROSS + 1 }, (_, c) => position.subarray(c * VS.length * 3, (c + 1) * VS.length * 3)); };
+const lineOf = (c: number) => (lines[c] ??= Float32Array.from(cut(c).points.flat(), (v) => v * SIZE));
+/** Whether a place in the world is in its ice, or anywhere under that down to the bed: in the air under its lip, and on land that comes up through it, one is not. */
+export function inWave(w: Wave, x: number, y: number, z: number) {
+  if (!underWave(w, x, z, 1)) return false;
+  const { a, b } = toWave(w, x, z), h = y - SEA_LEVEL, c = Math.max(0, Math.min(1, (a / HALF + 1) / 2)) * ACROSS, one = Math.min(ACROSS - 1, Math.floor(c)), k = c - one, p = lineOf(one), q = lineOf(one + 1), end = p.length - 3;
+  const on = (i: number) => p[i]! + (q[i]! - p[i]!) * k, at = Math.max(on(2) + 1e-3, Math.min(on(end + 2) - 1e-3, b * SIZE));
+  let over = 0, y0 = on(1), b0 = on(2);
+  // So many of its faces are over it, one above another.
+  for (let i = 3; i <= end; i += 3) {
+    const y1 = on(i + 1), b1 = on(i + 2);
+    if (b0 <= at !== b1 <= at && y0 + ((y1 - y0) * (at - b0)) / (b1 - b0) > h) over++;
+    y0 = y1; b0 = b1;
+  }
+  return over % 2 === 1;
+}
+
 /** All of it in its own frame, with its foot on the water. */
 export function waveShape(): WaveShape {
-  const vs: number[] = [0];
-  ROWS.forEach((n, i) => { for (let k = 1; k <= n; k++) vs.push(i + k / n); });
-  const rows = vs.length, cols = ACROSS + 1, grid: P3[] = [], at: number[] = [], index: number[] = [], far: number[] = [], solid: number[] = [], position: number[] = [], normal: number[] = [], ice: number[] = [];
-  for (let c = 0; c < cols; c++) {
-    const a = (c / ACROSS * 2 - 1) * HALF;
-    let run = 0, last: P3 | null = null;
-    const line = vs.map((v) => plain(a, v)), h = highAt(a) / HIGH, tip = line[vs.findIndex((v) => v >= TIP)]!, before = line[vs.findIndex((v) => v >= TIP) - 3]!, dl = Math.hypot(tip[1] - before[1], tip[2] - before[2]) || 1, dy = (tip[1] - before[1]) / dl, db = (tip[2] - before[2]) / dl;
-    const torn = (2.6 * folds(a / 3.7, 0, 1) ** 2 + 2.2 * lumps(a / 9, 0, 2) - 1.4) * smoothstep(0.12, 0.5, h) * (1 - smoothstep(0.8, 0.98, curlAt(a)));
-    line.forEach((p, r) => {
-      const v = vs[r]!, q = line[Math.min(rows - 1, r + 1)]!, o = line[Math.max(0, r - 1)]!, tl = Math.hypot(q[1] - o[1], q[2] - o[2]) || 1, ny = (q[2] - o[2]) / tl, nb = -(q[1] - o[1]) / tl;
-      if (last) run += Math.hypot(p[1] - last[1], p[2] - last[2]);
-      last = p;
-      // Up its face the water ran in long flutes; its back is rounder, lump on lump.
-      const face = smoothstep(TIP, TIP + 2, v) * smoothstep(FOOT, FOOT - 2, v), back = smoothstep(0.5, 2, v) * smoothstep(CREST + 2, CREST - 1, v), slant = a + run * 0.06;
-      const out = (face * ((folds(slant / 6.3, v * 0.22, 3) - 0.5) * 1.5 + (folds(slant / 2.9, v * 0.3, 4) - 0.5) * 0.6) + back * ((lumps(a / 8, v * 0.9, 5) - 0.5) * 2.2 + (folds(a / 3.6, v * 0.5, 6) - 0.5) * 0.7)) * smoothstep(0.02, 0.4, h);
-      const edge = torn * smoothstep(TIP - 2.2, TIP, v) * smoothstep(TIP + 3, TIP + 0.4, v);
-      grid.push([a + (lumps(a / 5, v, 7) - 0.5) * 0.7, p[1] + ny * out + dy * edge, p[2] + nb * out + db * edge]); at.push(run);
-    });
-  }
+  const vs = VS, rows = vs.length, cols = ACROSS + 1, grid: P3[] = [], at: number[] = [], index: number[] = [], far: number[] = [], solid: number[] = [], position: number[] = [], normal: number[] = [], ice: number[] = [];
+  for (let c = 0; c < cols; c++) { const { points, runs } = cut(c); grid.push(...points); at.push(...runs); }
   const g = (c: number, r: number) => grid[Math.min(cols - 1, Math.max(0, c)) * rows + Math.min(rows - 1, Math.max(0, r))]!;
   for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
     const p = g(c, r), e = g(c + 1, r), w = g(c - 1, r), n = g(c, r + 1), s = g(c, r - 1), v = vs[r]!, h = highAt(p[0]) / HIGH;

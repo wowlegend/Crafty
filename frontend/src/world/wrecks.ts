@@ -24,9 +24,9 @@ const SHALLOW = 10, DEEP = 21.8, UNEVEN = 2.2;
 export const WRECK_REACH_M = 24;
 
 /** The wreck of square (i, j), or null: of its deep level places the one with a shore nearest, so that her mast is seen from it. None
- *  in the pirates' sea: ships sail there, and her mast would come up through their decks; nor under the ice of the wave. */
-export function wreckIn(i: number, j: number, noise2D: Noise): Wreck | null {
-  const roll = (salt: number) => hash01(i, j, 6200 + salt), landAt = landBeforeMissions(noise2D), ice = waveOf(noise2D);
+ *  in the pirates' sea: ships sail there, and her mast would come up through their decks; nor under the ice of the wave, `ice`. */
+export function wreckIn(i: number, j: number, noise2D: Noise, ice = waveOf(noise2D)): Wreck | null {
+  const roll = (salt: number) => hash01(i, j, 6200 + salt), landAt = landBeforeMissions(noise2D);
   const bed = (x: number, z: number) => { const c = columnSurface(noise2D, Math.floor(x), Math.floor(z)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), rock: onStack(c.continent), biome: c.biome.name }; };
   if (roll(0) > 0.8) return null;
   let best: Wreck | null = null, least = Infinity;
