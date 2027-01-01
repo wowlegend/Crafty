@@ -1,0 +1,42 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-shade-in-a-phones-grass.md b/docs/superpowers/decisions.d/2027-01-01-shade-in-a-phones-grass.md
+new file mode 100644
+index 0000000000..bebcdc2c79
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-shade-in-a-phones-grass.md
+@@ -0,0 +1,6 @@
++# A phone's meadow has shade between its blades (2027-01-01)
++
++Only the high tier has the pass that darkens hollows (`render/ambientLight.ts`). Without it the same meadow was a quarter brighter on a phone, two fifths in the shade of a wood, and at noon a neon yellow.
++
++- On the low and the middle tier less of the sky gets in among blades and leaves (`render/sward/sward.ts` `SWARD_TIERS` `open`), close by; from forty metres on, where the grass meets the painted lawn, nothing changes. It costs one multiplication.
++- A phone's picture stays a tenth brighter than a laptop's, for it is looked at out of doors.
+diff --git a/frontend/src/render/sward/sward.ts b/frontend/src/render/sward/sward.ts
+index 5bdcc39fe2..f69ac9c04a 100644
+--- a/frontend/src/render/sward/sward.ts
++++ b/frontend/src/render/sward/sward.ts
+@@ -25,8 +25,9 @@ const _m = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _size = new THRE
+ type Backend = { device: GPUDevice; get(t: object): { texture: GPUTexture } };
+ const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, INDEX = 0x10; // GPUBufferUsage, which a page without WebGPU does not have
+ 
+-/** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.ts). */
+-export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { ...(SMALL ? { reach: 16, end: 44 } : { reach: 21, end: 62 }), least: 1.35 } };
++/** How far the tufts stand close, how far the wider ones reach beyond, the least points a blade covers, by tier (quality.ts), and how much of the sky gets in among the blades and leaves: where no pass darkens the
++ *  hollows (ambientLight.ts) a meadow was a quarter brighter than on a laptop, and at noon a neon yellow. */
++export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9, open: 0.72 }, med: { reach: 16, end: 44, least: 1.45, open: 0.72 }, high: { ...(SMALL ? { reach: 16, end: 44 } : { reach: 21, end: 62 }), least: 1.35, open: 1 } };
+ 
+ /** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
+ const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = { draw: [0, 2], empty: [0, 0], points: [0, 2], leaves: [1, 2] };
+diff --git a/frontend/src/render/sward/swardMaterial.ts b/frontend/src/render/sward/swardMaterial.ts
+index 501ea713e1..264a1c7113 100644
+--- a/frontend/src/render/sward/swardMaterial.ts
++++ b/frontend/src/render/sward/swardMaterial.ts
+@@ -47,7 +47,8 @@ export class SwardMaterial extends CoverNodeMaterial {
+     // Afar it is one lawn with the ground it stands on, which has no such shade.
+     const near = smoothstep(8, 40, view.z.negate()).oneMinus(), thick = high.oneMinus().mul(smoothstep(0.05, 0.5, tall)).mul(near), sunny = mix(exp(thick.mul(-1.2).div(max(sun.y, 0.3))), float(1), 0.28), open = mix(mix(float(1.25), float(1.45), near), float(0.72), pow(thick, 0.7)); // in the shade the sky alone draws the blades, so their tips take more of it
+     const sees = clamp(lie.z, 0, 1); // a leaf: how much sky it sees through the crown
+-    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.06).add(shine.mul(living))), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, shine));
++    const lets = mix(float(1), uniform(1).onFrameUpdate((_, u) => { u.value = sward.set.open; }), near); // nor is there any afar, where it meets the painted lawn
++    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees).mul(lets), key.mul(sees.mul(0.7).add(0.3)).mul(0.06).add(shine.mul(living))), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open.mul(lets), shine));
+     // where this point of the blade was a picture ago: the filter over time looks for it there, and a meadow in the wind stays as sharp as one that stands still
+     const e2 = went.xy.mul(255).sub(128).div(127), step = e2.mul(abs(e2)).mul(FASTEST * 2).div(vec2(textureSize(went)) as never).mul(view.z.negate());
+     const was = world.sub(cameraWorldMatrix.mul(vec4(step.x.mul(cameraProjectionMatrixInverse.element(0).x), step.y.mul(cameraProjectionMatrixInverse.element(1).y), 0, 0)).xyz);

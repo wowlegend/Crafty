@@ -269,7 +269,7 @@ const middle = (a) => a.toSorted((x, y) => x - y)[a.length >> 1];
 const shots = arg('--shots', ''), only = arg('--cases', ''), cases = Object.entries(CASES).filter(([name]) => !only || only.split(',').includes(name));
 if (shots) mkdirSync(shots, { recursive: true });
 const server = await serveBuild(resolve(arg('--build', join(import.meta.dirname, '../../build'))));
-const search = arg('--search', '&grass=thick'), against = arg('--against', '');
+const search = arg('--search', list('--screens', 'laptop,phone').every((s) => s === 'phone' || s === 'tablet') ? '&grass=small' : '&grass=thick'), against = arg('--against', ''); // a phone is `SMALL` (render/small.ts), and has less to draw for it
 /** Two builds side by side: what the card takes for a frame of each, and how much more this one's is (`from` and `to`: the middle half of the turns). */
 async function sideBySide() {
   const other = await serveBuild(resolve(against)), hold = (p) => p.page.evaluate(() => window.__pp.hold()), go = async (p) => { await p.page.bringToFront(); await p.page.evaluate(() => window.__pp.go()); };
@@ -291,12 +291,27 @@ async function sideBySide() {
     }
   } finally { other.close(); }
 }
+/** Every place in turn, there and back again: the quickest frame that each visit saw, for the rented machine is now slower and now quicker by half. Dearest first. */
+async function tour(p, screen, tier) {
+  const places = list('--places', 'first,night'), seen = new Map(places.map((place) => [place, []]));
+  for (let visit = 0; visit < Number(arg('--visits', '2')); visit++) for (const place of visit % 2 ? places.toReversed() : places) try {
+    await goTo(p, place);
+    const quickest = [];
+    for (let k = 0; k < 3; k++) quickest.push(await p.page.evaluate(cardFrame, { rounds: 6 }));
+    seen.get(place).push(+Math.min(...quickest).toFixed(2));
+    console.log('VISIT', screen, tier, place, quickest.map((v) => v.toFixed(1)).join(' '));
+    if (!POSES[place]) await SCENES[place].leave?.(p);
+  } catch (e) { console.log(`${screen} ${tier} ${place}:`, e.message); }
+  const canvas = await p.page.evaluate(() => { const { gl } = window.__craftyLookbook.three(); return `${gl.domElement.width}x${gl.domElement.height}`; });
+  console.log('TOUR', JSON.stringify({ screen, canvas, tier, ms: Object.fromEntries([...seen].filter(([, v]) => v.length).toSorted(([, a], [, b]) => Math.min(...b) - Math.min(...a))) }));
+}
 let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   if (against) await sideBySide();
   else for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search });
+    if (process.argv.includes('--tour')) { await tour(p, screen, tier); await p.context.close(); continue; }
     for (const place of list('--places', 'field,night')) try {
       await goTo(p, place);
       if (shots) {

@@ -1,5 +1,20 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-the-ice-before-the-wave-breaks-up.md b/docs/superpowers/decisions.d/2027-01-01-the-ice-before-the-wave-breaks-up.md
+new file mode 100644
+index 0000000000..dd69a1e5c6
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-the-ice-before-the-wave-breaks-up.md
+@@ -0,0 +1,9 @@
++# The ice before the wave breaks up (2027-01-01)
++
++From above, as one glides in from the village, the frozen wave stood on a white plate with a ruled edge, all over in the same small strokes, and the wall where its lip had come down was one smooth sheet.
++
++- The ice before it has broken off in bays (`world/standingWave.ts` `bayAt`), up to thirty metres deep, never where one wades up on it at either end nor before the hall. In the bays lie forty-six floes, a few of them on edge, clear at the rim and snowed over on top. They are solid: one can hop from one to the next.
++- The floor is heaved up where it froze against itself, and the pattern of snow and swept ice on it is as wide as it is long.
++- Where the lip has come all the way down it hangs in folds from crest to water.
++- No reeds stand up through its floor any more (`world/coverProps.ts` `waterside`).
++- Four thousand triangles more, 42,000, from close by; from the village none. What is solid grew by a fifth, and the test's limit for it with that.
 diff --git a/frontend/src/render/waveLook.ts b/frontend/src/render/waveLook.ts
-index e103198d3a..8739f82cf7 100644
+index e103198d3a..63e55b8949 100644
 --- a/frontend/src/render/waveLook.ts
 +++ b/frontend/src/render/waveLook.ts
 @@ -2,7 +2,7 @@
@@ -11,6 +26,15 @@ index e103198d3a..8739f82cf7 100644
  import { cloths } from '../world/farLandMaps.ts';
  import { hexLinear } from '../world/farPalette.ts';
  import { runAt, SIZE, STRUCK } from '../world/standingWave.ts';
+@@ -30,7 +30,7 @@ export function waveIce(tier: Tier) {
+   // By arm's reach there is more in it: bubbles in strings, and its skin is not smooth.
+   const reach = smoothstep(15, 3, far).toVar(), tiny = texture(cloths.cloth, at.div(vec2(0.41, 0.73)).add(grain.rb.mul(0.2))).toVar(), beads = smoothstep(0.6, 0.74, tiny.a).mul(fine.b.add(0.2)).mul(reach);
+   const snow = smoothstep(0.5, 0.78, faces.y.add(broad.b.sub(0.5).mul(0.6)).add(grain.r.sub(0.5).mul(0.2))).mul(smoothstep(0.95, 0.6, thin))
+-    .mul(float(1).sub(smoothstep(0.95, 0.99, faces.y).mul(smoothstep(0.54, 0.44, broad.b.mul(0.55).add(fine.r.mul(0.3)).add(grain.b.mul(0.15)))))).toVar(); // the wind has swept its floor bare here and there
++    .mul(float(1).sub(smoothstep(0.95, 0.99, faces.y).mul(smoothstep(0.5, 0.42, foam.mul(0.6).add(broad.b.mul(0.22)).add(fine.r.mul(0.12)).add(grain.b.mul(0.06)))))).toVar(); // the wind has swept its floor bare here and there
+   const n = normalize(faces.add(vec3(fine.r.sub(0.5), grain.b.sub(0.5).mul(0.6), fine.b.sub(0.5)).mul(mix(float(0.42), float(0.2), snow))).add(vec3(tiny.r.sub(0.5), tiny.g.sub(0.5), tiny.b.sub(0.5)).mul(reach.mul(0.5)))).toVar() as Vec3;
+   // Lace: what is left of foam between round holes that the water pulled open, thick at the crest and torn farther down.
+   const torn = smoothstep(0.44, 0.72, broad.a.mul(0.6).add(foam.mul(0.8)).add(fine.a.mul(0.2))).toVar();
 @@ -41,7 +41,10 @@ export function waveIce(tier: Tier) {
    const deep = clamp(float(1).sub(thin).add(broad.r.sub(0.5).mul(0.9)), 0, 1).toVar();
    // Most of the light that meets ice goes into it: with the sun full on its lip that is no white wall.
@@ -34,3 +58,160 @@ index e103198d3a..8739f82cf7 100644
    const wave = sin(run.mul(0.13).add(windTime.mul(0.5)).add(broad.r.mul(9))).mul(0.5).add(0.5) as Float, lights = mix(c3('#19F2A6'), c3('#7E58FF'), smoothstep(0.35, 0.75, broad.b)).mul(wave.mul(wave).mul(0.5).add(0.1)).mul(fine.a.mul(0.8).add(0.3)).mul(auroraNow).mul(thin.mul(0.6).add(0.35));
    const back = reflect(look, n).toVar() as Vec3, mirror = skyAlong(back).add(aurora.node(back).mul(auroraNow)).mul(edge).mul(white.oneMinus());
    // A pane that was struck: long splinters out from one place, smaller the nearer to it.
+diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
+index f9617ea0c4..58a9923e5a 100644
+--- a/frontend/src/world/coverProps.ts
++++ b/frontend/src/world/coverProps.ts
+@@ -12,7 +12,7 @@ import { columnHeight, GRASS_MAX, type WholeTile } from './coverTile.ts';
+ import type { CactusSpot } from './cactusSpots.ts';
+ import { GROTTO_REACH_M, GROTTO_SQUARE_M, grottoIn, underGrotto, type Grotto } from './grottos.ts';
+ import { coralHue, seaBed } from './seaBed.ts';
+-import { growsOn, underWreck, wreckIn, WRECK_REACH_M, WRECK_SQUARE_M, type Wreck } from './wrecks.ts';
++import { growsOn, underIce, underWreck, wreckIn, WRECK_REACH_M, WRECK_SQUARE_M, type Wreck } from './wrecks.ts';
+ import { columnSurface } from './columnSurface.ts';
+ import { isSeaColumn } from './oceanProfile.ts';
+ import { CLIFF_NY, cliffSide } from './cliffSide.ts';
+@@ -308,6 +308,7 @@ function shore(wx: number, wz: number, beach: number, cx: number, cz: number, x:
+ function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x: number, z: number, noise2D: Noise, groundAt: GroundAt, site: WholeTile['site'], i: number, blocks: Uint8Array, broken: boolean) {
+   const u = x + hash01(wx, wz, 840), v = z + hash01(wx, wz, 841), s = hash01(wx, wz, 842);
+   const depth = SEA_LEVEL - h;
++  if (underIce(noise2D, wx + 0.5, wz + 0.5)) return;
+   if (depth > 1.1 && blocks[voxelIndex(x, Math.round(h) + 1, z)] === 9 && site.ny[i]! > 0.6) seaBed({ wx, wz, h, noise2D, shares: site.shares.subarray(i * BIOME_NAMES.length, (i + 1) * BIOME_NAMES.length), put: (k, scale, tint, sink = 0) => {
+     if (broken && SOLID.has(k)) return;
+     const at = (salt: number) => hash01(wx, wz, salt + k * 7), u2 = x + at(860), v2 = z + at(861);
+diff --git a/frontend/src/world/standingWave.test.ts b/frontend/src/world/standingWave.test.ts
+index 123f003d0e..0d2551715b 100644
+--- a/frontend/src/world/standingWave.test.ts
++++ b/frontend/src/world/standingWave.test.ts
+@@ -56,7 +56,7 @@ describe('the wave that never fell', () => {
+     for (const a of [position, normal, ice]) expect(a.every(Number.isFinite)).toBe(true);
+     let top = 0; for (let i = 1; i < position.length; i += 3) top = Math.max(top, position[i]!);
+     expect(top).toBeGreaterThan((HIGH - 4) * TALL * SIZE); expect(top).toBeLessThan((HIGH + 8) * TALL * SIZE);
+-    expect([index.length / 3 < 42000, far.length / 3 < 3000, solid.length / 3 < 6000, drops < index.length]).toEqual([true, true, true, true]);
++    expect([index.length / 3 < 42000, far.length / 3 < 3000, solid.length / 3 < 7200, drops < index.length]).toEqual([true, true, true, true]);
+     expect([curlAt(-HALF), curlAt(-10), curlAt(40), curlAt(HALF)].map((c) => Math.round(c * 10) / 10)).toEqual([0, 0.5, 1, 0.1]);
+     // Whoever stands in the hall has ice before and behind, and room over the head.
+     const over = (a: number, b: number) => { let low = Infinity; for (let i = 0; i < position.length; i += 3) if (Math.hypot(position[i]! / SIZE - a, position[i + 2]! / SIZE - b) < 2.5 && position[i + 1]! > 1.5) low = Math.min(low, position[i + 1]!); return low; };
+diff --git a/frontend/src/world/standingWave.ts b/frontend/src/world/standingWave.ts
+index e5521345f2..2366adcfaf 100644
+--- a/frontend/src/world/standingWave.ts
++++ b/frontend/src/world/standingWave.ts
+@@ -15,6 +15,8 @@ export const HIGH = 46, HALF = 96;
+ /** How far out of its middle anything of it lies, metres. */
+ export const WAVE_REACH = 128 * SIZE;
+ const NEAREST = 240, FARTHEST = 640;
++/** No ice of it lies farther from the Hearth than this. */
++export const WAVE_WITHIN = FARTHEST + WAVE_REACH;
+ 
+ /** What the land answers (heightAt.ts waveOf): how high it is, with every rock that stands in its seas where none gives way to the wave (`rocks`); and whether something else has a place. */
+ export interface Asked { land(x: number, z: number): number; keeps(x: number, z: number): boolean; rocks: boolean }
+@@ -128,8 +130,10 @@ const folds = (x: number, y: number, salt: number) => 1 - Math.abs(2 * lumps(x,
+ 
+ export interface WaveShape { position: Float32Array; normal: Float32Array; /** Along the crest and along the line of `plain`, metres; how thin it is there, 0 to 1; how much of it is foam. */ ice: Float32Array; index: Uint32Array; far: Uint32Array; solid: Uint32Array; /** The drops that hang before it, from this corner of `index` on. */ drops: number }
+ 
++/** How far back from the line of its rim the ice before it has broken off: bays, and in them the floes that came loose. None where one wades up on it at either end, nor where the lip came down. */
++const bayAt = (a: number) => (2 + 15 * folds(a / 15, 0, 11) ** 1.4 + 4.5 * folds(a / 4.6, 1, 12) + 1.4 * lumps(a / 1.7, 2, 13)) * smoothstep(HALF - 5, HALF - 16, Math.abs(a)) * smoothstep(0.72, 0.5, curlAt(a)) + 13 * smoothstep(HALF - 8, HALF, Math.abs(a)) ** 2;
+ /** How many rows between one point of the line and the next. */
+-const ROWS = [2, 3, 4, 4, 5, 5, 6, 6, 5, 3, 5, 6, 6, 6, 6, 6, 6, 4, 2, 2] as const;
++const ROWS = [2, 3, 4, 4, 5, 5, 6, 6, 5, 3, 5, 6, 6, 6, 6, 6, 6, 4, 6, 2] as const;
+ const ACROSS = 114;
+ /** All of it in its own frame, with its foot on the water. */
+ export function waveShape(): WaveShape {
+@@ -140,16 +144,23 @@ export function waveShape(): WaveShape {
+     const a = (c / ACROSS * 2 - 1) * HALF;
+     let run = 0, last: P3 | null = null;
+     const line = vs.map((v) => plain(a, v)), h = highAt(a) / HIGH, tip = line[vs.findIndex((v) => v >= TIP)]!, before = line[vs.findIndex((v) => v >= TIP) - 3]!, dl = Math.hypot(tip[1] - before[1], tip[2] - before[2]) || 1, dy = (tip[1] - before[1]) / dl, db = (tip[2] - before[2]) / dl;
++    const bay = bayAt(a), shut = smoothstep(0.7, 0.9, curlAt(a));
+     const torn = (2.6 * folds(a / 3.7, 0, 1) ** 2 + 2.2 * lumps(a / 9, 0, 2) - 1.4) * smoothstep(0.12, 0.5, h) * (1 - smoothstep(0.8, 0.98, curlAt(a)));
+     line.forEach((p, r) => {
+       const v = vs[r]!, q = line[Math.min(rows - 1, r + 1)]!, o = line[Math.max(0, r - 1)]!, tl = Math.hypot(q[1] - o[1], q[2] - o[2]) || 1, ny = (q[2] - o[2]) / tl, nb = -(q[1] - o[1]) / tl;
+-      if (last) run += Math.hypot(p[1] - last[1], p[2] - last[2]);
++      // On its floor nothing was drawn out: there the same pattern is as wide as it is long.
++      const floor = smoothstep(FOOT - 1.2, FOOT - 0.4, v);
++      if (last) run += Math.hypot(p[1] - last[1], p[2] - last[2]) * (1 + 1.9 * floor);
+       last = p;
+       // Up its face the water ran in long flutes; its back is rounder, lump on lump.
+       const face = smoothstep(TIP, TIP + 2, v) * smoothstep(FOOT, FOOT - 2, v), back = smoothstep(0.5, 2, v) * smoothstep(CREST + 2, CREST - 1, v), slant = a + run * 0.06;
+-      const out = (face * ((folds(slant / 6.3, v * 0.22, 3) - 0.5) * 1.5 + (folds(slant / 2.9, v * 0.3, 4) - 0.5) * 0.6) + back * ((lumps(a / 8, v * 0.9, 5) - 0.5) * 2.2 + (folds(a / 3.6, v * 0.5, 6) - 0.5) * 0.7)) * smoothstep(0.02, 0.4, h);
++      // Where the lip has come all the way down it is a curtain, in folds from its crest to the water.
++      const hung = shut * smoothstep(CREST + 0.6, CREST + 1.8, v) * smoothstep(TIP + 0.5, TIP - 0.1, v), drape = hung * ((folds(a / 5.7 + lumps(a / 9, v, 15), 0.3 * v, 14) - 0.5) * 3 + (folds(a / 2.1, 0.2 * v, 16) - 0.5) * 1.1);
++      // Its floor was pushed up where it froze against itself.
++      const heaved = floor * (1 - shut) * (1.1 * folds(a / 13 + 0.4 * lumps(a / 5, p[2] / 5, 18), (p[2] - bay * (v - FOOT)) / 9, 17) ** 9 + 0.25 * lumps(a / 3, p[2] / 3, 19));
++      const out = drape + (face * ((folds(slant / 6.3, v * 0.22, 3) - 0.5) * 1.5 + (folds(slant / 2.9, v * 0.3, 4) - 0.5) * 0.6) + back * ((lumps(a / 8, v * 0.9, 5) - 0.5) * 2.2 + (folds(a / 3.6, v * 0.5, 6) - 0.5) * 0.7)) * smoothstep(0.02, 0.4, h);
+       const edge = torn * smoothstep(TIP - 2.2, TIP, v) * smoothstep(TIP + 3, TIP + 0.4, v);
+-      grid.push([a + (lumps(a / 5, v, 7) - 0.5) * 0.7, p[1] + ny * out + dy * edge, p[2] + nb * out + db * edge]); at.push(run);
++      grid.push([a + (lumps(a / 5, v, 7) - 0.5) * 0.7, p[1] + ny * out + dy * edge + heaved * smoothstep(LAST - 0.6, LAST - 1.2, v), p[2] + nb * out + db * edge - bay * smoothstep(FOOT, LAST - 1, v)]); at.push(run);
+     });
+   }
+   const g = (c: number, r: number) => grid[Math.min(cols - 1, Math.max(0, c)) * rows + Math.min(rows - 1, Math.max(0, r))]!;
+@@ -159,7 +170,9 @@ export function waveShape(): WaveShape {
+     const nx = ty * uz - tz * uy, ny = tz * ux - tx * uz, nz = tx * uy - ty * ux, l = Math.hypot(nx, ny, nz) || 1;
+     position.push(...p); normal.push(nx / l, ny / l, nz / l);
+     const thin = Math.max(smoothstep(2.5, CREST + 1, v) * smoothstep(FACE + 3, TIP + 2.4, v), 0.75 * smoothstep(0.75, 0.15, h) * smoothstep(0, 3, v) * smoothstep(FOOT, FACE + 1, v));
+-    ice.push(p[0], at[c * rows + r]!, thin, Math.max(smoothstep(CREST - 1.6, CREST + 2, v) * smoothstep(TIP + 1.5, TIP + 0.2, v), 0.45 * smoothstep(FOOT - 1.6, FOOT - 0.4, v) * smoothstep(LAST - 1, FOOT, v)));
++    ice.push(p[0], at[c * rows + r]!, thin, Math.max(smoothstep(CREST - 1.6, CREST + 2, v) * smoothstep(TIP + 1.5, TIP + 0.2, v), 0.45 * smoothstep(FOOT - 1.6, FOOT - 1.1, v) * smoothstep(FOOT - 0.6, FOOT - 1.1, v),
++      // On its floor: how much snow lies there, in drifts as long as a house, and where the wind has swept it bare.
++      smoothstep(FOOT - 1.1, FOOT - 0.6, v) * (0.7 * lumps(p[0] / 13, p[2] / 6, 20) + 0.3 * lumps(p[0] / 4, p[2] / 4, 21))));
+   }
+   const sheet = (to: number[], dc: number, dr: number) => {
+     const rs = Array.from({ length: Math.ceil((rows - 1) / dr) + 1 }, (_, k) => Math.min(rows - 1, k * dr));
+@@ -189,7 +202,7 @@ export function waveShape(): WaveShape {
+     }
+     for (let i = 0; i < rings; i++) for (let k = 0; k < sides; k++) { const A = first + i * (sides + 1) + k, B = A + sides + 1; to.push(A, B, A + 1, A + 1, B, B + 1); }
+   };
+-  for (let i = 0; i < 270; i++) {
++  for (let i = 0; i < 250; i++) {
+     const a = (r01() * 2 - 1) * 80, c = curlAt(a), h = highAt(a) / HIGH;
+     if (c > 0.9 || h < 0.25) continue;
+     const v = TIP - 0.9 + r01() * 1.1, p = onShape(a, v), q = onShape(a, v - 0.6), dl = Math.hypot(p[1] - q[1], p[2] - q[2]) || 1, way: P3 = [(r01() - 0.5) * 0.7, (p[1] - q[1]) / dl, (p[2] - q[2]) / dl], long = (1.2 + 4.6 * r01() ** 1.6) * mix(0.5, 1, h);
+@@ -212,6 +225,27 @@ export function waveShape(): WaveShape {
+     const q = (i / 64) * TAU, c = Math.cos(q), s = Math.sin(q), x = 2.7 * c, y = 8.3 * s, t = CAUGHT.off, u = x * Math.cos(t) - y * Math.sin(t), v = x * Math.sin(t) + y * Math.cos(t), w = [c * Math.cos(t) - s * Math.sin(t), c * Math.sin(t) + s * Math.cos(t)] as const, k = 0.3 + 0.5 * r01();
+     claw([q0[0] + u, q0[1] + up[1] * v - off[1] * 0.5, q0[2] + up[2] * v - off[2] * 0.5], [w[0] * k, (up[1] * w[1]) * k + off[1], (up[2] * w[1]) * k + off[2]], [w[0] * 0.5, up[1] * w[1] * 0.5 - 0.4, up[2] * w[1] * 0.5], 0.9 + 2.3 * r01() ** 2, 0.3 + 0.3 * r01(), index, 4, 3);
+   }
++  // What broke off its floor lies before it, some of it on edge.
++  const floes: [number, number, number][] = [];
++  for (let i = 0; i < 420 && floes.length < 46; i++) {
++    const a = (r01() * 2 - 1) * (HALF - 10), bay = bayAt(a), rim = plain(a, LAST - 1)[2], big = 1 + 3.6 * r01() ** 1.5, b = rim - bay + big * 0.8 + r01() * (bay + 1), turn = r01() * TAU, tall = 0.3 + 0.35 * r01(), tip = r01() < 0.2 ? 0.25 + 0.4 * r01() : 0.05 * r01(), toward = r01() * TAU;
++    if (bay < 5 || b + big * 0.5 > rim + 2 || floes.some(([p, q, r]) => Math.hypot(p - a, q - b) < (r + big) * 0.92)) continue;
++    floes.push([a, b, big]);
++    const first = position.length / 3, n = 5 + Math.floor(r01() * 3), lean = (x: number, z: number) => (x * Math.cos(toward) + z * Math.sin(toward)) * tip;
++    const set = (x: number, y: number, z: number, nx: number, ny: number, nz: number, thin: number, snow = 0.2) => { const l = Math.hypot(nx, ny, nz); position.push(a + x, y + lean(x, z), b + z); normal.push(nx / l, ny / l, nz / l); ice.push(a + x + i * 7.3, (b + z) * 2.9 + i * 3.1, thin, snow); };
++    set(0, tall + 0.12, 0, 0, 1, 0, 0.1, 0.95);
++    for (let k = 0; k < n; k++) {
++      const q = turn + (k + 0.35 * (r01() - 0.5)) / n * TAU, far = big * (0.78 + 0.3 * r01()), x = Math.cos(q) * far, z = Math.sin(q) * far;
++      set(x * 0.9, tall, z * 0.9, x * 0.25, far, z * 0.25, 0.2, 0.35 + 0.4 * r01()); set(x, tall - 0.28, z, x, 0.35 * far, z, 0.85); set(x * 0.86, -1.5 - 0.2 * big, z * 0.86, x, -0.3 * far, z, 0.6);
++    }
++    set(0, -1.7 - 0.3 * big, 0, 0, -1, 0, 0.3);
++    for (let k = 0; k < n; k++) {
++      const A = first + 1 + k * 3, B = first + 1 + ((k + 1) % n) * 3, end = first + 1 + n * 3;
++      index.push(first, B, A, A, B, A + 1, B, B + 1, A + 1, A + 1, B + 1, A + 2, B + 1, B + 2, A + 2, A + 2, B + 2, end);
++      solid.push(first, B, A, A, B, A + 2, B, B + 2, A + 2, A + 2, B + 2, end);
++    }
++  }
++
+   // Every drop that it threw stands where it was when the light came.
+   const drops = index.length;
+   for (let i = 0; i < 520; i++) {
+diff --git a/frontend/src/world/wrecks.ts b/frontend/src/world/wrecks.ts
+index df7fba720d..14d26a34fd 100644
+--- a/frontend/src/world/wrecks.ts
++++ b/frontend/src/world/wrecks.ts
+@@ -9,7 +9,7 @@ import { COVER_KIND as K } from './coverKinds.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+ import { columnSurface } from './columnSurface.ts';
+ import { landBeforeMissions, waveOf } from './heightAt.ts';
+-import { underWave } from './standingWave.ts';
++import { underWave, WAVE_WITHIN } from './standingWave.ts';
+ import { isSeaColumn } from './oceanProfile.ts';
+ import { seaAt } from '../sea/seaColumn.ts';
+ import type { Noise } from './worldNoise.ts';
+@@ -107,3 +107,9 @@ export function growsOn(w: Wreck, biome: BiomeName, put: (kind: number, x: numbe
+     put(kind, at.x, at.y - 0.05, at.z, (SIZE[kind] ?? 0.9) * (0.6 + 0.95 * roll(5) ** 1.5) * (part < 0.88 ? 1 : 0.6), roll(6) * 6.283, nx * c + nz * s, -nx * s + nz * c, roll(7), (garden + roll(8) * 0.34) % 1);
+   }
+ }
++
++/** Whether the ice of the frozen wave lies over a place: reeds stood up through its floor. */
++export function underIce(noise2D: Noise, x: number, z: number) {
++  const ice = Math.hypot(x, z) < WAVE_WITHIN ? waveOf(noise2D) : null;
++  return ice !== null && underWave(ice, x, z);
++}

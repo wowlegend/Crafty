@@ -170,7 +170,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [alone]
+        what: [tour, dear]
     steps:
       - uses: actions/checkout@v7
       # A push that says `[instead]` times what those before it asked for: they give up their turn at the Mac.
@@ -251,6 +251,9 @@ jobs:
               put $(ls "$RUNNER_TEMP"/own/*.patch | grep -v /c12-)
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places first,wave,wave-hall --rounds 4 --cases 'without the wave,without water,without shadows'
               node scripts/perf/card-parts.mjs --screens phone --tiers low --places first,wave,wave-hall --rounds 4 --cases 'without the wave' ;;
+            # Every place of the first half hour, by day and by night, on a phone; and what makes the dear ones dear.
+            tour) node scripts/perf/card-parts.mjs --tour --visits 2 --screens phone --tiers low --places first,gate,doves,ring,lane,blooms,field,open,slope,jungle,herd,boulder,peaks,dawn,moon,lane-night,rain-night,storm,above-west,above-east,bay,bay-night,wave,wave-hall,great-rock,cave-mouth,gallery,hall,firs,knight,rift,night,crowd ;;
+            dear) node scripts/perf/card-parts.mjs --screens phone --tiers low --places slope,first --rounds 5 --cases 'half the points,no shadow on it,no fog,no light,no paint,painted grass,no grass,without trees,without cover,without land,without far land,without water,without sky,without shadows,no light on the air,no glow' ;;
             # The wave by itself on main; then what makes the bamboo wood dear; then a cave's mouth before and after its stones.
             alone) put() { for p in "$@"; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done; npm run -s build | tail -1; }; own="$RUNNER_TEMP/own"
               put "$own"/c07-*.patch "$own"/c11-*.patch
