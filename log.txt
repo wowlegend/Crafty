@@ -1,0 +1,21 @@
+ok   title (5 s played in 16 s) {} {"steps":159,"films":1}
+  ... first fight, 45 s: 1450 steps, {"at":[-3.6,49.2,24.3],"health":"210/210","alive":true,"level":3,"coins":50,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 8.6 m"],"panel":[]}
+ok   first fight (67 s played in 59 s) {"weapon":"Everfrost","dug":0} {"steps":2027,"swings":21,"casts":12,"dodges":7,"roars":2,"metres":276}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 18 s) {"level":4,"coins":67,"at":"12","left":16} {"steps":593,"metres":55}
+       163s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Everfrost"} {"steps":301,"metres":31}
+ok   works (22 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":679,"jumps":1,"metres":36}
+ok   watchtower (16 s played in 11 s) {"metres":185,"seconds":7.3,"health":300} {"steps":473,"jumps":4,"metres":232}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 7764 steps, {"at":[4.6,52.9,1.1],"health":"127/300","alive":true,"level":4,"coins":74,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.7 m","zombie 4.3 m","zombie 5.3 m"],"panel":[]}
+ok   powers (1283 s played in 54 s) {"casts":5,"lit":3,"blows":1,"grown":1,"greats":0,"burst":1,"felled":3} {"steps":2530,"swings":1,"casts":7,"jumps":2,"drinks":1,"metres":285}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 3.0 min
