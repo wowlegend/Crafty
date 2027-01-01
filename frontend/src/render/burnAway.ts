@@ -1,6 +1,7 @@
 // burnAway.ts: how a body leaves the world once it lies there: it burns away by a grain (render/mobNodeMaterials.ts) and goes up in embers, in the colour of
 // what killed it. Every monster's, whoever felled it; the Shadow Dragon has a fall of its own (dragon/fall.ts).
 import * as THREE from 'three';
+import { fightLine } from '../audio/fightLine.ts';
 import type { DamageKind } from '../GameMethods.ts';
 import type { Triple } from '../types/place.ts';
 import { flatBonesOf } from './flatBones.ts';
@@ -34,6 +35,7 @@ function somewhereOn(skin: THREE.SkinnedMesh, out: THREE.Vector3) {
 export function burnAway(body: THREE.Object3D, k: number, kind: keyof typeof COLOURS, dt: number) {
   if (!(k > 0)) return;
   const ash = ASH[kind], ember = COLOURS[kind][1];
+  if (!body.userData.burns) { body.userData.burns = true; fightLine.hear?.ash([body.position.x, body.position.y, body.position.z]); }
   let skin: THREE.Mesh | null = null;
   body.traverseVisible((o) => {
     if (!(o instanceof THREE.Mesh)) return;

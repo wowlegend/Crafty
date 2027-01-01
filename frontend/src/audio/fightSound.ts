@@ -192,6 +192,8 @@ export function hurtSound(force: Force, guarded = false): Sound {
 }
 
 // ---- the ground, the walls, the last blow -------------------------------------------------------------------------------
+/** A body that lies there takes light and goes up. */
+export const ashSound = (): Sound => ({ layers: [layer('after:ember', -3, 0.8), layer('air:gust', -12, 0.7, 30)], room: -14 });
 export function fallSound(force: Force, size = 1, ground: 'grass' | 'stone' | 'wood' = 'grass'): Sound {
   const heavy = force > 3 || size > 1.4;
   const rate = size ** -0.35;
